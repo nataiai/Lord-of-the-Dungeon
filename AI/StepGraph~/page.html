@@ -137,6 +137,9 @@ svg.wires{z-index:2;position:absolute;inset:0;width:100%;height:100%;pointer-eve
 .ln.add{background:color-mix(in srgb,var(--add) 14%,transparent)} .ln.add::before{content:"+";color:var(--add)}
 .ln.del{background:color-mix(in srgb,var(--del) 12%,transparent)} .ln.del::before{content:"-";color:var(--del)}
 .ln.gap{color:var(--muted);font-style:italic}
+.hunk{display:block;position:relative} .hunk.ok .ln{opacity:.45}
+.hok{float:right;margin:1px 8px 0 6px;font:12px/1.2 var(--sans,inherit);padding:1px 8px;border-radius:5px;border:1px solid var(--border);background:var(--surface);color:var(--fg);cursor:pointer;position:relative;z-index:1}
+.hunk.ok .hok{background:var(--add);border-color:var(--add);color:#fff}
 @media (max-width:700px){
   .tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;max-width:100%}
   .tabs button{flex:none;padding:5px 9px;font-size:12px}
@@ -568,7 +571,7 @@ function render(){
       const y = fold && saved.ends?.[e.from + ">" + e.to]; if(y){ e.route.y1 = nodes[e.from].closest(".unit").offsetTop + y[0]; e.route.y2 = nodes[e.to].closest(".unit").offsetTop + y[1]; } }
     if(!fold) resides(); layout.place = null; }
   draw(); showCode(); showPop(); showInfo();
-  for(const l of graph.querySelectorAll(".leaf")) l.classList.toggle("ok", review.ok.has(l.dataset.key)); markSeen();
+  for(const l of graph.querySelectorAll(".leaf,.step")) l.classList.toggle("ok", l.classList.contains("step") ? stepOk(l.dataset.key) : isOk(l.dataset.key)); markSeen();
 }
 function resides(){ // steps open: boxes are taller, so try each line's other sides and keep what routes better
   const list = edges.filter(e => e.route && !e.route.inner).map(e => ({e, r:e.route})), score = () => routeScore(orthoRoute(list)).total;
@@ -605,13 +608,22 @@ const review = {ok:new Set(), seen:new Set()}, reviewId = () => (document.queryS
 let reviewQ = Promise.resolve();
 function saveReview(){ const doc = {ok:[...review.ok], seen:[...review.seen], at:new Date().toISOString()}; // one write at a time
   reviewQ = reviewQ.then(() => viewDb?.doc("review/" + reviewId()).set(doc)).catch(() => {}); }
-function left(ch){ return [...new Set([...ch.set].map(k => k.split("#")[0]))].filter(k => CODE[k]?.m && !review.ok.has(k)).length; } // changes not accepted yet
+function hunks(key){ // the changed chunks of a function: runs of + and - lines, each with an id from its text
+  const out = []; let cur = null, at = 0; // at: line in the new code
+  for(const l of CODE[key]?.d || []){ if(l[0] === "+" || l[0] === "-"){ cur ||= (out.push({lines:[], at}), out[out.length - 1]); cur.lines.push(l); if(l[0] === "+") at++; } else { cur = null; at += l[0] === "…" ? +l.slice(1) : 1; } }
+  const st = CODE[key]?.s || []; for(const h of out){ const i = st.findIndex(s => h.at >= s[1] && h.at <= s[2]); h.step = i + 1; } // which step chip (0: none)
+  for(const h of out){ let x = 0; for(const c of h.lines.join("\n")) x = (x * 31 + c.charCodeAt(0)) | 0; h.id = key + "@" + (x >>> 0).toString(36); }
+  return out;
+}
+const stepOk = sk => { const [key, i] = sk.split("#"), hs = hunks(key).filter(h => h.step === +i); return review.ok.has(key) || (hs.length > 0 && hs.every(h => review.ok.has(h.id))); };
+const isOk = key => review.ok.has(key) || (hunks(key).length > 1 && hunks(key).every(h => review.ok.has(h.id))); // the function, or every chunk of it
+function left(ch){ return [...new Set([...ch.set].map(k => k.split("#")[0]))].filter(k => CODE[k]?.m && !isOk(k)).length; } // changes not accepted yet
 function label(b, ch, view, prefix){ // the count of changes still to accept (✓ when none); a dot until the view is opened
   const n = ch.count && left(ch); if(ch.count) b.append(n ? span("n", n) : span("n ok", "✓"));
   b.classList.toggle("unread", !!ch.count && !(prefix ? [...review.seen].some(v => v.startsWith(view)) : review.seen.has(view)));
 }
 function reviewShown(){ // after a change in what is accepted or seen
-  for(const l of graph.querySelectorAll(".leaf")) l.classList.toggle("ok", review.ok.has(l.dataset.key));
+  for(const l of graph.querySelectorAll(".leaf,.step")) l.classList.toggle("ok", l.classList.contains("step") ? stepOk(l.dataset.key) : isOk(l.dataset.key));
   counts(); partTabs(); showCode(); showPop();
 }
 function markSeen(){ const v = current + "/" + (part || "All"); if(review.seen.has(v)) return; review.seen.add(v); saveReview(); counts(); partTabs(); }
@@ -1155,14 +1167,18 @@ function draw(){
 }
 
 // code of the changed functions in this view; a tapped function that did not change goes first
-function codeItem(key, open, c = CODE[key]){
+function codeItem(key, open, c = CODE[key], only = 0){ // only: show just this step's lines (a tapped step chip)
   const d = document.createElement("details"), sm = document.createElement("summary"), pre = document.createElement("pre");
   d.className = "fn"; d.dataset.key = key; d.open = open;
   sm.append(span("fm " + ({"+":"add", "-":"del", "~":"chg"}[c.m] || ""), c.m || "·"), span("fk", key), span("ff", c.f));
   if(c.m && CODE[key]){ // accept this change: it stops counting as unread work
-    const ok = document.createElement("button"); ok.type = "button"; ok.className = "lgtm"; ok.textContent = review.ok.has(key) ? "✓ LGTM" : "LGTM";
-    ok.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); review.ok.has(key) ? review.ok.delete(key) : review.ok.add(key); saveReview(); reviewShown(); };
-    sm.append(ok); if(review.ok.has(key)){ d.classList.add("ok"); d.open = false; }
+    const sk = only && c.s ? key + "#" + only : "", done = sk ? stepOk(sk) : isOk(key), mine = hunks(key).filter(h => !sk || h.step === only);
+    const ok = document.createElement("button"); ok.type = "button"; ok.className = "lgtm"; ok.textContent = (done ? "✓ " : "") + (sk ? "LGTM step" : "LGTM");
+    ok.onclick = ev => { ev.preventDefault(); ev.stopPropagation();
+      if(sk){ if(done){ if(review.ok.delete(key)) for(const h of hunks(key)) if(h.step !== only) review.ok.add(h.id); for(const h of mine) review.ok.delete(h.id); } else for(const h of mine) review.ok.add(h.id); }
+      else if(done){ review.ok.delete(key); for(const h of hunks(key)) review.ok.delete(h.id); } else review.ok.add(key);
+      saveReview(); reviewShown(); };
+    sm.append(ok); if(done){ d.classList.add("ok"); if(!sk) d.open = false; }
   }
   if(nodes[key]){
     const b = document.createElement("button"); b.type = "button"; b.className = "find"; b.textContent = "Show in graph";
@@ -1170,10 +1186,20 @@ function codeItem(key, open, c = CODE[key]){
     sm.append(b);
   }
   pre.className = "diff";
+  const hs = c === CODE[key] && c.m ? hunks(key) : [], many = hs.length > 1, rng = only && c.s?.[only - 1]; let hi = -1, wrap = null, at = 0, gap = 0, prevIn = false;
   for(const l of c.d || c.t.split("\n").map(x => " " + x)){
-    const op = l[0];
-    pre.append(span("ln " + ({"+":"add", "-":"del", "…":"gap"}[op] || "ctx"), op === "…" ? `⋯ ${l.slice(1)} same line${l.slice(1) === "1" ? "" : "s"}` : l.slice(1) || " "));
+    const op = l[0], inH = op === "+" || op === "-", here = at; at += op === "…" ? +l.slice(1) : op === "-" ? 0 : 1;
+    if(inH && !prevIn) hi++; prevIn = inH;
+    if(rng && !(inH && hs[hi]?.step === only) && (here < rng[1] - 1 || here > rng[2] + 1 || op === "…")){ gap += op === "…" ? +l.slice(1) : op === "-" ? 0 : 1; wrap = inH ? wrap : null; continue; } // outside the step
+    if(gap){ pre.append(span("ln gap", `⋯ ${gap} line${gap === 1 ? "" : "s"} outside this step`)); gap = 0; }
+    if(many && inH && !wrap){ const h = hs[hi], done = review.ok.has(key) || review.ok.has(h.id); wrap = document.createElement("span"); wrap.className = "hunk" + (done ? " ok" : "");
+      const b = document.createElement("button"); b.type = "button"; b.className = "hok"; const t = h.step && c.s[h.step - 1][0]; b.textContent = (done ? "✓ " : "") + (t ? (t[0] === "`" ? t.slice(1) : t) : `part ${hi + 1}/${hs.length}`);
+      b.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); if(review.ok.has(key)){ review.ok.delete(key); for(const o of hs) if(o !== h) review.ok.add(o.id); } else review.ok.has(h.id) ? review.ok.delete(h.id) : review.ok.add(h.id); saveReview(); reviewShown(); };
+      wrap.append(b); pre.append(wrap); }
+    if(!inH) wrap = null;
+    (wrap || pre).append(span("ln " + ({"+":"add", "-":"del", "…":"gap"}[op] || "ctx"), op === "…" ? `⋯ ${l.slice(1)} same line${l.slice(1) === "1" ? "" : "s"}` : l.slice(1) || " "));
   }
+  if(gap) pre.append(span("ln gap", `⋯ ${gap} line${gap === 1 ? "" : "s"} outside this step`));
   d.append(sm, pre); return d;
 }
 function section(box, title, keys, open, get){
@@ -1184,7 +1210,7 @@ function section(box, title, keys, open, get){
 function showCode(){ // under the map: every change in this view
   const box = $("code"); box.textContent = "";
   const keys = [...new Set([...graph.querySelectorAll(".leaf.add,.leaf.chg,.leaf.del")].map(l => l.dataset.key))].filter(k => CODE[k]).sort();
-  const h = document.createElement("h2"); const okN = keys.filter(k => review.ok.has(k)).length;
+  const h = document.createElement("h2"); const okN = keys.filter(isOk).length;
   h.textContent = keys.length ? `What changed here (${keys.length}${okN ? `, ${okN} accepted` : ""})` : "Nothing changed in this view"; box.append(h);
   for(const k of keys) box.append(codeItem(k, (CODE[k].d || []).length <= 40));
   const hid = aiChanged.filter(k => CODE[k]);
@@ -1210,7 +1236,8 @@ function showPop(){ // over the map: the tapped function's code. Tap it again to
   head.className = "pophead"; x.type = "button"; x.textContent = "Close";
   x.onclick = () => { pinned = null; focusOn(null); showPop(); showCode(); };
   head.append(span("", pinned.includes("#") ? fn + ": " + nodes[pinned].textContent : pinned), x); pop.append(head);
-  for(const k of keys) pop.append(codeItem(k, keys.length === 1 || !!CODE[k].m));
+  const sn = pinned.includes("#") && CODE[fn].s ? +pinned.split("#")[1] : 0;
+  for(const k of keys) pop.append(codeItem(k, keys.length === 1 || !!CODE[k].m, CODE[k], sn));
   pop.hidden = false; pop.scrollTop = 0;
 }
 

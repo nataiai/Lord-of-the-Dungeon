@@ -299,6 +299,7 @@ const addCode = k => { if(code[k]) return;
   const m = markOf(k), g = now.nodes[k] ? now : old;
   code[k] = {f:g.nodes[k].code[0]?.file || "", m};
   if(m) code[k].d = diff(codeOf(old, k), codeOf(now, k)); else code[k].t = codeOf(now, k);
+  const st = stepsOf(k), c0 = now.nodes[k]?.code[0]; if(m && st.length && c0) code[k].s = st.map(s => [s.t, s.a - c0.line, s.b - c0.line]); // each step's lines, from the function's first line
 };
 const STEP_FN = /^(Awake|Start|Update|FixedUpdate|LateUpdate|On(Trigger|Collision|Enable|Disable|Destroy).*)$/;
 const shown = k => true; // every function with steps; the page shows them when zoomed in
