@@ -1420,9 +1420,12 @@ function routeSearch(){
     }
     return any;
   }
-  function dockAll(){ // last: each one-neighbour box tried beside its neighbour, both sides, at the height of their line
-    let any = false;
-    for(const L of routeScore.lone || []){ const N = units.find(u => u.name === L.to)?.el; if(!N) continue;
+  function dockAll(){ // last: each box tried right beside each box it is wired to (right, left, below, above), longest lines first; kept if better
+    let any = false; const until = performance.now() + (window.SW?.dockMs ?? 2000);
+    const lenOf = u => edges.reduce((t, e) => { const a = unitOfKey(e.from), b = unitOfKey(e.to); return a === b || (a !== u.el && b !== u.el) ? t : t + Math.hypot(a.offsetLeft - b.offsetLeft, a.offsetTop - b.offsetTop); }, 0);
+    const pairs = units.filter(u => nb[u.name]).sort((p, q) => lenOf(q) - lenOf(p)).flatMap(u => [...nb[u.name]].map(n => ({name:u.name, el:u.el, to:n})));
+    for(let pass = 0; pass < 3; pass++){ let moved = false;
+    for(const L of pairs){ if(performance.now() > until) break; const N = units.find(u => u.name === L.to)?.el; if(!N) continue;
       const e = edges.find(e => (e.from.split(".")[0] === L.name && e.to.split(".")[0] === L.to) || (e.to.split(".")[0] === L.name && e.from.split(".")[0] === L.to)); if(!e) continue;
       const mine = nodes[e.from.split(".")[0] === L.name ? e.from : e.to], theirs = nodes[e.from.split(".")[0] === L.name ? e.to : e.from];
       const y = N.offsetTop + theirs.offsetTop + theirs.offsetHeight / 2 - mine.offsetTop - mine.offsetHeight / 2;
@@ -1432,8 +1435,9 @@ function routeSearch(){
         const flipped = []; for(const f of fl){ const a = unitOfKey(f.from), b = unitOfKey(f.to), ca = a.offsetLeft + a.offsetWidth / 2, cb = b.offsetLeft + b.offsetWidth / 2, r = f.route; // face each other
           const out = cb > ca + 20 ? 1 : cb < ca - 20 ? -1 : 1, inn = cb > ca + 20 ? -1 : cb < ca - 20 ? 1 : 1;
           if((r.k1 >= r.x1 ? 1 : -1) !== out){ flip(f, 0); flipped.push([f, 0]); } if(r.hs !== inn){ flip(f, 1); flipped.push([f, 1]); } }
-        const v = routeScore(orthoRoute(list())).total; if(v < best - 1e-6){ best = v; any = true; } else { for(const [f, k] of flipped) flip(f, k); shift(L.el, -dx, -dy); }
+        const v = routeScore(orthoRoute(list())).total; if(v < best - 1e-6){ best = v; any = moved = true; } else { for(const [f, k] of flipped) flip(f, k); shift(L.el, -dx, -dy); }
       } }
+    if(!moved) break; }
     return any;
   }
   const step = () => {
