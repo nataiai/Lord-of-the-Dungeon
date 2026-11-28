@@ -34,6 +34,10 @@ header p{margin:0;color:var(--muted)}
 #parts button{font-size:12px;padding:4px 10px}
 .tabs .n{margin-left:7px;font-weight:600;color:var(--chg)}
 .tabs button[aria-selected="true"] .n{color:inherit}
+.tabs .n.ok{color:var(--add)} .tabs button.unread::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--chg);margin-right:6px;vertical-align:1px}
+.lgtm{margin-left:auto;font-size:12px;padding:2px 10px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--fg);cursor:pointer}
+.fn .lgtm+.find{margin-left:6px!important} .fn.ok .lgtm{background:var(--add);border-color:var(--add);color:#fff} .fn.ok summary .fk{text-decoration:line-through;opacity:.6}
+.leaf.ok{border-color:var(--border)!important;background:var(--leaf)!important;font-weight:400!important}
 .bar{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between}
 .when{margin:0;color:var(--muted);min-height:1.5em}
 .commit{margin:0;font:400 12.5px var(--mono);color:var(--muted);max-width:100%;overflow-wrap:anywhere}
@@ -564,6 +568,7 @@ function render(){
       const y = fold && saved.ends?.[e.from + ">" + e.to]; if(y){ e.route.y1 = nodes[e.from].closest(".unit").offsetTop + y[0]; e.route.y2 = nodes[e.to].closest(".unit").offsetTop + y[1]; } }
     if(!fold) resides(); layout.place = null; }
   draw(); showCode(); showPop(); showInfo();
+  for(const l of graph.querySelectorAll(".leaf")) l.classList.toggle("ok", review.ok.has(l.dataset.key)); markSeen();
 }
 function resides(){ // steps open: boxes are taller, so try each line's other sides and keep what routes better
   const list = edges.filter(e => e.route && !e.route.inner).map(e => ({e, r:e.route})), score = () => routeScore(orthoRoute(list)).total;
@@ -595,6 +600,24 @@ function track(){
       pinned:pinned || "", center:center || "", zoom:+view.s.toFixed(2), screen:innerWidth + "x" + innerHeight, info:$("info").textContent, boxes:JSON.stringify(boxes)}); }catch(e){}
   }, 1500);
 }
+// review: changes accepted (LGTM) and views opened, per commit, in db review/<commit>. Without db: this visit only
+const review = {ok:new Set(), seen:new Set()}, reviewId = () => (document.querySelector(".commit")?.textContent.match(/[0-9a-f]{7,}/g) || ["work"]).slice(0, 2).join("-");
+let reviewQ = Promise.resolve();
+function saveReview(){ const doc = {ok:[...review.ok], seen:[...review.seen], at:new Date().toISOString()}; // one write at a time
+  reviewQ = reviewQ.then(() => viewDb?.doc("review/" + reviewId()).set(doc)).catch(() => {}); }
+function left(ch){ return [...new Set([...ch.set].map(k => k.split("#")[0]))].filter(k => CODE[k]?.m && !review.ok.has(k)).length; } // changes not accepted yet
+function label(b, ch, view, prefix){ // the count of changes still to accept (✓ when none); a dot until the view is opened
+  const n = ch.count && left(ch); if(ch.count) b.append(n ? span("n", n) : span("n ok", "✓"));
+  b.classList.toggle("unread", !!ch.count && !(prefix ? [...review.seen].some(v => v.startsWith(view)) : review.seen.has(view)));
+}
+function reviewShown(){ // after a change in what is accepted or seen
+  for(const l of graph.querySelectorAll(".leaf")) l.classList.toggle("ok", review.ok.has(l.dataset.key));
+  counts(); partTabs(); showCode(); showPop();
+}
+function markSeen(){ const v = current + "/" + (part || "All"); if(review.seen.has(v)) return; review.seen.add(v); saveReview(); counts(); partTabs(); }
+(async () => { for(let i = 0; i < 40 && !viewDb; i++) await new Promise(r => setTimeout(r, 250)); if(!viewDb) return;
+  try{ const d = (await viewDb.doc("review/" + reviewId()).get()).data(); if(d){ for(const k of d.ok || []) review.ok.add(k); for(const v of d.seen || []) review.seen.add(v); }
+    markSeen(); reviewShown(); }catch(e){} })();
 function showInfo(){
   const all = drawn; drawn = all.filter(d => !d.inner); const between = drawnCrossings(); drawn = all;
   $("info").textContent = layout.info ? `Layout: ${layout.info}. Crossings as drawn: ${between} between boxes, ${drawnCrossings() - between} with arcs inside a box` : "";
@@ -1136,6 +1159,11 @@ function codeItem(key, open, c = CODE[key]){
   const d = document.createElement("details"), sm = document.createElement("summary"), pre = document.createElement("pre");
   d.className = "fn"; d.dataset.key = key; d.open = open;
   sm.append(span("fm " + ({"+":"add", "-":"del", "~":"chg"}[c.m] || ""), c.m || "·"), span("fk", key), span("ff", c.f));
+  if(c.m && CODE[key]){ // accept this change: it stops counting as unread work
+    const ok = document.createElement("button"); ok.type = "button"; ok.className = "lgtm"; ok.textContent = review.ok.has(key) ? "✓ LGTM" : "LGTM";
+    ok.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); review.ok.has(key) ? review.ok.delete(key) : review.ok.add(key); saveReview(); reviewShown(); };
+    sm.append(ok); if(review.ok.has(key)){ d.classList.add("ok"); d.open = false; }
+  }
   if(nodes[key]){
     const b = document.createElement("button"); b.type = "button"; b.className = "find"; b.textContent = "Show in graph";
     b.onclick = ev => { ev.preventDefault(); pinned = key; focusOn(key); showPop(); centerOn(nodes[key]); $("scroll").scrollIntoView({behavior:"smooth", block:"start"}); };
@@ -1156,7 +1184,8 @@ function section(box, title, keys, open, get){
 function showCode(){ // under the map: every change in this view
   const box = $("code"); box.textContent = "";
   const keys = [...new Set([...graph.querySelectorAll(".leaf.add,.leaf.chg,.leaf.del")].map(l => l.dataset.key))].filter(k => CODE[k]).sort();
-  const h = document.createElement("h2"); h.textContent = keys.length ? `What changed here (${keys.length})` : "Nothing changed in this view"; box.append(h);
+  const h = document.createElement("h2"); const okN = keys.filter(k => review.ok.has(k)).length;
+  h.textContent = keys.length ? `What changed here (${keys.length}${okN ? `, ${okN} accepted` : ""})` : "Nothing changed in this view"; box.append(h);
   for(const k of keys) box.append(codeItem(k, (CODE[k].d || []).length <= 40));
   const hid = aiChanged.filter(k => CODE[k]);
   section(box, "Also changed in AI/, not drawn", hid, false);
@@ -1592,7 +1621,7 @@ function partTabs(){ // "# name" in the text = a part of the step with its own s
   box.textContent = ""; box.hidden = !g.parts.length;
   for(const name of ["", ...g.parts]){
     const b = document.createElement("button"); b.type = "button"; b.textContent = name || "All";
-    const n = changed(name ? {...onlyPart(g, name), stubs:g.stubs.filter(x => x.part === name)} : {boxes:g.boxes, edges:g.all, stubs:g.stubsAll}).count; if(n) b.append(span("n", n));
+    const ch = changed(name ? {...onlyPart(g, name), stubs:g.stubs.filter(x => x.part === name)} : {boxes:g.boxes, edges:g.all, stubs:g.stubsAll}); label(b, ch, current + "/" + (name || "All"));
     b.setAttribute("aria-selected", name === part);
     b.onclick = () => { part = name; center = null; layout.pos = null; partTabs(); render(); };
     box.append(b);
@@ -1600,8 +1629,8 @@ function partTabs(){ // "# name" in the text = a part of the step with its own s
 }
 function counts(){ // changes per step, on its tab
   for(const b of $("tabs").children){
-    const g = aiView(parse(STEPS[b.dataset.step].src)), n = changed({boxes:g.boxes, edges:g.all, stubs:g.stubsAll}).count;
-    b.textContent = b.dataset.step; if(n) b.append(span("n", n));
+    const g = aiView(parse(STEPS[b.dataset.step].src));
+    b.textContent = b.dataset.step; label(b, changed({boxes:g.boxes, edges:g.all, stubs:g.stubsAll}), b.dataset.step + "/", true);
   }
 }
 function mode(){
