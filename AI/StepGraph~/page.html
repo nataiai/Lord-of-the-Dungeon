@@ -1236,7 +1236,39 @@ function straighten(res, R){
     const flat = lo <= hi ? [[x1, (lo + hi) / 2], [x2, (lo + hi) / 2]] : null, free = [[x1, r.y1], [x2, r.y2]];
     for(const cand of [flat, free]){ if(!cand || !clear(cand[0], cand[1], e)) continue; const c = crossOf(cand, k); if(c === 0 || c < now){ o.pts = cand; o.straight = true; return; } }
   });
+  const clearPath = (pts, k) => { const e = res[k].p.e; for(let i = 1; i < pts.length; i++){ const p = pts[i - 1], q = pts[i];
+    const A = nodes[e.from], B = nodes[e.to], ua = A.closest(".unit"), ub = B.closest(".unit");
+    if(R.some(b => b.el !== ua && b.el !== ub && segRect(p, q, b, -4))) return false;
+    if((i === 1 || i === pts.length - 1) ? false : R.some(b => (b.el === ua || b.el === ub) && segRect(p, q, b, -4))) return false; } return true; };
+  const ends = res.map(o => [nodes[o.p.e.from], nodes[o.p.e.to]].map(el => { const a = abs(el); return {t:a.t, b:a.t + a.h}; }));
+  unjog(res, clearPath, crossOf, ends);
   return res;
+}
+// small sideways steps (a run, a short step aside, a run the same way): put one run on the other's line
+function jogs(pts){ let n = 0; for(let i = 1; i + 2 < pts.length; i++){ const [a, b, c, d] = [pts[i - 1], pts[i], pts[i + 1], pts[i + 2]];
+  const hv = a[1] === b[1] && b[0] === c[0] && c[1] === d[1] && Math.sign(b[0] - a[0]) === Math.sign(d[0] - c[0]) && Math.abs(c[1] - b[1]) < 20;
+  const vh = a[0] === b[0] && b[1] === c[1] && c[0] === d[0] && Math.sign(b[1] - a[1]) === Math.sign(d[1] - c[1]) && Math.abs(c[0] - b[0]) < 20;
+  if(hv || vh) n++; } return n; }
+function unjog(res, clearFor, crossOf, ends){
+  res.forEach((o, k) => { if(!o.pts || o.straight) return; let pts = o.pts.map(p => [...p]);
+    for(let tries = 0; tries < 6; tries++){ let changed = false;
+      for(let i = 1; i + 2 < pts.length && !changed; i++){ const [a, b, c, d] = [pts[i - 1], pts[i], pts[i + 1], pts[i + 2]];
+        const H = a[1] === b[1] && b[0] === c[0] && c[1] === d[1] && Math.sign(b[0] - a[0]) === Math.sign(d[0] - c[0]) && Math.abs(c[1] - b[1]) < 20;
+        const V = a[0] === b[0] && b[1] === c[1] && c[0] === d[0] && Math.sign(b[1] - a[1]) === Math.sign(d[1] - c[1]) && Math.abs(c[0] - b[0]) < 20;
+        if(!H && !V) continue; const ax = H ? 1 : 0; // ax: the coordinate that steps (y for flat runs)
+        for(const [moveFirst, to] of [[true, c[ax]], [false, b[ax]]]){ // the first run onto the second's line, or the second onto the first's
+          const q = pts.map(p => [...p]), idx = moveFirst ? [i - 1, i] : [i + 1, i + 2];
+          const endI = idx.find(j => j === 0 || j === q.length - 1);
+          if(endI !== undefined){ const r = ends[k][endI === 0 ? 0 : 1]; if(!H || to < r.t + 3 || to > r.b - 3) continue; } // an end may slide only within its function's row
+          for(const j of idx) q[j][ax] = to;
+          const fixed = q.filter((p, j) => j === 0 || j === q.length - 1 || !((q[j - 1][0] === p[0] && q[j + 1]?.[0] === p[0]) || (q[j - 1][1] === p[1] && q[j + 1]?.[1] === p[1])) && !(q[j - 1][0] === p[0] && q[j - 1][1] === p[1]));
+          if(!clearFor(fixed, k) || crossOf(fixed, k) > crossOf(pts, k)) continue;
+          pts = fixed; changed = true; break;
+        }
+      }
+      if(!changed) break;
+    }
+    o.pts = pts; });
 }
 const ccw2 = (a, b, c) => (c[1] - a[1]) * (b[0] - a[0]) - (b[1] - a[1]) * (c[0] - a[0]);
 function segCross(a, b, c, d){ // proper crossing, touching ends don't count
