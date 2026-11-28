@@ -366,9 +366,24 @@ const otherFiles = git("diff", "--numstat", "--no-renames", ...range).split("\n"
 const subject = NEW === "WORK" ? "files on disk, not committed" : git("log", "-1", "--format=%s", NEW).trim();
 const name = r => r === "WORK" ? "working files" : git("rev-parse", "--short", r).trim();
 const esc = t => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+if(process.env.STEPGRAPH_DATA){ // one comparison as data, for another page's picker
+  fs.writeSync(1, JSON.stringify({label:`${name(OLD)} → ${name(NEW)}`, subject, STEPS:out, CODE:code, CHANGED_FNS:changedFns, OUTSIDE:outside, OTHER_FILES:otherFiles})); process.exit(0); }
+// more to pick from in the page: the last commits, each against the one before it, and each branch against main
+const compare = [], seen = new Set();
+const hash = r => { try{ return git("rev-parse", r).trim(); }catch(e){ return ""; } };
+if(NEW !== "WORK") seen.add(hash(OLD) + ">" + hash(NEW));
+const pairs = [];
+for(const c of git("rev-list", "--max-count=10", NEW === "WORK" ? "HEAD" : NEW).split("\n").filter(Boolean)) if(hash(c + "~1")) pairs.push([c + "~1", c]);
+const main = hash("main") ? "main" : hash("origin/main") ? "origin/main" : "";
+for(const b of git("for-each-ref", "--format=%(refname:short)", "refs/heads", "refs/remotes").split("\n").filter(Boolean)){
+  if(!main || /(^|\/)(main|HEAD)$/.test(b) || b === "origin") continue;
+  const mb = (() => { try{ return git("merge-base", main, b).trim(); }catch(e){ return ""; } })(); if(mb && mb !== hash(b)) pairs.push([mb, b, b + " vs " + main]);
+}
+for(const [a, b, label] of pairs){ const k = hash(a) + ">" + hash(b); if(seen.has(k)) continue; seen.add(k);
+  try{ const d = JSON.parse(cp.execFileSync(process.execPath, [__filename, a, b], {env:{...process.env, STEPGRAPH_DATA:"1"}, encoding:"utf8", maxBuffer:1 << 28})); if(label) d.label = label; compare.push(d); }catch(e){ process.stderr.write("skipped " + b + ": " + String(e.message).slice(0, 200) + "\n"); } }
 let page = fs.readFileSync(path.join(__dirname, "page.html"), "utf8");
 const json = v => JSON.stringify(v).replace(/<\//g, "<\\/"); // no "</script>" inside the page's script
-page = page.replace(/const STEPS = \{[\s\S]*?\n\};\n/, () => "const STEPS = " + json(out) + ";\n")
-  .replace("const CODE = {}, CHANGED_FNS = [], OUTSIDE = {}, OTHER_FILES = [];", () => "const CODE = " + json(code) + ", CHANGED_FNS = " + json(changedFns) + ", OUTSIDE = " + json(outside) + ", OTHER_FILES = " + json(otherFiles) + ";")
+page = page.replace(/let STEPS = \{[\s\S]*?\n\};\n/, () => "let STEPS = " + json(out) + ";\n").replace("const COMPARE = [];", () => "const COMPARE = " + json(compare) + ";")
+  .replace("let CODE = {}, CHANGED_FNS = [], OUTSIDE = {}, OTHER_FILES = [];", () => "let CODE = " + json(code) + ", CHANGED_FNS = " + json(changedFns) + ", OUTSIDE = " + json(outside) + ", OTHER_FILES = " + json(otherFiles) + ";")
   .replace(/<p class="commit">.*?<\/p>/, () => `<p class="commit"><b>${name(OLD)} → ${name(NEW)}</b> ${esc(subject)}</p>`);
 process.stdout.write(page);

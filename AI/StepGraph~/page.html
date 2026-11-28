@@ -42,6 +42,10 @@ header p{margin:0;color:var(--muted)}
 .when{margin:0;color:var(--muted);min-height:1.5em}
 .commit{margin:0;font:400 12.5px var(--mono);color:var(--muted);max-width:100%;overflow-wrap:anywhere}
 .commit b{color:var(--fg);font-weight:600}
+.pickrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pickrow select{flex:1 1 220px;min-width:0;font:400 13px var(--mono);padding:6px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--fg)}
+#next{font:600 13px inherit;padding:6px 14px;border-radius:6px;border:1px solid var(--fg);background:var(--fg);color:var(--bg);cursor:pointer}
+#next:disabled{opacity:.5;cursor:default}
 .empty{color:var(--muted);margin:0;padding:20px}
 
 .scroll{position:relative;overflow:hidden;touch-action:none;cursor:grab;background:var(--surface);border:1px solid var(--border);border-radius:6px;user-select:none;-webkit-user-select:none}
@@ -165,6 +169,7 @@ textarea{font:400 12.5px/1.55 var(--mono);color:var(--fg);background:var(--surfa
     <p>What a commit changed, per Unity step, without reading every line.</p>
   </header>
   <p class="commit"><b>ddb43c5</b> Chat skills: crowd votes; berserk, invincible, shields, floating, earthquake; enemies walk home; Ghost touch is magic</p>
+  <div class="pickrow"><select id="pick" aria-label="What to compare"></select><button type="button" id="next">Next change ›</button></div>
   <div class="bar">
     <div class="tabs" role="tablist" id="tabs"></div>
     <div class="tabs" id="modes"><button type="button" data-only="">Whole graph</button><button type="button" data-only="1">Changed only</button></div>
@@ -194,8 +199,10 @@ textarea{font:400 12.5px/1.55 var(--mono);color:var(--fg);background:var(--surfa
 </div>
 
 <script>
-const CODE = {}, CHANGED_FNS = [], OUTSIDE = {}, OTHER_FILES = [];
-const STEPS = {
+const SELF = "<!doctype html>" + document.documentElement.outerHTML, PRE = window.name === "stepgraph-pre"; // PRE: the hidden copy that readies the next view
+let CODE = {}, CHANGED_FNS = [], OUTSIDE = {}, OTHER_FILES = [];
+const COMPARE = [];
+let STEPS = {
 Awake: {when:"Once, before any Start.", src:
 `GameManager[singleton, find cameras, find or make UI, frame rate]
 UI[collect hearts, collect skill slots, find weapon fills]
@@ -563,7 +570,7 @@ function render(){
           sides:Object.fromEntries(Object.entries(best.sides).map(([k, sd]) => [k, [-sd[0], -sd[1]]])), arcs:Object.fromEntries(Object.entries(best.arcs).map(([k, sd]) => [k, sd === "l" ? "r" : "l"]))};
         if(show(m) > best.score + 1) show(best); // mirrored scores worse (labels on boxes, ...): keep it as found
       } else show(best);
-      setBusy(false);
+      setBusy(false); PRE ? preDone() : readyNext();
     };
   } else { layout.onDone = null; layout.dom = saved.pos; layout.order = saved.order; layout.keptArcs = saved.arcs; layout.place = fold ? "exact" : "grow"; } // functions: exactly as found; steps: same places, overlaps nudged apart
   layout();
@@ -627,9 +634,10 @@ function reviewShown(){ // after a change in what is accepted or seen
   counts(); partTabs(); showCode(); showPop();
 }
 function markSeen(){ const v = current + "/" + (part || "All"); if(review.seen.has(v)) return; review.seen.add(v); saveReview(); counts(); partTabs(); }
-(async () => { for(let i = 0; i < 40 && !viewDb; i++) await new Promise(r => setTimeout(r, 250)); if(!viewDb) return;
-  try{ const d = (await viewDb.doc("review/" + reviewId()).get()).data(); if(d){ for(const k of d.ok || []) review.ok.add(k); for(const v of d.seen || []) review.seen.add(v); }
-    markSeen(); reviewShown(); }catch(e){} })();
+async function loadReview(){ for(let i = 0; i < 40 && !viewDb && !PRE; i++) await new Promise(r => setTimeout(r, 250)); if(!viewDb) return; const id = reviewId();
+  try{ const d = (await viewDb.doc("review/" + id).get()).data(); if(id !== reviewId()) return; if(d){ for(const k of d.ok || []) review.ok.add(k); for(const v of d.seen || []) review.seen.add(v); }
+    markSeen(); reviewShown(); }catch(e){} }
+loadReview();
 function showInfo(){
   const all = drawn; drawn = all.filter(d => !d.inner); const between = drawnCrossings(); drawn = all;
   $("info").textContent = layout.info ? `Layout: ${layout.info}. Crossings as drawn: ${between} between boxes, ${drawnCrossings() - between} with arcs inside a box` : "";
@@ -1638,10 +1646,11 @@ function show(step){
   if(g.all.length > 60 && step !== "All steps") part = g.parts.map(name => [changed(onlyPart(g, name)).count, name]).sort((a, b) => b[0] - a[0])[0]?.[1] || "";
   partTabs(); render();
 }
-for(const step of Object.keys(STEPS)){
+function makeTabs(){ $("tabs").textContent = ""; for(const step of Object.keys(STEPS)){
   const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "tab"); b.dataset.step = step;
   b.onclick = () => show(step); $("tabs").append(b);
-}
+} }
+makeTabs();
 function partTabs(){ // "# name" in the text = a part of the step with its own smaller graph
   const g = aiView(parse(STEPS[current].src)), box = $("parts");
   if(!g.parts.includes(part)) part = "";
@@ -1680,4 +1689,67 @@ let lastW = 0;
 new ResizeObserver(() => { const w = $("scroll").clientWidth; if(w !== lastW){ lastW = w; layout(); draw(); } }).observe($("scroll"));
 document.fonts?.ready.then(() => { layout(); draw(); });
 show(current);
+
+// what to compare: this commit (built in), the last commits and each branch against main (COMPARE, from gen.js)
+const HOME = {html:document.querySelector(".commit").innerHTML, STEPS, CODE, CHANGED_FNS, OUTSIDE, OTHER_FILES}, picks = [HOME, ...COMPARE];
+let pickI = 0;
+for(const [i, d] of picks.entries()){ const o = document.createElement("option"); o.value = i;
+  o.textContent = i ? d.label + "  " + d.subject : document.querySelector(".commit").textContent.trim(); $("pick").append(o); }
+$("pick").onchange = () => loadCompare(+$("pick").value);
+function loadCompare(i){
+  const d = picks[i]; pickI = i; $("pick").value = i; ({STEPS, CODE, CHANGED_FNS, OUTSIDE, OTHER_FILES} = d);
+  const c = document.querySelector(".commit"); if(i === 0) c.innerHTML = HOME.html; else { c.textContent = ""; const b = document.createElement("b"); b.textContent = d.label; c.append(b, " " + d.subject); }
+  review.ok.clear(); review.seen.clear(); pinned = null; makeTabs();
+  current = STEPS.Update ? "Update" : Object.keys(STEPS)[0]; counts(); show(current); if(!PRE) loadReview();
+}
+// next change: every change not accepted yet, in order (steps, their parts, functions); jumps there and opens its code
+function todo(){
+  const out = [], had = new Set();
+  for(const st of Object.keys(STEPS)){ if(st === "All steps") continue;
+    const g = aiView(parse(STEPS[st].src));
+    for(const p of g.parts.length ? g.parts : [""]){
+      const ch = changed(p ? {...onlyPart(g, p), stubs:g.stubs.filter(x => x.part === p)} : {boxes:g.boxes, edges:g.all, stubs:g.stubsAll});
+      for(const k of [...new Set([...ch.set].map(k => k.split("#")[0]))].filter(k => CODE[k]?.m && !isOk(k)).sort()) if(!had.has(k)){ had.add(k); out.push({step:st, part:p, key:k}); }
+    }
+  }
+  return out;
+}
+function nextView(list){ // the first view after this one (in Next order) that has changes left
+  const views = Object.keys(STEPS), at = o => views.indexOf(o.step) * 1000 + (o.part ? aiView(parse(STEPS[o.step].src)).parts.indexOf(o.part) + 1 : 0), now = at({step:current, part});
+  return list.find(o => at(o) > now) || list.find(o => at(o) !== now);
+}
+function nextItem(){
+  const list = todo(); if(!list.length) return null;
+  const views = Object.keys(STEPS), at = o => views.indexOf(o.step) * 1000 + (o.part ? aiView(parse(STEPS[o.step].src)).parts.indexOf(o.part) + 1 : 0);
+  const here = list.findIndex(o => o.step === current && o.part === part && o.key === (pinned || "").split("#")[0]);
+  if(here >= 0) return list[(here + 1) % list.length];
+  const now = at({step:current, part});
+  return list.find(o => at(o) === now) || list.find(o => at(o) > now) || list[0];
+}
+$("next").onclick = () => {
+  const n = nextItem(); if(!n){ $("next").textContent = "All accepted ✓"; return; }
+  if(n.step !== current) show(n.step);
+  if(n.part !== part){ part = n.part; center = null; layout.pos = null; partTabs(); render(); }
+  const pin = () => { if(busy) return setTimeout(pin, 200); pinned = n.key; focusOn(n.key); showPop(); showCode(); if(nodes[n.key]) centerOn(nodes[n.key]); readyNext(); };
+  pin();
+};
+// the hidden copy: lays out the next view while this one is read, so Next opens it at once
+let pre = null, preWant = "";
+const keyFor = (step, p) => [document.querySelector(".commit")?.textContent || "", step, p, ai, flow, step === "All steps" ? 1 : 0, $("scroll").clientWidth < 640 ? 1 : 0].join("|");
+function readyNext(){
+  if(PRE || busy) return; const list = todo(), n = list.find(o => o.step !== current || o.part !== part) && nextView(list); if(!n) return; // the next other view with changes left
+  const k = keyFor(n.step, n.part); if(layoutStore.get(k) || preWant === k) return; preWant = k;
+  if(!pre){ pre = document.createElement("iframe"); pre.name = "stepgraph-pre"; pre.setAttribute("aria-hidden", "true"); pre.tabIndex = -1;
+    pre.style.cssText = `position:fixed;left:-30000px;top:0;width:${innerWidth}px;height:${innerHeight}px;border:0;visibility:hidden;pointer-events:none`;
+    pre.srcdoc = SELF; document.body.append(pre); pre.onload = () => send(); } else send();
+  function send(){ pre.contentWindow?.postMessage({stepgraph:"lay", i:pickI, step:n.step, part:n.part, ai, flow}, "*"); }
+}
+addEventListener("message", e => { const m = e.data; if(!m || !m.stepgraph) return;
+  if(!PRE && m.stepgraph === "laid" && e.source === pre?.contentWindow){ if(m.key && m.saved) layoutStore.set(m.key, m.saved); preWant = ""; readyNext(); }
+  if(PRE && m.stepgraph === "lay" && e.source === parent){ // in the hidden copy: lay out that view, send it back
+    if(m.i !== pickI) loadCompare(m.i); ai = m.ai; flow = m.flow; mode();
+    if(m.step !== current) show(m.step); if(m.part !== part){ part = m.part; partTabs(); }
+    const k = viewKey(); if(layoutStore.get(k)) return parent.postMessage({stepgraph:"laid", key:k, saved:layoutStore.get(k)}, "*");
+    layoutStore.m = {}; render(); } });
+function preDone(){ parent.postMessage({stepgraph:"laid", key:viewKey(), saved:layoutStore.get(viewKey())}, "*"); }
 </script>
