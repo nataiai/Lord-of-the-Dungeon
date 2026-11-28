@@ -1469,14 +1469,14 @@ function routeSearch(){
   draw(); showInfo();
   let best = routeScore(orthoRoute(list())).total, tries = 0, shown = null; const t0 = performance.now();
   function sidePass(){ // last: each line's other sides (one end, or both), kept if better: fewer hooks
-    let any = false;
-    for(const e of outer) for(const ends of [[0], [1], [0, 1]]){ for(const k of ends) flip(e, k); const v = routeScore(orthoRoute(list())).total;
+    let any = false; const until = performance.now() + (window.SW?.dockMs ?? 2000);
+    for(const e of outer) for(const ends of [[0], [1], [0, 1]]){ if(performance.now() > until) return any; for(const k of ends) flip(e, k); const v = routeScore(orthoRoute(list())).total;
       if(v < best - 1e-6){ best = v; any = true; } else for(const k of ends) flip(e, k); }
     return any;
   }
   function arcSides(){ // last: each box's arcs (calls inside it) tried on its other side
-    let any = false;
-    for(const u of units){ const arcs = edges.filter(e => e.route?.inner && unitOfKey(e.from) === u.el); if(!arcs.length) continue;
+    let any = false; const until = performance.now() + (window.SW?.dockMs ?? 2000);
+    for(const u of units){ if(performance.now() > until) return any; const arcs = edges.filter(e => e.route?.inner && unitOfKey(e.from) === u.el); if(!arcs.length) continue;
       const flipAll = () => { for(const e of arcs){ const r = e.route, s = r.k1 >= r.x1 ? 1 : -1, d1 = Math.abs(r.k1 - r.x1), d2 = Math.abs(r.k2 - r.x2);
         const side = (k, x) => { const el = nodes[k], L = u.el.offsetLeft + (el.getBoundingClientRect().left - u.el.getBoundingClientRect().left) / scale, R = L + el.offsetWidth; return Math.abs(x - L) < Math.abs(x - R) ? R : L; };
         r.x1 = side(e.from, r.x1); r.x2 = side(e.to, r.x2); r.k1 = r.x1 - s * d1; r.k2 = r.x2 - s * d2; r.hs = -s; } };
