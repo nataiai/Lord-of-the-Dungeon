@@ -548,6 +548,7 @@ function render(){
   aiChanged = ai === "in" || !grp ? [] : grp.kids.flatMap(c => (c.kids || []).filter(l => l.mark || c.mark).map(l => c.name + "." + l.name));
   if(missing.length) notes.push("No box named: " + [...new Set(missing)].join(", "));
   $("warn").textContent = notes.join("\n");
+  if(computing && !units.length){ setBusy(false); layout.onDone = null; draw(); showCode(); showPop(); showInfo(); return; } // nothing to lay out (a part of AI functions only, with AI as arrows)
   setBusy(computing);
   if(computing){ // find it: a fresh layout and its search, then one more round from where that ended, then keep it
     if(!layout.seeding) round = 0;
