@@ -1353,6 +1353,12 @@ function routeScore(res){
         else if(a[0] === b[0] && c[0] === d[0] && Math.abs(a[0] - c[0]) <= 3) overlap += Math.max(0, Math.min(Math.max(a[1], b[1]), Math.max(c[1], d[1])) - Math.max(Math.min(a[1], b[1]), Math.min(c[1], d[1])));
       }
       if(x) cross++; } });
+  let detour = 0; // length past the shortest way between its ends: hooks, out-and-back curves
+  res.forEach(o => { if(!o.pts) return; let L = 0; for(let i = 1; i < o.pts.length; i++) L += Math.abs(o.pts[i][0] - o.pts[i - 1][0]) + Math.abs(o.pts[i][1] - o.pts[i - 1][1]);
+    const a = o.pts[0], b = o.pts[o.pts.length - 1]; detour += Math.max(0, L - Math.abs(a[0] - b[0]) - Math.abs(a[1] - b[1])); });
+  let arcs = 0; // lines through the arcs of calls inside a box
+  for(const e of edges){ const r = e.route; if(!r?.inner) continue; const A = bez([r.x1, r.y1], [r.k1, r.y1], [r.k2, r.y2], [r.x2, r.y2]);
+    cv.forEach((c, i) => { const f = res[i].p.e; if(c && ![f.from, f.to].some(k => k === e.from || k === e.to) && pathsCross(A, c)) arcs++; }); } // a shared end is no crossing
   let back = 0; // lines whose target box is left of the caller: callers go left, what they call to the right
   for(const o of res){ const a = nodes[o.p.e.from].closest(".unit"), b = nodes[o.p.e.to].closest(".unit"); if(a !== b) back += Math.min(2, Math.max(0, (a.offsetLeft + a.offsetWidth / 2 + 100 - b.offsetLeft - b.offsetWidth / 2) / 100)); }
   let near = 0; // other lines passing within 40 px of a box with one neighbour: it should sit in open space
@@ -1364,7 +1370,7 @@ function routeScore(res){
   const w = Math.max(1, Rr - L), h = Math.max(1, B - T), area = w * h, frame = innerHeight / Math.max(1, innerWidth); // the screen, not the map frame: that one follows the map
   const tall = Math.max(0, h / w / frame - 1); // taller than the frame it is shown in
   const labels = stubs.length ? stubPlan().bad : 0; // AI labels sitting on a box
-  return {cross, fail, near, bends, len, labels, tall, overlap, tilt, back, total:tilt + back * (window.SW?.back ?? 0) + cross * 100 + fail * 150 + labels * 80 + near * 60 + tall * (window.SW?.tall ?? 400) + overlap * 3 + bends * (window.SW?.bend ?? 8) + len * (window.SW?.len ?? .1) + area / 8000}; // turns cost: straight lines win
+  return {cross, fail, near, bends, len, labels, tall, overlap, tilt, back, detour, arcs, total:detour * (window.SW?.detour ?? .4) + arcs * (window.SW?.arcs ?? 60) + tilt + back * (window.SW?.back ?? 0) + cross * 100 + fail * 150 + labels * 80 + near * 60 + tall * (window.SW?.tall ?? 400) + overlap * 3 + bends * (window.SW?.bend ?? 8) + len * (window.SW?.len ?? .1) + area / 8000}; // turns cost: straight lines win
 }
 // after the layout: move boxes and flip which side lines leave from, judged by the routed lines themselves. Stops when the map is touched
 function routeSearch(){
@@ -1397,6 +1403,23 @@ function routeSearch(){
   }
   draw(); showInfo();
   let best = routeScore(orthoRoute(list())).total, tries = 0, shown = null; const t0 = performance.now();
+  function sidePass(){ // last: each line's other sides (one end, or both), kept if better: fewer hooks
+    let any = false;
+    for(const e of outer) for(const ends of [[0], [1], [0, 1]]){ for(const k of ends) flip(e, k); const v = routeScore(orthoRoute(list())).total;
+      if(v < best - 1e-6){ best = v; any = true; } else for(const k of ends) flip(e, k); }
+    return any;
+  }
+  function arcSides(){ // last: each box's arcs (calls inside it) tried on its other side
+    let any = false;
+    for(const u of units){ const arcs = edges.filter(e => e.route?.inner && unitOfKey(e.from) === u.el); if(!arcs.length) continue;
+      const flipAll = () => { for(const e of arcs){ const r = e.route, s = r.k1 >= r.x1 ? 1 : -1, d1 = Math.abs(r.k1 - r.x1), d2 = Math.abs(r.k2 - r.x2);
+        const side = (k, x) => { const el = nodes[k], L = u.el.offsetLeft + (el.getBoundingClientRect().left - u.el.getBoundingClientRect().left) / scale, R = L + el.offsetWidth; return Math.abs(x - L) < Math.abs(x - R) ? R : L; };
+        r.x1 = side(e.from, r.x1); r.x2 = side(e.to, r.x2); r.k1 = r.x1 - s * d1; r.k2 = r.x2 - s * d2; r.hs = -s; } };
+      flipAll(); const v = routeScore(orthoRoute(list())).total;
+      if(v < best - 1e-6){ best = v; any = true; layout.arcs = {...layout.arcs, [u.name]:(arcs[0].route.k1 >= arcs[0].route.x1 ? "r" : "l")}; } else flipAll();
+    }
+    return any;
+  }
   function dockAll(){ // last: each one-neighbour box tried beside its neighbour, both sides, at the height of their line
     let any = false;
     for(const L of routeScore.lone || []){ const N = units.find(u => u.name === L.to)?.el; if(!N) continue;
@@ -1415,7 +1438,7 @@ function routeSearch(){
   }
   const step = () => {
     if(layout.stop || (window.SW?.evals ? tries >= window.SW.evals : performance.now() - t0 > (window.SW?.ms ?? layout.searchMs ?? 8000)) || !units.length){
-      if(!layout.stop && dockAll()){ draw(); showInfo(); animateFrom(shown || snapshot()); }
+      if(!layout.stop && (dockAll() + arcSides() + sidePass())){ draw(); showInfo(); animateFrom(shown || snapshot()); }
       layout.job = null; layout.onDone?.(); return; } // tests: a fixed number of tries
     const until = performance.now() + 40; let better = false; shown ||= snapshot(); // where boxes are on screen now
     while(performance.now() < until && !(window.SW?.evals && tries >= window.SW.evals)){
