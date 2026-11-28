@@ -1162,7 +1162,7 @@ function showPop(){ // over the map: the tapped function's code. Tap it again to
 // Cost: length, +25 a turn, +60 crossing a line already drawn, +20 running on a lane another line uses (so they take the next lane)
 const RT = {turn:25, lane:20, cross:500}; // tuned on the test set: a crossing costs as much as 500 px of detour // what a line pays in the router, in px of length
 function orthoRoute(list){
-  const M = 10, LANES = [10, 17, 24];
+  const M = 10, LANES = window.LN?.lanes ?? [10, 17, 24]; // lanes beside each box edge, px out
   const R = units.map(u => ({l:u.el.offsetLeft, t:u.el.offsetTop, r:u.el.offsetLeft + u.el.offsetWidth, b:u.el.offsetTop + u.el.offsetHeight, el:u.el}));
   const xs = new Set(), ys = new Set();
   for(const b of R){ for(const d of LANES){ xs.add(b.l - d); xs.add(b.r + d); ys.add(b.t - d); ys.add(b.b + d); } xs.add((b.l + b.r) / 2); ys.add((b.t + b.b) / 2); }
@@ -1202,7 +1202,11 @@ function orthoRoute(list){
     const marks = []; for(let st = goal; st >= 0; st = prev[st]) marks.push(st);
     return marks.reverse();
   }
-  const mark = (m, k) => { for(const st of m) ((st & 1) ? useV : useH)[st >> 1] += k; };
+  // a line also takes the rows (or columns) within 5 px of it: lines closer than that look like one, so they count as sharing a lane
+  const nearY = Y.map((y, j) => { const out = []; for(let d = -3; d <= 3; d++) if(d && Y[j + d] !== undefined && Math.abs(Y[j + d] - y) <= 5) out.push(d); return out; });
+  const nearX = X.map((x, i) => { const out = []; for(let d = -3; d <= 3; d++) if(d && X[i + d] !== undefined && Math.abs(X[i + d] - x) <= 5) out.push(d); return out; });
+  const mark = (m, k) => { for(const st of m){ const pt = st >> 1, i = Math.floor(pt / ny), j = pt % ny;
+    if(st & 1){ useV[pt] += k; for(const d of nearX[i]) useV[(i + d) * ny + j] += k; } else { useH[pt] += k; for(const d of nearY[j]) useH[i * ny + j + d] += k; } } };
   ends.sort((p, q) => Math.abs(p.ax - p.bx) + Math.abs(p.r.y1 - p.r.y2) - Math.abs(q.ax - q.bx) - Math.abs(q.r.y1 - q.r.y2)); // short lines first
   const found = ends.map(p => { const m = one(p); if(m) mark(m, 1); return m; });
   ends.forEach((p, k) => { // once more, each line knowing all the others: rip it up and route it again
@@ -1227,6 +1231,7 @@ function straighten(res, R){
     return true;
   };
   const crossOf = (pts, k) => { let n = 0; res.forEach((o, j) => { if(j !== k && o.pts && pathsCross(pts, o.pts)) n++; }); return n; };
+  const overOf = (pts, k) => res.reduce((t, o, j) => t + (j !== k && o.pts ? overlapOf(pts, o.pts) : 0), 0);
   res.forEach((o, k) => {
     const {e, r} = o.p, sa = r.k1 >= r.x1 ? 1 : -1, sb = r.hs, x1 = r.x1, x2 = r.x2;
     const facing = (sa > 0 && sb < 0 && x2 > x1 + 20) || (sa < 0 && sb > 0 && x2 < x1 - 20); // leaves toward the other, comes in facing it
@@ -1234,14 +1239,14 @@ function straighten(res, R){
     const now = o.pts ? crossOf(o.pts, k) : 99, a = abs(nodes[e.from]), b = abs(nodes[e.to]);
     const lo = Math.max(a.t + 5, b.t + 5), hi = Math.min(a.t + a.h - 5, b.t + b.h - 5);
     const flat = lo <= hi ? [[x1, (lo + hi) / 2], [x2, (lo + hi) / 2]] : null, free = [[x1, r.y1], [x2, r.y2]];
-    for(const cand of [flat, free]){ if(!cand || !clear(cand[0], cand[1], e)) continue; const c = crossOf(cand, k); if(c === 0 || c < now){ o.pts = cand; o.straight = true; return; } }
+    for(const cand of [flat, free]){ if(!cand || !clear(cand[0], cand[1], e) || overOf(cand, k) > 0) continue; const c = crossOf(cand, k); if(c === 0 || c < now){ o.pts = cand; o.straight = true; return; } } // not on top of another line
   });
   const clearPath = (pts, k) => { const e = res[k].p.e; for(let i = 1; i < pts.length; i++){ const p = pts[i - 1], q = pts[i];
     const A = nodes[e.from], B = nodes[e.to], ua = A.closest(".unit"), ub = B.closest(".unit");
     if(R.some(b => b.el !== ua && b.el !== ub && segRect(p, q, b, -4))) return false;
     if((i === 1 || i === pts.length - 1) ? false : R.some(b => (b.el === ua || b.el === ub) && segRect(p, q, b, -4))) return false; } return true; };
   const ends = res.map(o => [nodes[o.p.e.from], nodes[o.p.e.to]].map(el => { const a = abs(el); return {t:a.t, b:a.t + a.h}; }));
-  unjog(res, clearPath, crossOf, ends);
+  unjog(res, clearPath, crossOf, ends, overOf);
   return res;
 }
 // small sideways steps (a run, a short step aside, a run the same way): put one run on the other's line
@@ -1249,7 +1254,7 @@ function jogs(pts){ let n = 0; for(let i = 1; i + 2 < pts.length; i++){ const [a
   const hv = a[1] === b[1] && b[0] === c[0] && c[1] === d[1] && Math.sign(b[0] - a[0]) === Math.sign(d[0] - c[0]) && Math.abs(c[1] - b[1]) < 20;
   const vh = a[0] === b[0] && b[1] === c[1] && c[0] === d[0] && Math.sign(b[1] - a[1]) === Math.sign(d[1] - c[1]) && Math.abs(c[0] - b[0]) < 20;
   if(hv || vh) n++; } return n; }
-function unjog(res, clearFor, crossOf, ends){
+function unjog(res, clearFor, crossOf, ends, overOf){
   res.forEach((o, k) => { if(!o.pts || o.straight) return; let pts = o.pts.map(p => [...p]);
     for(let tries = 0; tries < 6; tries++){ let changed = false;
       for(let i = 1; i + 2 < pts.length && !changed; i++){ const [a, b, c, d] = [pts[i - 1], pts[i], pts[i + 1], pts[i + 2]];
@@ -1262,13 +1267,20 @@ function unjog(res, clearFor, crossOf, ends){
           if(endI !== undefined){ const r = ends[k][endI === 0 ? 0 : 1]; if(!H || to < r.t + 3 || to > r.b - 3) continue; } // an end may slide only within its function's row
           for(const j of idx) q[j][ax] = to;
           const fixed = q.filter((p, j) => j === 0 || j === q.length - 1 || !((q[j - 1][0] === p[0] && q[j + 1]?.[0] === p[0]) || (q[j - 1][1] === p[1] && q[j + 1]?.[1] === p[1])) && !(q[j - 1][0] === p[0] && q[j - 1][1] === p[1]));
-          if(!clearFor(fixed, k) || crossOf(fixed, k) > crossOf(pts, k)) continue;
+          if(!clearFor(fixed, k) || crossOf(fixed, k) > crossOf(pts, k) || overOf(fixed, k) > overOf(pts, k)) continue; // no new crossing, not onto another line
           pts = fixed; changed = true; break;
         }
       }
       if(!changed) break;
     }
     o.pts = pts; });
+}
+function overlapOf(P, Q){ // length two paths run on top of each other (same line, 3 px apart or less)
+  let n = 0;
+  for(let i = 1; i < P.length; i++) for(let j = 1; j < Q.length; j++){ const [a, b] = [P[i - 1], P[i]], [c, d] = [Q[j - 1], Q[j]];
+    if(a[1] === b[1] && c[1] === d[1] && Math.abs(a[1] - c[1]) <= 3) n += Math.max(0, Math.min(Math.max(a[0], b[0]), Math.max(c[0], d[0])) - Math.max(Math.min(a[0], b[0]), Math.min(c[0], d[0])));
+    else if(a[0] === b[0] && c[0] === d[0] && Math.abs(a[0] - c[0]) <= 3) n += Math.max(0, Math.min(Math.max(a[1], b[1]), Math.max(c[1], d[1])) - Math.max(Math.min(a[1], b[1]), Math.min(c[1], d[1]))); }
+  return n;
 }
 const ccw2 = (a, b, c) => (c[1] - a[1]) * (b[0] - a[0]) - (b[1] - a[1]) * (c[0] - a[0]);
 function segCross(a, b, c, d){ // proper crossing, touching ends don't count
@@ -1293,8 +1305,8 @@ function routeScore(res){
         if(segCross(a, b, c, d)) x = true; // any angle
         else if(false){ const [h1, h2, v1, v2] = ah ? [a, b, c, d] : [c, d, a, b];
           const y = h1[1], x0 = v1[0]; if(x0 > Math.min(h1[0], h2[0]) + .5 && x0 < Math.max(h1[0], h2[0]) - .5 && y > Math.min(v1[1], v2[1]) + .5 && y < Math.max(v1[1], v2[1]) - .5) x = true; }
-        else if(ah && ch && a[1] === c[1]) overlap += Math.max(0, Math.min(Math.max(a[0], b[0]), Math.max(c[0], d[0])) - Math.max(Math.min(a[0], b[0]), Math.min(c[0], d[0])));
-        else if(a[0] === b[0] && c[0] === d[0] && a[0] === c[0]) overlap += Math.max(0, Math.min(Math.max(a[1], b[1]), Math.max(c[1], d[1])) - Math.max(Math.min(a[1], b[1]), Math.min(c[1], d[1])));
+        else if(ah && ch && Math.abs(a[1] - c[1]) <= 3) overlap += Math.max(0, Math.min(Math.max(a[0], b[0]), Math.max(c[0], d[0])) - Math.max(Math.min(a[0], b[0]), Math.min(c[0], d[0])));
+        else if(a[0] === b[0] && c[0] === d[0] && Math.abs(a[0] - c[0]) <= 3) overlap += Math.max(0, Math.min(Math.max(a[1], b[1]), Math.max(c[1], d[1])) - Math.max(Math.min(a[1], b[1]), Math.min(c[1], d[1])));
       }
       if(x) cross++; } });
   let near = 0; // other lines passing within 40 px of a box with one neighbour: it should sit in open space
@@ -1306,7 +1318,7 @@ function routeScore(res){
   const w = Math.max(1, Rr - L), h = Math.max(1, B - T), area = w * h, box = $("scroll"), frame = box.clientHeight / Math.max(1, box.clientWidth);
   const tall = Math.max(0, h / w / frame - 1); // taller than the frame it is shown in
   const labels = stubs.length ? stubPlan().bad : 0; // AI labels sitting on a box
-  return {cross, fail, near, bends, len, labels, tall, total:cross * 100 + fail * 150 + labels * 80 + near * 60 + tall * (window.SW?.tall ?? 400) + overlap * .5 + bends * (window.SW?.bend ?? 8) + len * (window.SW?.len ?? .1) + area / 8000}; // turns cost: straight lines win
+  return {cross, fail, near, bends, len, labels, tall, overlap, total:cross * 100 + fail * 150 + labels * 80 + near * 60 + tall * (window.SW?.tall ?? 400) + overlap * 3 + bends * (window.SW?.bend ?? 8) + len * (window.SW?.len ?? .1) + area / 8000}; // turns cost: straight lines win
 }
 // after the layout: move boxes and flip which side lines leave from, judged by the routed lines themselves. Stops when the map is touched
 function routeSearch(){
