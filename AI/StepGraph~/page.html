@@ -546,8 +546,15 @@ function render(){
     };
   } else { layout.onDone = null; layout.dom = saved.pos; layout.place = fold ? "exact" : "grow"; } // functions: exactly as found; steps: same places, overlaps nudged apart
   layout();
-  if(!computing){ for(const e of edges) if(e.route && !e.route.inner){ const sd = saved.sides?.[e.from + ">" + e.to]; sd ? setSides(e, sd[0], sd[1]) : faceTarget(e); } layout.place = null; }
+  if(!computing){ for(const e of edges) if(e.route && !e.route.inner){ const sd = saved.sides?.[e.from + ">" + e.to]; sd ? setSides(e, sd[0], sd[1]) : faceTarget(e); }
+    if(!fold) resides(); layout.place = null; }
   draw(); showCode(); showPop(); showInfo();
+}
+function resides(){ // steps open: boxes are taller, so try each line's other sides and keep what routes better
+  const list = edges.filter(e => e.route && !e.route.inner).map(e => ({e, r:e.route})), score = () => routeScore(orthoRoute(list)).total;
+  let best = score();
+  for(let pass = 0; pass < 2; pass++) for(const {e} of list) for(const ends of [[0], [1], [0, 1]]){ // one end, or both
+    for(const k of ends) flipEnd(e, k); const v = score(); if(v < best - 1e-6) best = v; else for(const k of ends) flipEnd(e, k); }
 }
 function setSides(e, sa, sb){ // leave on side sa, arrive on side sb (1 right, -1 left)
   if((e.route.k1 >= e.route.x1 ? 1 : -1) !== sa) flipEnd(e, 0); if(e.route.hs !== sb) flipEnd(e, 1);
@@ -569,7 +576,7 @@ function track(){
   saveT = setTimeout(async () => {
     if(!viewDb) return;
     const boxes = units.map(u => [u.name, Math.round(u.el.offsetLeft), Math.round(u.el.offsetTop), [...u.el.querySelectorAll(".leaf")].map(l => l.dataset.key.split(".").pop()).join(",")]);
-    try{ await viewDb.doc("views/last").set({at:new Date().toISOString(), commit:document.querySelector(".commit")?.textContent || "", step:current, part, ai, only,
+    try{ await viewDb.doc("views/last").set({at:new Date().toISOString(), commit:document.querySelector(".commit")?.textContent || "", step:current, part, ai, only, steps:stepMode,
       pinned:pinned || "", center:center || "", zoom:+view.s.toFixed(2), screen:innerWidth + "x" + innerHeight, info:$("info").textContent, boxes:JSON.stringify(boxes)}); }catch(e){}
   }, 1500);
 }
@@ -913,7 +920,7 @@ function layout(){
   const started = performance.now();
   const more = () => {
     if(layout.stop) return;
-    if(frozen) return; // boxes stay
+    if(frozen){ layout.job = null; return; } // boxes stay
     if(lr || from0 || t >= steps || performance.now() - started > 8000){ routeSearch(); return; } // then judge by the routed lines
     if(anneal(40)){ const before = snapshot(); finish(false); draw(); showInfo(); animateFrom(before); }
     layout.job = setTimeout(more, 30);
@@ -1014,7 +1021,7 @@ function drawnCrossings(){
   const box = c => { const xs = c.pts.map(p => p[0]), ys = c.pts.map(p => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
   const B = drawn.map(box); let n = 0;
   for(let i = 0; i < drawn.length; i++) for(let j = i + 1; j < drawn.length; j++){
-    const a = drawn[i], b = drawn[j];
+    const a = drawn[i], b = drawn[j]; if(a.ends[1] === b.ends[1] || a.ends[0] === b.ends[0]) continue; // lines into (or out of) one function merge
     if(B[i][2] < B[j][0] || B[j][2] < B[i][0] || B[i][3] < B[j][1] || B[j][3] < B[i][1]) continue;
     let x = false;
     for(let p = 1; p < a.pts.length && !x; p++) for(let q = 1; q < b.pts.length && !x; q++) x = hit(a.pts[p - 1], a.pts[p], b.pts[q - 1], b.pts[q]);
@@ -1166,6 +1173,8 @@ function orthoRoute(list){
   const R = units.map(u => ({l:u.el.offsetLeft, t:u.el.offsetTop, r:u.el.offsetLeft + u.el.offsetWidth, b:u.el.offsetTop + u.el.offsetHeight, el:u.el}));
   const xs = new Set(), ys = new Set();
   for(const b of R){ for(const d of LANES){ xs.add(b.l - d); xs.add(b.r + d); ys.add(b.t - d); ys.add(b.b + d); } xs.add((b.l + b.r) / 2); ys.add((b.t + b.b) / 2); }
+  const meet = {}; for(const {e, r} of list) (meet[e.to + "|" + r.hs] ||= []).push(r); // lines into one function, same side: one arrival point
+  for(const g of Object.values(meet)){ const y = g.reduce((t, r) => t + r.y2, 0) / g.length; for(const r of g) r.y2 = y; }
   const ends = list.map(({e, r}) => { // leave the function sideways, then out of its own box
     const sa = r.k1 >= r.x1 ? 1 : -1, sb = r.hs, A = nodes[e.from].closest(".unit"), B = nodes[e.to].closest(".unit");
     const ax = sa > 0 ? A.offsetLeft + A.offsetWidth + M : A.offsetLeft - M, bx = sb > 0 ? B.offsetLeft + B.offsetWidth + M : B.offsetLeft - M;
@@ -1178,9 +1187,11 @@ function orthoRoute(list){
   for(let i = 0; i < nx; i++) for(let j = 0; j < ny; j++){ const x = X[i], y = Y[j]; free[i * ny + j] = R.every(b => x <= b.l - 4 || x >= b.r + 4 || y <= b.t - 4 || y >= b.b + 4) ? 1 : 0; }
   const useH = new Uint16Array(nx * ny), useV = new Uint16Array(nx * ny); // lines already through each grid point
   const dist = new Float64Array(nx * ny * 2), prev = new Int32Array(nx * ny * 2);
+  const grp = {}, gNew = () => [new Uint16Array(nx * ny), new Uint16Array(nx * ny)]; // lines into (or out of) the same function share lanes freely: they merge
+  const gOf = p => [grp["to|" + p.e.to + "|" + p.sb] ||= gNew(), grp["from|" + p.e.from + "|" + p.sa] ||= gNew()];
   function one(p){ // cheapest path for one line, given the lines already marked (Dijkstra; state = point * 2 + 0 sideways / 1 up-down)
     const s = xi.get(p.ax) * ny + yi.get(p.r.y1), g = xi.get(p.bx) * ny + yi.get(p.r.y2), heap = [];
-    dist.fill(Infinity); prev.fill(-1);
+    dist.fill(Infinity); prev.fill(-1); const [[tH, tV], [fH, fV]] = gOf(p), gH = {}, gV = {};
     const push = (st, d) => { heap.push([d, st]); let i = heap.length - 1; while(i){ const pa = (i - 1) >> 1; if(heap[pa][0] <= d) break; [heap[pa], heap[i]] = [heap[i], heap[pa]]; i = pa; } };
     const pop = () => { const top = heap[0], last = heap.pop(); if(heap.length){ heap[0] = last; let i = 0; for(;;){ const l = 2*i + 1, r = l + 1; let m = i;
       if(l < heap.length && heap[l][0] < heap[m][0]) m = l; if(r < heap.length && heap[r][0] < heap[m][0]) m = r; if(m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
@@ -1193,8 +1204,9 @@ function orthoRoute(list){
       for(const [di, dj, nd] of [[1, 0, 0], [-1, 0, 0], [0, 1, 1], [0, -1, 1]]){
         const ii = i + di, jj = j + dj; if(ii < 0 || jj < 0 || ii >= nx || jj >= ny) continue;
         const np = ii * ny + jj; if(!free[np] && np !== g) continue;
-        let c = Math.abs(X[ii] - X[i]) + Math.abs(Y[jj] - Y[j]) + (nd !== dir ? RT.turn : 0);
-        c += (nd === 0 ? useH[np] : useV[np]) * RT.lane + (nd === 0 ? useV[np] : useH[np]) * RT.cross; // same lane / crossing
+        let c = (Math.abs(X[ii] - X[i]) + Math.abs(Y[jj] - Y[j])) * ((nd === 0 ? tH[np] || fH[np] : tV[np] || fV[np]) ? .5 : 1) + (nd !== dir ? RT.turn : 0); // half price on a line it merges with
+        const h = Math.max(0, useH[np] - Math.max(tH[np], fH[np])), v = Math.max(0, useV[np] - Math.max(tV[np], fV[np]));
+        c += (nd === 0 ? h : v) * RT.lane + (nd === 0 ? v : h) * RT.cross; // same lane / crossing
         const ns = np * 2 + nd; if(d + c < dist[ns]){ dist[ns] = d + c; prev[ns] = st; push(ns, d + c); }
       }
     }
@@ -1205,12 +1217,13 @@ function orthoRoute(list){
   // a line also takes the rows (or columns) within 5 px of it: lines closer than that look like one, so they count as sharing a lane
   const nearY = Y.map((y, j) => { const out = []; for(let d = -3; d <= 3; d++) if(d && Y[j + d] !== undefined && Math.abs(Y[j + d] - y) <= 5) out.push(d); return out; });
   const nearX = X.map((x, i) => { const out = []; for(let d = -3; d <= 3; d++) if(d && X[i + d] !== undefined && Math.abs(X[i + d] - x) <= 5) out.push(d); return out; });
-  const mark = (m, k) => { for(const st of m){ const pt = st >> 1, i = Math.floor(pt / ny), j = pt % ny;
-    if(st & 1){ useV[pt] += k; for(const d of nearX[i]) useV[(i + d) * ny + j] += k; } else { useH[pt] += k; for(const d of nearY[j]) useH[i * ny + j + d] += k; } } };
+  const mark = (m, k, p) => { const G = gOf(p); for(const st of m){ const pt = st >> 1, i = Math.floor(pt / ny), j = pt % ny;
+    if(st & 1){ for(const q of [pt, ...nearX[i].map(d => (i + d) * ny + j)]){ useV[q] += k; for(const g of G) g[1][q] += k; } }
+    else for(const q of [pt, ...nearY[j].map(d => i * ny + j + d)]){ useH[q] += k; for(const g of G) g[0][q] += k; } } };
   ends.sort((p, q) => Math.abs(p.ax - p.bx) + Math.abs(p.r.y1 - p.r.y2) - Math.abs(q.ax - q.bx) - Math.abs(q.r.y1 - q.r.y2)); // short lines first
-  const found = ends.map(p => { const m = one(p); if(m) mark(m, 1); return m; });
+  const found = ends.map(p => { const m = one(p); if(m) mark(m, 1, p); return m; });
   ends.forEach((p, k) => { // once more, each line knowing all the others: rip it up and route it again
-    if(!found[k]) return; mark(found[k], -1); const m = one(p) || found[k]; mark(m, 1); found[k] = m;
+    if(!found[k]) return; mark(found[k], -1, p); const m = one(p) || found[k]; mark(m, 1, p); found[k] = m;
   });
   const res = ends.map((p, k) => {
     if(!found[k]) return {p, pts:null}; // no way around: keep the curve
@@ -1230,12 +1243,13 @@ function straighten(res, R){
     for(const b of inner) if((b.unit === ua || b.unit === ub) && b.el !== A && b.el !== B && !b.el.contains(A) && !b.el.contains(B) && segRect(p, q, b, 1)) return false;
     return true;
   };
-  const crossOf = (pts, k) => { let n = 0; res.forEach((o, j) => { if(j !== k && o.pts && pathsCross(pts, o.pts)) n++; }); return n; };
-  const overOf = (pts, k) => res.reduce((t, o, j) => t + (j !== k && o.pts ? overlapOf(pts, o.pts) : 0), 0);
+  const mate = (k, j) => j === k || res[j].p.e.to === res[k].p.e.to || res[j].p.e.from === res[k].p.e.from; // lines into one function merge: not a crossing
+  const crossOf = (pts, k) => { let n = 0; const c = curved(pts); res.forEach((o, j) => { if(!mate(k, j) && o.pts && pathsCross(c, curved(o.pts))) n++; }); return n; };
+  const overOf = (pts, k) => res.reduce((t, o, j) => t + (!mate(k, j) && o.pts ? overlapOf(pts, o.pts) : 0), 0);
   res.forEach((o, k) => {
     const {e, r} = o.p, sa = r.k1 >= r.x1 ? 1 : -1, sb = r.hs, x1 = r.x1, x2 = r.x2;
     const facing = (sa > 0 && sb < 0 && x2 > x1 + 20) || (sa < 0 && sb > 0 && x2 < x1 - 20); // leaves toward the other, comes in facing it
-    if(!facing) return;
+    if(!facing || res.some((q, j) => j !== k && q.p.e.to === e.to)) return; // lines into one function stay one trunk
     const now = o.pts ? crossOf(o.pts, k) : 99, a = abs(nodes[e.from]), b = abs(nodes[e.to]);
     const lo = Math.max(a.t + 5, b.t + 5), hi = Math.min(a.t + a.h - 5, b.t + b.h - 5);
     const flat = lo <= hi ? [[x1, (lo + hi) / 2], [x2, (lo + hi) / 2]] : null, free = [[x1, r.y1], [x2, r.y2]];
@@ -1287,7 +1301,9 @@ function segCross(a, b, c, d){ // proper crossing, touching ends don't count
   const d1 = ccw2(c, d, a), d2 = ccw2(c, d, b), d3 = ccw2(a, b, c), d4 = ccw2(a, b, d);
   return ((d1 > 1e-6 && d2 < -1e-6) || (d1 < -1e-6 && d2 > 1e-6)) && ((d3 > 1e-6 && d4 < -1e-6) || (d3 < -1e-6 && d4 > 1e-6));
 }
-function pathsCross(P, Q){ for(let i = 1; i < P.length; i++) for(let j = 1; j < Q.length; j++) if(segCross(P[i - 1], P[i], Q[j - 1], Q[j])) return true; return false; }
+function pathsCross(P, Q){ const bb = A => A.reduce((m, p) => [Math.min(m[0], p[0]), Math.min(m[1], p[1]), Math.max(m[2], p[0]), Math.max(m[3], p[1])], [1e9, 1e9, -1e9, -1e9]);
+  const a = bb(P), b = bb(Q); if(a[2] < b[0] || b[2] < a[0] || a[3] < b[1] || b[3] < a[1]) return false; // far apart
+  for(let i = 1; i < P.length; i++) for(let j = 1; j < Q.length; j++) if(segCross(P[i - 1], P[i], Q[j - 1], Q[j])) return true; return false; }
 function segRect(p, q, b, m){ // does the segment p-q pass through box b (shrunk by m; a negative m grows it)?
   const l = b.l + m, r = b.r - m, t = b.t + m, bt = b.b - m; if(l >= r || t >= bt) return false;
   const inside = ([x, y]) => x > l && x < r && y > t && y < bt;
@@ -1298,8 +1314,9 @@ function segRect(p, q, b, m){ // does the segment p-q pass through box b (shrunk
 function routeScore(res){
   const segs = res.map(o => { const pts = o.pts; if(!pts) return null; const out = []; for(let i = 1; i < pts.length; i++) out.push([pts[i - 1], pts[i]]); return out; });
   let cross = 0, overlap = 0, bends = 0, len = 0, fail = 0;
+  const cv = res.map(o => o.pts && curved(o.pts)); // crossings as drawn, with the rounded turns
   segs.forEach((A, i) => { if(!A){ fail++; return; } bends += A.length - 1; for(const [p, q] of A) len += Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]);
-    for(let j = i + 1; j < segs.length; j++){ const B = segs[j]; if(!B) continue; let x = false;
+    for(let j = i + 1; j < segs.length; j++){ const B = segs[j]; if(!B || res[i].p.e.to === res[j].p.e.to || res[i].p.e.from === res[j].p.e.from) continue; let x = pathsCross(cv[i], cv[j]);
       for(const [a, b] of A) for(const [c, d] of B){
         const ah = a[1] === b[1], ch = c[1] === d[1];
         if(segCross(a, b, c, d)) x = true; // any angle
@@ -1388,6 +1405,16 @@ function routeSearch(){
   };
   layout.job = setTimeout(step, 15);
 }
+const curveMemo = new WeakMap();
+function curved(pts, rad = 22){ // the drawn line as points: each rounded turn as start, middle, end
+  if(curveMemo.has(pts)) return curveMemo.get(pts);
+  const out = [pts[0]]; curveMemo.set(pts, out);
+  for(let k = 1; k < pts.length - 1; k++){ const [x0, y0] = pts[k - 1], [x1, y1] = pts[k], [x2, y2] = pts[k + 1];
+    const r = Math.min(rad, Math.hypot(x1 - x0, y1 - y0) / 2, Math.hypot(x2 - x1, y2 - y1) / 2);
+    const a = [x1 - Math.sign(x1 - x0) * r, y1 - Math.sign(y1 - y0) * r], b = [x1 + Math.sign(x2 - x1) * r, y1 + Math.sign(y2 - y1) * r];
+    out.push(a, [(a[0] + 2 * x1 + b[0]) / 4, (a[1] + 2 * y1 + b[1]) / 4], b); }
+  out.push(pts[pts.length - 1]); return out;
+}
 function roundPath(pts, rad = 22){ // straight runs, wide rounded turns
   let d = `M${pts[0][0]} ${pts[0][1]}`;
   for(let k = 1; k < pts.length - 1; k++){
@@ -1410,7 +1437,7 @@ function drawRoutes(svg, rect){ // the arrows the layout scored; lines between b
     }
     p.setAttribute("d", (pts ? roundPath(pts) : `M${r.x1} ${r.y1}C${r.k1} ${r.y1} ${r.k2} ${r.y2} ${r.x2} ${r.y2}`) + head);
     p.setAttribute("class", "wire " + (r.inner ? "inner " : "") + e.mark); p.dataset.from = e.from; p.dataset.to = e.to; svg.append(p);
-    drawn.push({ends:[e.from, e.to], inner:r.inner, pts:pts || bez([r.x1, r.y1], [r.k1, r.y1], [r.k2, r.y2], [r.x2, r.y2])});
+    drawn.push({ends:[e.from, e.to], inner:r.inner, pts:pts ? curved(pts) : bez([r.x1, r.y1], [r.k1, r.y1], [r.k2, r.y2], [r.x2, r.y2])});
     if(e.label && !r.inner){ // on the line's longest run
       let lx = (r.x1 + 3*r.k1 + 3*r.k2 + r.x2) / 8, ly = (r.y1 + r.y2) / 2 - 3;
       if(pts){ let best = -1; for(let k = 1; k < pts.length; k++){ const L = Math.hypot(pts[k][0] - pts[k-1][0], pts[k][1] - pts[k-1][1]); if(L > best){ best = L; lx = (pts[k][0] + pts[k-1][0]) / 2; ly = (pts[k][1] + pts[k-1][1]) / 2 - 3; } } }
