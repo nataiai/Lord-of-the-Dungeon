@@ -603,7 +603,8 @@ function render(){
 function resides(){ // steps open: boxes are taller, so try each line's other sides and keep what routes better
   const list = edges.filter(e => e.route && !e.route.inner).map(e => ({e, r:e.route})), score = () => routeScore(orthoRoute(list)).total;
   let best = score();
-  for(let pass = 0; pass < 2; pass++) for(const {e} of list) for(const ends of [[0], [1], [0, 1]]){ // one end, or both
+  const until = performance.now() + (window.SW?.residesMs ?? 400); // many lines with steps open: a short budget
+  for(let pass = 0; pass < 2; pass++) for(const {e} of list) for(const ends of [[0], [1], [0, 1]]){ if(performance.now() > until) return; // one end, or both
     for(const k of ends) flipEnd(e, k); const v = score(); if(v < best - 1e-6) best = v; else for(const k of ends) flipEnd(e, k); }
 }
 function setSides(e, sa, sb){ // leave on side sa, arrive on side sb (1 right, -1 left)
@@ -1007,7 +1008,7 @@ function layout(){
   const started = performance.now();
   const more = () => {
     if(layout.stop) return;
-    if(frozen){ if(growing){ layout.searchMs = 0; routeSearch(); return; } layout.job = null; return; } // boxes stay; steps open: boxes grew, so the last passes fix what now breaks a rule
+    if(frozen){ if(growing){ layout.searchMs = 0; layout.growing = true; routeSearch(); return; } layout.job = null; return; } // boxes stay; steps open: boxes grew, so the last passes fix what now breaks a rule
     if(lr || from0 || t >= steps || performance.now() - started > 8000){ routeSearch(); return; } // then judge by the routed lines
     if(anneal(40)){ const before = snapshot(); finish(false); draw(); showInfo(); animateFrom(before); }
     layout.job = setTimeout(more, 30);
@@ -1465,7 +1466,8 @@ function routeScore(res){
   let detour = 0; // length past the shortest way between its ends: hooks, out-and-back curves
   let far = 0; for(const L of routeScore.lone || []) res.forEach(o => { if(!o.pts) return; const a = o.p.e.from.split(".")[0], b = o.p.e.to.split(".")[0]; // a box wired to one box sits beside it
     if(!((a === L.name && b === L.to) || (b === L.name && a === L.to))) return; let n = 0; for(let i = 1; i < o.pts.length; i++) n += Math.abs(o.pts[i][0] - o.pts[i - 1][0]) + Math.abs(o.pts[i][1] - o.pts[i - 1][1]); if(n > 160) far++; });
-  let wig = 0; res.forEach(o => { detour += extraOf(o); if(o.pts) wig += Math.max(0, o.pts.length - 4); }); // turns past two (a C or a Z): curves that do nothing
+  let wig = 0, huge = 0; res.forEach(o => { detour += extraOf(o); if(!o.pts) return; wig += Math.max(0, o.pts.length - 4);
+    let n = 0; for(let i = 1; i < o.pts.length; i++) n += Math.hypot(o.pts[i][0] - o.pts[i - 1][0], o.pts[i][1] - o.pts[i - 1][1]); if(n > (window.SW?.maxLine ?? 800)) huge++; }); // longer than a screen: not allowed // turns past two (a C or a Z): curves that do nothing
   let arcs = 0; // lines through the arcs of calls inside a box
   for(const e of edges){ const r = e.route; if(!r?.inner) continue; const A = bez([r.x1, r.y1], [r.k1, r.y1], [r.k2, r.y2], [r.x2, r.y2]);
     cv.forEach((c, i) => { const f = res[i].p.e; if(c && ![f.from, f.to].some(k => k === e.from || k === e.to) && pathsCross(A, c)) arcs++; }); } // a shared end is no crossing
@@ -1480,7 +1482,7 @@ function routeScore(res){
   const w = Math.max(1, Rr - L), h = Math.max(1, B - T), area = w * h, frame = window.SW?.frame ?? 1; // a square, on any screen: a map taller than it is wide pays, phone or not
   const tall = Math.max(0, h / w / frame - 1); // taller than the frame it is shown in
   const labels = stubs.length ? stubPlan().bad : 0; // AI labels sitting on a box
-  return {cross, fail, near, bends, len, labels, tall, overlap, tilt, back, detour, arcs, bad, wig, far, total:far * (window.SW?.far ?? 400) + wig * (window.SW?.wig ?? 150) + bad * (window.SW?.bad ?? 1000) + detour * (window.SW?.detour ?? 2) + arcs * (window.SW?.arcs ?? 60) + tilt + back * (window.SW?.back ?? 0) + cross * 100 + fail * 150 + labels * 80 + near * 60 + tall * (window.SW?.tall ?? 0) + overlap * (window.SW?.overlap ?? 200) + bends * (window.SW?.bend ?? 8) + len * (window.SW?.len ?? .6) + area / 8000}; // turns cost: straight lines win
+  return {cross, fail, near, bends, len, labels, tall, overlap, tilt, back, detour, arcs, bad, wig, far, huge, total:huge * (window.SW?.huge ?? 3000) + far * (window.SW?.far ?? 400) + wig * (window.SW?.wig ?? 150) + bad * (window.SW?.bad ?? 1000) + detour * (window.SW?.detour ?? 2) + arcs * (window.SW?.arcs ?? 60) + tilt + back * (window.SW?.back ?? 0) + cross * 100 + fail * 150 + labels * 80 + near * 60 + tall * (window.SW?.tall ?? 0) + overlap * (window.SW?.overlap ?? 200) + bends * (window.SW?.bend ?? 8) + len * (window.SW?.len ?? .6) + area / 8000}; // turns cost: straight lines win
 }
 // after the layout: move boxes and flip which side lines leave from, judged by the routed lines themselves. Stops when the map is touched
 function routeSearch(){
@@ -1530,7 +1532,8 @@ function routeSearch(){
     return any;
   }
   function descend(){ // gradient descent on a smooth score (no routing, so thousands of steps): lines pull their boxes level and close, boxes push apart; a few random starts, each routed once, best kept
-    const n = units.length; if(n < 2) return false;
+    const n = units.length; if(n < 2) return false; // steps opened: one start, from where the boxes are
+    const t0d = performance.now(), budget = window.SW?.descendMs ?? 600;
     const idx = new Map(units.map((u, i) => [u.el, i])), W = units.map(u => u.el.offsetWidth), H = units.map(u => u.el.offsetHeight);
     const off = k => { const el = nodes[k], u = el.closest(".unit"); return (el === u ? u.offsetHeight / 2 : (el.getBoundingClientRect().top - u.getBoundingClientRect().top) / scale + el.offsetHeight / 2); };
     const L = edges.filter(e => !e.route?.inner).map(e => { const a = idx.get(unitOfKey(e.from)), b = idx.get(unitOfKey(e.to)); return a === b ? null : {a, b, ya:off(e.from), yb:off(e.to), w:(nb[units[a].name]?.size === 1 || nb[units[b].name]?.size === 1) ? 4 : 1}; }).filter(Boolean);
@@ -1542,11 +1545,15 @@ function routeSearch(){
         for(let i = 0; i < n; i++) for(let j = i + 1; j < n; j++){ const dx = X[i] - X[j], dy = (Y[i] + H[i] / 2) - (Y[j] + H[j] / 2), ox = (W[i] + W[j]) / 2 + 40 - Math.abs(dx), oy = (H[i] + H[j]) / 2 + 40 - Math.abs(dy);
           if(ox > 0 && oy > 0){ if(ox < oy){ const s = -Math.sign(dx || 1) * ox * 2; g[i] += s; g[j] -= s; } else { const s = -Math.sign(dy || 1) * oy * 2; g[n + i] += s; g[n + j] -= s; } } } // apart, along the shorter way out
         for(let k = 0; k < 2 * n; k++){ m[k] = .9 * m[k] + .1 * g[k]; v[k] = .999 * v[k] + .001 * g[k] * g[k]; const st = 4 * (m[k] / (1 - .9 ** t)) / (Math.sqrt(v[k] / (1 - .999 ** t)) + 1e-8); k < n ? X[k] -= st : Y[k - n] -= st; } } // Adam
+      for(let it = 0; it < 300; it++){ let moved = false; // then no box may stay on another: push apart along the shorter way out
+        for(let i = 0; i < n; i++) for(let j = i + 1; j < n; j++){ const dx = X[i] - X[j], dy = (Y[i] + H[i] / 2) - (Y[j] + H[j] / 2), ox = (W[i] + W[j]) / 2 + 30 - Math.abs(dx), oy = (H[i] + H[j]) / 2 + 30 - Math.abs(dy);
+          if(ox > 0 && oy > 0){ moved = true; if(ox < oy){ const s = Math.sign(dx || 1) * (ox / 2 + 1); X[i] += s; X[j] -= s; } else { const s = Math.sign(dy || 1) * (oy / 2 + 1); Y[i] += s; Y[j] -= s; } } }
+        if(!moved) break; }
       return [X, Y]; };
     const place = (X, Y) => { const mx = Math.min(...X.map((x, i) => x - W[i] / 2)), my = Math.min(...Y); for(let i = 0; i < n; i++) shift(units[i].el, Math.round(X[i] - W[i] / 2 - mx + 30) - units[i].el.offsetLeft, Math.round(Y[i] - my + 30) - units[i].el.offsetTop); grow(); };
     const clash = () => units.some((u, i) => units.some((w, j) => j > i && !(u.el.offsetLeft + u.el.offsetWidth + 20 <= w.el.offsetLeft || w.el.offsetLeft + w.el.offsetWidth + 20 <= u.el.offsetLeft || u.el.offsetTop + u.el.offsetHeight + 20 <= w.el.offsetTop || w.el.offsetTop + w.el.offsetHeight + 20 <= u.el.offsetTop)));
     const keep = units.map(u => [u.el.offsetLeft, u.el.offsetTop]); let any = false, bestPos = keep;
-    for(let k = 0; k < (window.SW?.starts ?? 4); k++){ const X = x0.slice(), Y = y0.slice(); if(k) for(let i = 0; i < n; i++){ X[i] += (rnd() - .5) * 600; Y[i] += (rnd() - .5) * 600; } // start 0: where the boxes are
+    for(let k = 0; k < (layout.growing ? 1 : window.SW?.starts ?? 4) && performance.now() - t0d < budget; k++){ const X = x0.slice(), Y = y0.slice(); if(k) for(let i = 0; i < n; i++){ X[i] += (rnd() - .5) * 600; Y[i] += (rnd() - .5) * 600; } // start 0: where the boxes are
       run(X, Y); place(X, Y); if(clash()) continue;
       for(const e of outer){ const r = e.route, [o, i2] = sidesFor(unitOfKey(e.from), unitOfKey(e.to)); if((r.k1 >= r.x1 ? 1 : -1) !== o) flip(e, 0); if(r.hs !== i2) flip(e, 1); }
       const v = routeScore(orthoRoute(list())).total; if(v < best - 1e-6){ best = v; any = true; bestPos = units.map(u => [u.el.offsetLeft, u.el.offsetTop]); } }
@@ -1609,7 +1616,7 @@ function routeSearch(){
         layout.W = Math.max(...units.map(u => u.el.offsetLeft + u.el.offsetWidth)) + 30; layout.H = Math.max(...units.map(u => u.el.offsetTop + u.el.offsetHeight)) + 30;
         graph.style.width = layout.W + "px"; graph.style.height = layout.H + "px";
         draw(); showInfo(); animateFrom(shown || snapshot()); }
-      layout.job = null; layout.onDone?.(); return; } // tests: a fixed number of tries
+      layout.job = null; layout.growing = false; layout.onDone?.(); return; } // tests: a fixed number of tries
     const until = performance.now() + 40; let better = false; shown ||= snapshot(); // where boxes are on screen now
     while(performance.now() < until && !(window.SW?.evals && tries >= window.SW.evals)){
       let undo;
