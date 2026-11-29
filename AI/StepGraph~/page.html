@@ -163,7 +163,7 @@ svg.wires{z-index:2;position:absolute;inset:0;width:100%;height:100%;pointer-eve
 textarea{font:400 12.5px/1.55 var(--mono);color:var(--fg);background:var(--surface);border:1px solid var(--border);
   border-radius:6px;padding:12px;width:100%;box-sizing:border-box;min-height:300px;resize:vertical;tab-size:2;white-space:pre;overflow:auto}
 .warn{margin:0;color:var(--out);font:400 12px var(--mono);white-space:pre-wrap}
-.wire.over{stroke-dasharray:5 4} /* a function to its override one class down */
+.wire.over{stroke-dasharray:5 4} .wire.merged{stroke-width:2.2} /* a function to its override one class down */
 </style>
 
 <div class="page">
@@ -918,7 +918,7 @@ function layout(){
     }
     measure();
   }
-  let first0 = true; const frozen = !!layout.place; // placed from the stored layout: no tightening, no search
+  let first0 = true; const frozen = !!layout.place, growing = layout.place === "grow"; // placed from the stored layout: no tightening, no search
   function placeLeftToRight(){ // columns by call order (longest chain of calls from a box nothing calls), order in a column by its neighbours
     const out = U.map(() => new Set()), inn = U.map(() => new Set());
     for(const e of edges){ const a = unitOf(e.from), b = unitOf(e.to); if(a != null && b != null && a !== b){ out[a].add(b); inn[b].add(a); } }
@@ -1003,7 +1003,7 @@ function layout(){
   const started = performance.now();
   const more = () => {
     if(layout.stop) return;
-    if(frozen){ layout.job = null; return; } // boxes stay
+    if(frozen){ if(growing){ layout.searchMs = 0; routeSearch(); return; } layout.job = null; return; } // boxes stay; steps open: boxes grew, so the last passes fix what now breaks a rule
     if(lr || from0 || t >= steps || performance.now() - started > 8000){ routeSearch(); return; } // then judge by the routed lines
     if(anneal(40)){ const before = snapshot(); finish(false); draw(); showInfo(); animateFrom(before); }
     layout.job = setTimeout(more, 30);
@@ -1310,7 +1310,7 @@ function orthoRoute(list){
       for(const [di, dj, nd] of [[1, 0, 0], [-1, 0, 0], [0, 1, 1], [0, -1, 1]]){
         const ii = i + di, jj = j + dj; if(ii < 0 || jj < 0 || ii >= nx || jj >= ny) continue;
         const np = ii * ny + jj; if(!free[np] && np !== g) continue;
-        let c = (Math.abs(X[ii] - X[i]) + Math.abs(Y[jj] - Y[j])) * ((nd === 0 ? tH[np] || fH[np] : tV[np] || fV[np]) ? .5 : 1) + (nd !== dir ? RT.turn : 0); // half price on a line it merges with
+        let c = (Math.abs(X[ii] - X[i]) + Math.abs(Y[jj] - Y[j])) * ((nd === 0 ? tH[np] || fH[np] : tV[np] || fV[np]) ? .15 : 1) + (nd !== dir ? RT.turn : 0); // half price on a line it merges with
         const h = Math.max(0, useH[np] - Math.max(tH[np], fH[np])), v = Math.max(0, useV[np] - Math.max(tV[np], fV[np]));
         c += (nd === 0 ? h : v) * RT.lane + (nd === 0 ? v : h) * RT.cross; // same lane / crossing
         const ns = np * 2 + nd; if(d + c < dist[ns]){ dist[ns] = d + c; prev[ns] = st; push(ns, d + c); }
@@ -1470,7 +1470,7 @@ function routeScore(res){
     if(segs[i].some(([p, q]) => segRect(p, q, b, -40))) near++; });
   let L = Infinity, T = Infinity, Rr = 0, B = 0; // the space the boxes really cover
   for(const u of units){ L = Math.min(L, u.el.offsetLeft); T = Math.min(T, u.el.offsetTop); Rr = Math.max(Rr, u.el.offsetLeft + u.el.offsetWidth); B = Math.max(B, u.el.offsetTop + u.el.offsetHeight); }
-  const w = Math.max(1, Rr - L), h = Math.max(1, B - T), area = w * h, frame = innerHeight / Math.max(1, innerWidth); // the screen, not the map frame: that one follows the map
+  const w = Math.max(1, Rr - L), h = Math.max(1, B - T), area = w * h, frame = window.SW?.frame ?? 1; // a square, on any screen: a map taller than it is wide pays, phone or not
   const tall = Math.max(0, h / w / frame - 1); // taller than the frame it is shown in
   const labels = stubs.length ? stubPlan().bad : 0; // AI labels sitting on a box
   return {cross, fail, near, bends, len, labels, tall, overlap, tilt, back, detour, arcs, bad, total:bad * (window.SW?.bad ?? 1000) + detour * (window.SW?.detour ?? 2) + arcs * (window.SW?.arcs ?? 60) + tilt + back * (window.SW?.back ?? 0) + cross * 100 + fail * 150 + labels * 80 + near * 60 + tall * (window.SW?.tall ?? 400) + overlap * (window.SW?.overlap ?? 200) + bends * (window.SW?.bend ?? 8) + len * (window.SW?.len ?? .1) + area / 8000}; // turns cost: straight lines win
@@ -1571,7 +1571,12 @@ function routeSearch(){
   }
   const step = () => {
     if(layout.stop || (window.SW?.evals ? tries >= window.SW.evals : performance.now() - t0 > (window.SW?.ms ?? layout.searchMs ?? 8000)) || !units.length){
-      if(!layout.stop && (dockAll() + arcSides() + sidePass() + repair())){ draw(); showInfo(); animateFrom(shown || snapshot()); }
+      if(!layout.stop && (dockAll() + arcSides() + sidePass() + repair())){
+        const L = Math.min(...units.map(u => u.el.offsetLeft)), T = Math.min(...units.map(u => u.el.offsetTop)); // back to the corner: no empty band left behind
+        if(L > 30 || T > 30) for(const u of units) shift(u.el, -Math.max(0, L - 30), -Math.max(0, T - 30));
+        layout.W = Math.max(...units.map(u => u.el.offsetLeft + u.el.offsetWidth)) + 30; layout.H = Math.max(...units.map(u => u.el.offsetTop + u.el.offsetHeight)) + 30;
+        graph.style.width = layout.W + "px"; graph.style.height = layout.H + "px";
+        draw(); showInfo(); animateFrom(shown || snapshot()); }
       layout.job = null; layout.onDone?.(); return; } // tests: a fixed number of tries
     const until = performance.now() + 40; let better = false; shown ||= snapshot(); // where boxes are on screen now
     while(performance.now() < until && !(window.SW?.evals && tries >= window.SW.evals)){
@@ -1631,6 +1636,8 @@ function roundPath(pts, rad = 22){ // straight runs, wide rounded turns
 function drawRoutes(svg, rect){ // the arrows the layout scored; lines between boxes go around boxes
   const between = edges.filter(e => !e.route.inner).map(e => ({e, r:e.route}));
   const ortho = new Map(orthoRoute(between).map(o => [o.p.e, o.pts]));
+  const cnt = {}; for(const {e} of between){ cnt["t" + e.to] = (cnt["t" + e.to] || 0) + 1; cnt["f" + e.from] = (cnt["f" + e.from] || 0) + 1; }
+  const merged = new Set(between.filter(({e}) => cnt["t" + e.to] > 1 || cnt["f" + e.from] > 1).map(({e}) => e)); // lines that join a trunk: drawn thicker
   for(const e of edges){
     const r = e.route, pts = ortho.get(e), p = document.createElementNS(NS, "path");
     let head = `M${r.x2 + r.hs*6} ${r.y2 - 3.5}L${r.x2} ${r.y2}L${r.x2 + r.hs*6} ${r.y2 + 3.5}`;
@@ -1639,7 +1646,7 @@ function drawRoutes(svg, rect){ // the arrows the layout scored; lines between b
       head = `M${tx - ux*7 - uy*3.5} ${ty - uy*7 + ux*3.5}L${tx} ${ty}L${tx - ux*7 + uy*3.5} ${ty - uy*7 - ux*3.5}`;
     }
     p.setAttribute("d", (pts ? roundPath(pts) : `M${r.x1} ${r.y1}C${r.k1} ${r.y1} ${r.k2} ${r.y2} ${r.x2} ${r.y2}`) + head);
-    p.setAttribute("class", "wire " + (r.inner ? "inner " : "") + (e.label === "override" ? "over " : "") + e.mark); p.dataset.from = e.from; p.dataset.to = e.to; svg.append(p);
+    p.setAttribute("class", "wire " + (r.inner ? "inner " : "") + (e.label === "override" ? "over " : "") + (!r.inner && merged.has(e) ? "merged " : "") + e.mark); p.dataset.from = e.from; p.dataset.to = e.to; svg.append(p);
     drawn.push({ends:[e.from, e.to], inner:r.inner, pts:pts ? curved(pts) : bez([r.x1, r.y1], [r.k1, r.y1], [r.k2, r.y2], [r.x2, r.y2])});
     if(e.label && e.label !== "override" && !r.inner){ // on the line's longest run
       let lx = (r.x1 + 3*r.k1 + 3*r.k2 + r.x2) / 8, ly = (r.y1 + r.y2) / 2 - 3;
