@@ -1748,7 +1748,7 @@ function show(step){
   source.value = STEPS[step].src;
   const g = parse(STEPS[step].src); // too dense to read whole: open on the part with the most changes
   if(g.all.length > 60 && step !== "All steps") part = g.parts.map(name => [changed(onlyPart(g, name)).count, name]).sort((a, b) => b[0] - a[0])[0]?.[1] || "";
-  partTabs(); render();
+  partTabs(); render(); if(typeof savedTabs === "function") savedTabs();
 }
 function makeTabs(){ $("tabs").textContent = ""; for(const step of Object.keys(STEPS)){
   const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "tab"); b.dataset.step = step;
@@ -1862,7 +1862,8 @@ function preDone(){ parent.postMessage({stepgraph:"laid", key:viewKey(), saved:l
 function savedTabs(){
   const box = $("saved"), here = document.querySelector(".commit")?.textContent || "", narrow = $("scroll").clientWidth < 640 ? "1" : "0", seen = new Set();
   box.textContent = ""; const h = span("savedh", "Saved layouts"); box.append(h);
-  for(const k of Object.keys(PRESET)){ const p = k.split("|"); if(p[0] !== here || p[6] !== narrow) continue;
+  for(const k of Object.keys(PRESET)){ const p = k.split("|"); if(p[0] !== here || p[6] !== narrow || p[1] !== current) continue;
+    if(!p[2] && !p[7] && p[3] === "edge" && p[5] === "0") continue; // the step's own All opens saved anyway: no button
     const [, step, pt, a, fl, on, , cl] = p, label = `${step} / ${pt || "All"} · ${cl ? "classes" : "functions"} · AI ${a === "edge" ? "as arrows" : a === "in" ? "drawn" : "hidden"}${on === "1" ? " · changed only" : ""}`;
     if(seen.has(label)) continue; seen.add(label);
     const b = document.createElement("button"); b.type = "button"; b.textContent = label;
