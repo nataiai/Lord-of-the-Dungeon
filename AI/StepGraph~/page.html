@@ -1521,17 +1521,24 @@ function routeSearch(){
     return any;
   }
   function repair(){ // last: each line that still breaks a rule (detour over 40 px, a crossing on a curve or under 15 degrees) gets moves aimed at it
-    let any = false; const until = performance.now() + (window.SW?.dockMs ?? 2000);
+    let any = false; const until = performance.now() + 2 * (window.SW?.dockMs ?? 2000);
     for(let pass = 0; pass < 3 && performance.now() < until; pass++){
       const res = orthoRoute(list()), bad = new Set(), mate = (a, b) => a.p.e.to === b.p.e.to || a.p.e.from === b.p.e.from;
       for(const o of res) if(extraOf(o) > 40) bad.add(o.p.e);
       for(let i = 0; i < res.length; i++) for(let j = i + 1; j < res.length; j++){ const A = res[i], B = res[j]; if(A.pts && B.pts && !mate(A, B) && badCrossings(A.pts, B.pts)){ bad.add(A.p.e); bad.add(B.p.e); } }
       if(!bad.size) break; let moved = false;
-      for(const e of bad) for(const ends of [[0], [1], [0, 1]]){ if(performance.now() > until) break; for(const k of ends) flip(e, k); const v = routeScore(orthoRoute(list())).total;
-        if(v < best - 1e-6){ best = v; any = moved = true; } else for(const k of ends) flip(e, k); }
       const pairs = [...bad].flatMap(e => { const a = e.from.split(".")[0], b = e.to.split(".")[0], ua = units.find(u => u.name === a), ub = units.find(u => u.name === b);
         return a === b || !ua || !ub ? [] : [{name:a, el:ua.el, to:b, e}, {name:b, el:ub.el, to:a, e}]; });
+      for(const name of new Set(pairs.map(q => q.name))){ // move the box toward all it is wired to (a box out of place: move it, not its lines)
+        const u = units.find(v => v.name === name); if(!u || !nb[name]?.size || performance.now() > until) continue;
+        const ns = [...nb[name]].map(n => units.find(v => v.name === n)?.el).filter(Boolean), cx = el => el.offsetLeft + el.offsetWidth / 2, cy = el => el.offsetTop + el.offsetHeight / 2;
+        const tx = ns.reduce((t, el) => t + cx(el), 0) / ns.length - cx(u.el), ty = ns.reduce((t, el) => t + cy(el), 0) / ns.length - cy(u.el);
+        for(const f of [.75, .5, .25]){ const dx = Math.round(tx * f), dy = Math.round(ty * f); if((!dx && !dy) || !free(u.el, dx, dy)) continue;
+          shift(u.el, dx, dy); grow(); const v = routeScore(orthoRoute(list())).total; if(v < best - 1e-6){ best = v; any = moved = true; break; } shift(u.el, -dx, -dy); }
+      }
       if(pairs.length && dockAll(pairs)) any = moved = true;
+      for(const e of bad) for(const ends of [[0], [1], [0, 1]]){ if(performance.now() > until) break; for(const k of ends) flip(e, k); const v = routeScore(orthoRoute(list())).total;
+        if(v < best - 1e-6){ best = v; any = moved = true; } else for(const k of ends) flip(e, k); }
       if(!moved) break;
     }
     return any;
