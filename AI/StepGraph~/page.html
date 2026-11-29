@@ -1473,7 +1473,7 @@ function routeScore(res){
   const w = Math.max(1, Rr - L), h = Math.max(1, B - T), area = w * h, frame = window.SW?.frame ?? 1; // a square, on any screen: a map taller than it is wide pays, phone or not
   const tall = Math.max(0, h / w / frame - 1); // taller than the frame it is shown in
   const labels = stubs.length ? stubPlan().bad : 0; // AI labels sitting on a box
-  return {cross, fail, near, bends, len, labels, tall, overlap, tilt, back, detour, arcs, bad, total:bad * (window.SW?.bad ?? 1000) + detour * (window.SW?.detour ?? 2) + arcs * (window.SW?.arcs ?? 60) + tilt + back * (window.SW?.back ?? 0) + cross * 100 + fail * 150 + labels * 80 + near * 60 + tall * (window.SW?.tall ?? 400) + overlap * (window.SW?.overlap ?? 200) + bends * (window.SW?.bend ?? 8) + len * (window.SW?.len ?? .1) + area / 8000}; // turns cost: straight lines win
+  return {cross, fail, near, bends, len, labels, tall, overlap, tilt, back, detour, arcs, bad, total:bad * (window.SW?.bad ?? 1000) + detour * (window.SW?.detour ?? 2) + arcs * (window.SW?.arcs ?? 60) + tilt + back * (window.SW?.back ?? 0) + cross * 100 + fail * 150 + labels * 80 + near * 60 + tall * (window.SW?.tall ?? 0) + overlap * (window.SW?.overlap ?? 200) + bends * (window.SW?.bend ?? 8) + len * (window.SW?.len ?? .1) + area / 8000}; // turns cost: straight lines win
 }
 // after the layout: move boxes and flip which side lines leave from, judged by the routed lines themselves. Stops when the map is touched
 function routeSearch(){
