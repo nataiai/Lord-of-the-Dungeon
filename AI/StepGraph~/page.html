@@ -492,6 +492,11 @@ function connected(list){
 }
 // AI/ classes: drawn "in" the graph, or left out with a short arrow off the box edge ("edge"), or left out ("off")
 const unstep = t => t.replace(/\{[^}]*\}/g, "").replace(/#\d+ ->/g, " ->"); // folded: no steps, calls from the function
+const stepsChanged = t => { const keep = new Set(); // steps open: only functions that changed show their steps; the rest stay one line
+  t = t.replace(/(\b[A-Z]\w*)\[([^\[\]]*)\]/g, (all, cls, body) => cls + "[" + body.replace(/([+~-]?)\s*(\w+)([^,{\]]*)\{([^}]*)\}/g, (m, mk, fn, rest, st) => {
+    if(mk || /(^|\|)\s*[+~-]/.test(st)){ keep.add(cls + "." + fn); return m; } return mk + fn + rest; }) + "]");
+  return t.replace(/^([+~-] )?(\S+?)#\d+ ->/gm, (m, mk, k) => keep.has(k) ? m : (mk || "") + k + " ->");
+};
 let stepMode = "off", zoomedIn = false, flow = "center", ai = "edge", stubs = [], aiChanged = [];
 function classView(g){ // one box per class, one line per pair of classes that call each other (×n: how many calls)
   const cls = k => k.split(".")[0], has = n => n.kids?.some(c => c.mark || has(c));
@@ -526,16 +531,17 @@ function aiView(g){
 // one layout per view, worked out once with functions only (hidden while it is found), then kept: steps grow boxes in place
 const layoutStore = { get(k){ return this.m[k] || null; }, set(k, v){ this.m[k] = v; }, m:{} }; // this visit only, nothing stored
 const PRESET = {}; Object.assign(layoutStore.m, PRESET); // layouts found ahead and checked by hand (presets.json)
-const viewKey = () => [document.querySelector(".commit")?.textContent || "", current, part, ai, flow, only ? 1 : 0, $("scroll").clientWidth < 640 ? 1 : 0].join("|") + (stepMode === "cls" ? "|classes" : "");
+const viewKey = () => [document.querySelector(".commit")?.textContent || "", current, part, ai, flow, only ? 1 : 0, $("scroll").clientWidth < 640 ? 1 : 0].join("|") + (stepMode === "cls" ? "|classes" : stepMode === "on" ? "|steps" : "");
 let busy = false, round = 0;
 function setBusy(on){
   if(busy === on) return; busy = on; $("scroll").classList.toggle("computing", on); $("busy").hidden = !on;
   if(!on && !still) $("fit").animate([{opacity:0}, {opacity:1}], {duration:350, easing:"ease-out"});
 }
 function render(){
-  const key = viewKey(), saved = layoutStore.get(key), computing = !saved;
-  const fold = computing || stepMode !== "on"; // the layout is found with functions only
-  const g0 = aiView(parse(fold ? unstep(source.value) : source.value)), g = stepMode === "cls" ? classView(g0) : g0, notes = [];
+  const vk = viewKey(), own = layoutStore.get(vk), base = !own && stepMode === "on" ? layoutStore.get(vk.replace(/\|steps$/, "")) : null; // steps: a layout of its own if saved, else the functions one, grown
+  const saved = own || base, computing = !saved, stepsOwn = computing && stepMode === "on" && window.SW?.stepsLayout; // a steps layout is only found ahead (it is slow)
+  const fold = (computing && !stepsOwn) || stepMode !== "on", key = computing && !stepsOwn ? vk.replace(/\|steps$/, "") : vk; // the layout is found with functions only
+  const g0 = aiView(parse(fold ? unstep(source.value) : stepsChanged(source.value))), g = stepMode === "cls" ? classView(g0) : g0, notes = [];
   let boxes = g.boxes, shown = g.all, st = g.stubsAll;
   if(part && g.parts.includes(part)){ // one part: its arrows and the boxes they touch
     ({boxes, edges:shown} = onlyPart(g, part)); st = g.stubs.filter(x => x.part === part);
@@ -572,7 +578,7 @@ function render(){
     layout.searchMs = window.SW?.ms ?? 1200; layout.place = null; // about 1-2 s in all
     const seed = part && !layout.seeding && PRESET[[document.querySelector(".commit")?.textContent || "", current, "", ai, flow, only ? 1 : 0, $("scroll").clientWidth < 640 ? 1 : 0].join("|")];
     if(seed){ layout.dom = seed.pos; layout.keepView = true; } // a part starts where its boxes sit in the step's saved "All" layout
-    layout.onDone = () => { if(viewKey() !== key) return;
+    layout.onDone = () => { if(viewKey() !== vk) return;
       const lines = () => edges.filter(e => e.route && !e.route.inner), score = () => routeScore(orthoRoute(lines().map(e => ({e, r:e.route})))).total;
       const snap = {pos:Object.fromEntries(units.map(u => [u.name, [u.el.offsetLeft, u.el.offsetTop]])), arcs:{...layout.arcs}, score:score(),
         sides:Object.fromEntries(lines().map(e => [e.from + ">" + e.to, [e.route.k1 >= e.route.x1 ? 1 : -1, e.route.hs]])),
@@ -592,7 +598,7 @@ function render(){
       } else show(best);
       setBusy(false); PRE ? preDone() : readyNext();
     };
-  } else { layout.onDone = null; layout.dom = saved.pos; layout.order = saved.order; layout.keptArcs = saved.arcs; layout.place = fold ? "exact" : "grow"; } // functions: exactly as found; steps: same places, overlaps nudged apart
+  } else { layout.onDone = null; layout.dom = saved.pos; layout.order = saved.order; layout.keptArcs = saved.arcs; layout.place = fold || own ? "exact" : "grow"; } // functions: exactly as found; steps: same places, overlaps nudged apart
   layout(); layout.keepView = false;
   if(!computing){ for(const e of edges) if(e.route && !e.route.inner){ const sd = saved.sides?.[e.from + ">" + e.to]; sd ? setSides(e, sd[0], sd[1]) : faceTarget(e);
       const y = fold && saved.ends?.[e.from + ">" + e.to]; if(y){ e.route.y1 = nodes[e.from].closest(".unit").offsetTop + y[0]; e.route.y2 = nodes[e.to].closest(".unit").offsetTop + y[1]; } }
