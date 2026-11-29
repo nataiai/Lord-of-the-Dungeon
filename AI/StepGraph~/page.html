@@ -104,7 +104,7 @@ svg.wires{z-index:2;position:absolute;inset:0;width:100%;height:100%;pointer-eve
 .wlabel{font:400 10px var(--mono);fill:var(--muted);stroke:var(--surface);stroke-width:4px;paint-order:stroke;stroke-linejoin:round;text-anchor:middle}
 .wlabel:not(.add):not(.chg):not(.del):not(.stubl){opacity:0}
 .wire.stub{stroke-dasharray:3 3}
-.wire.stub.help{stroke-dasharray:1 3;stroke:var(--muted);opacity:.9} .wlabel.stubl.help{fill:var(--muted);font-style:normal;opacity:1} /* helpers (sound): not AI */
+.wire.stub.help{stroke-dasharray:1 3;stroke:var(--muted);opacity:.9} .wlabel.stubl.help{fill:var(--muted);font-style:normal;opacity:1} /* helpers (sound, effects, paths, buffs): not AI */
 .wlabel.stubl{font-style:italic} .wlabel.stubl.l{text-anchor:end} .wlabel.stubl.r{text-anchor:start}
 .sw.s{border-top-style:dotted}
 .wire.add{stroke:var(--add)} .wlabel.add{fill:var(--add)}
@@ -501,7 +501,7 @@ function classView(g){ // one box per class, one line per pair of classes that c
   const st = list => { const m = {}; for(const x of list){ const y = {...x, leaf:cls(x.leaf)}; m[y.part + ">" + y.leaf + y.dir + y.ai] ||= y; } return Object.values(m); };
   return {...g, boxes:g.boxes.map(fold), edges:pairs(g.edges), all:pairs(g.all), stubs:st(g.stubs || []), stubsAll:st(g.stubsAll || [])};
 }
-const HELPERS = new Set(["SoundPlayer"]); // used from everywhere, says little about the design: short grey marks, no box
+const HELPER = {SoundPlayer:"♪", PlayOnce:"✦", PathFinding:"⌗", Buff:"◆"}, HELPERS = new Set(Object.keys(HELPER)); // used from everywhere, says little about the design: short grey marks, no box
 function aiView(g){
   const grp = ai === "in" ? null : g.boxes.find(b => b.kids && /^AI\/?$/i.test(b.name));
   const aiNames = new Set(grp ? grp.kids.map(c => c.name) : []), names = new Set([...aiNames, ...HELPERS]), cls = k => k.split(".")[0];
@@ -1619,7 +1619,7 @@ function drawRoutes(svg, rect){ // the arrows the layout scored; lines between b
     const head = x.dir === "out" ? `M${x2 - 6*s} ${y2 - 3.5}L${x2} ${y2}L${x2 - 6*s} ${y2 + 3.5}` : `M${x1 + 6*s} ${y1 - 3.5}L${x1} ${y1}L${x1 + 6*s} ${y1 + 3.5}`;
     const p = document.createElementNS(NS, "path"), t = document.createElementNS(NS, "text");
     p.setAttribute("d", `M${x1} ${y1}C${x1 + s*24} ${y1} ${x2 - s*20} ${y2} ${x2} ${y2}` + head); p.setAttribute("class", "wire stub " + (x.help ? "help " : "") + x.mark);
-    t.setAttribute("x", x2 + s * 4); t.setAttribute("y", y2 + 3.5); t.setAttribute("class", `wlabel stubl ${side} ${x.help ? "help " : ""}${x.mark}`); t.textContent = x.help ? "♪ " + x.ai.split(".").pop() : x.ai;
+    t.setAttribute("x", x2 + s * 4); t.setAttribute("y", y2 + 3.5); t.setAttribute("class", `wlabel stubl ${side} ${x.help ? "help " : ""}${x.mark}`); t.textContent = x.help ? HELPER[x.ai.split(".")[0]] + " " + x.ai.split(".").pop() : x.ai;
     for(const el of [p, t]){ el.dataset.from = el.dataset.to = x.leaf; svg.append(el); }
   }
 }
