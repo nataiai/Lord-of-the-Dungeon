@@ -1398,7 +1398,14 @@ function unjog(res, clearFor, crossOf, ends, overOf){
 }
 function slant(pts){ // cost of slanted runs: a line leaves a function sideways, so flat is best and steeper costs more (per degree)
   let n = 0; for(let i = 1; i < pts.length; i++){ const dx = Math.abs(pts[i][0] - pts[i - 1][0]), dy = Math.abs(pts[i][1] - pts[i - 1][1]);
-    if(dx && dy) n += Math.atan2(dy, dx) * 180 / Math.PI * (window.SW?.diag ?? .5); } return n;
+    if(dx && dy) n += Math.max(0, Math.atan2(dy, dx) * 180 / Math.PI - 60) * (window.SW?.diag ?? .5); } return n; // under 60 degrees: free
+}
+function extraOf(o){ // length past the shortest way these two functions can be joined: a C on the left, a C on the right, or straight across when they face each other
+  const P = o.pts; if(!P) return 0; let L = 0; for(let i = 1; i < P.length; i++) L += Math.abs(P[i][0] - P[i - 1][0]) + Math.abs(P[i][1] - P[i - 1][1]);
+  const box = k => { const el = nodes[k], u = el.closest(".unit"), l = u.offsetLeft + (el === u ? 0 : (el.getBoundingClientRect().left - u.getBoundingClientRect().left) / scale); return [l, l + el.offsetWidth]; };
+  const [la, ra] = box(o.p.e.from), [lb, rb] = box(o.p.e.to), dy = Math.abs(P[0][1] - P[P.length - 1][1]), lo = Math.min(la, lb) - 10, hi = Math.max(ra, rb) + 10;
+  const ways = [la - lo + lb - lo + dy, hi - ra + hi - rb + dy]; if(lb >= ra + 20) ways.push(lb - ra + dy); if(la >= rb + 20) ways.push(la - rb + dy);
+  return Math.max(0, L - Math.min(...ways));
 }
 function badCrossings(P, Q, rad = 22){ // crossings that are not clean: on a rounded turn, or at under 15 degrees
   const hit = (a, b, c, d) => { const r = [b[0] - a[0], b[1] - a[1]], s = [d[0] - c[0], d[1] - c[1]], den = r[0] * s[1] - r[1] * s[0]; if(!den) return null;
@@ -1449,8 +1456,7 @@ function routeScore(res){
       }
       if(x) cross++; } });
   let detour = 0; // length past the shortest way between its ends: hooks, out-and-back curves
-  res.forEach(o => { if(!o.pts) return; let L = 0; for(let i = 1; i < o.pts.length; i++) L += Math.abs(o.pts[i][0] - o.pts[i - 1][0]) + Math.abs(o.pts[i][1] - o.pts[i - 1][1]);
-    const a = o.pts[0], b = o.pts[o.pts.length - 1]; detour += Math.max(0, L - Math.abs(a[0] - b[0]) - Math.abs(a[1] - b[1])); });
+  res.forEach(o => { detour += extraOf(o); });
   let arcs = 0; // lines through the arcs of calls inside a box
   for(const e of edges){ const r = e.route; if(!r?.inner) continue; const A = bez([r.x1, r.y1], [r.k1, r.y1], [r.k2, r.y2], [r.x2, r.y2]);
     cv.forEach((c, i) => { const f = res[i].p.e; if(c && ![f.from, f.to].some(k => k === e.from || k === e.to) && pathsCross(A, c)) arcs++; }); } // a shared end is no crossing
@@ -1518,8 +1524,7 @@ function routeSearch(){
     let any = false; const until = performance.now() + (window.SW?.dockMs ?? 2000);
     for(let pass = 0; pass < 3 && performance.now() < until; pass++){
       const res = orthoRoute(list()), bad = new Set(), mate = (a, b) => a.p.e.to === b.p.e.to || a.p.e.from === b.p.e.from;
-      for(const o of res){ if(!o.pts) continue; let L = 0; for(let i = 1; i < o.pts.length; i++) L += Math.abs(o.pts[i][0] - o.pts[i - 1][0]) + Math.abs(o.pts[i][1] - o.pts[i - 1][1]);
-        const a = o.pts[0], z = o.pts[o.pts.length - 1]; if(L - Math.abs(a[0] - z[0]) - Math.abs(a[1] - z[1]) > 40) bad.add(o.p.e); }
+      for(const o of res) if(extraOf(o) > 40) bad.add(o.p.e);
       for(let i = 0; i < res.length; i++) for(let j = i + 1; j < res.length; j++){ const A = res[i], B = res[j]; if(A.pts && B.pts && !mate(A, B) && badCrossings(A.pts, B.pts)){ bad.add(A.p.e); bad.add(B.p.e); } }
       if(!bad.size) break; let moved = false;
       for(const e of bad) for(const ends of [[0], [1], [0, 1]]){ if(performance.now() > until) break; for(const k of ends) flip(e, k); const v = routeScore(orthoRoute(list())).total;
