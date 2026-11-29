@@ -541,7 +541,7 @@ function render(){
   const vk = viewKey(), own = layoutStore.get(vk), base = !own && stepMode === "on" ? layoutStore.get(vk.replace(/\|steps$/, "")) : null; // steps: a layout of its own if saved, else the functions one, grown
   const saved = own || base, computing = !saved, stepsOwn = computing && stepMode === "on" && window.SW?.stepsLayout; // a steps layout is only found ahead (it is slow)
   const fold = (computing && !stepsOwn) || stepMode !== "on", key = computing && !stepsOwn ? vk.replace(/\|steps$/, "") : vk; // the layout is found with functions only
-  const g0 = aiView(parse(fold ? unstep(source.value) : stepsChanged(source.value))), g = stepMode === "cls" ? classView(g0) : g0, notes = [];
+  const g0 = aiView(parse(fold ? unstep(source.value) : source.value)), g = stepMode === "cls" ? classView(g0) : g0, notes = [];
   let boxes = g.boxes, shown = g.all, st = g.stubsAll;
   if(part && g.parts.includes(part)){ // one part: its arrows and the boxes they touch
     ({boxes, edges:shown} = onlyPart(g, part)); st = g.stubs.filter(x => x.part === part);
@@ -1876,7 +1876,6 @@ function savedTabs(){
   const box = $("saved"), here = document.querySelector(".commit")?.textContent || "", narrow = $("scroll").clientWidth < 640 ? "1" : "0", seen = new Set();
   box.textContent = ""; const h = span("savedh", "Saved layouts"); box.append(h);
   for(const k of Object.keys(PRESET)){ const p = k.split("|"); if(p[0] !== here || p[6] !== narrow || p[1] !== current) continue;
-    if(!p[2] && !p[7] && p[3] === "edge" && p[5] === "0") continue; // the step's own All opens saved anyway: no button
     const [, step, pt, a, fl, on, , cl] = p, label = `${step} / ${pt || "All"} · ${cl ? "classes" : "functions"} · AI ${a === "edge" ? "as arrows" : a === "in" ? "drawn" : "hidden"}${on === "1" ? " · changed only" : ""}`;
     if(seen.has(label)) continue; seen.add(label);
     const b = document.createElement("button"); b.type = "button"; b.textContent = label;
