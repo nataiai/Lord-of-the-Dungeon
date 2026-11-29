@@ -104,6 +104,7 @@ svg.wires{z-index:2;position:absolute;inset:0;width:100%;height:100%;pointer-eve
 .wlabel{font:400 10px var(--mono);fill:var(--muted);stroke:var(--surface);stroke-width:4px;paint-order:stroke;stroke-linejoin:round;text-anchor:middle}
 .wlabel:not(.add):not(.chg):not(.del):not(.stubl){opacity:0}
 .wire.stub{stroke-dasharray:3 3}
+.wire.stub.help{stroke-dasharray:1 3;stroke:var(--muted);opacity:.9} .wlabel.stubl.help{fill:var(--muted);font-style:normal;opacity:1} /* helpers (sound): not AI */
 .wlabel.stubl{font-style:italic} .wlabel.stubl.l{text-anchor:end} .wlabel.stubl.r{text-anchor:start}
 .sw.s{border-top-style:dotted}
 .wire.add{stroke:var(--add)} .wlabel.add{fill:var(--add)}
@@ -500,23 +501,25 @@ function classView(g){ // one box per class, one line per pair of classes that c
   const st = list => { const m = {}; for(const x of list){ const y = {...x, leaf:cls(x.leaf)}; m[y.part + ">" + y.leaf + y.dir + y.ai] ||= y; } return Object.values(m); };
   return {...g, boxes:g.boxes.map(fold), edges:pairs(g.edges), all:pairs(g.all), stubs:st(g.stubs || []), stubsAll:st(g.stubsAll || [])};
 }
+const HELPERS = new Set(["SoundPlayer"]); // used from everywhere, says little about the design: short grey marks, no box
 function aiView(g){
-  const grp = g.boxes.find(b => b.kids && /^AI\/?$/i.test(b.name));
-  if(ai === "in" || !grp) return {...g, stubs:[], stubsAll:[]};
-  const names = new Set(grp.kids.map(c => c.name)), cls = k => k.split(".")[0];
+  const grp = ai === "in" ? null : g.boxes.find(b => b.kids && /^AI\/?$/i.test(b.name));
+  const aiNames = new Set(grp ? grp.kids.map(c => c.name) : []), names = new Set([...aiNames, ...HELPERS]), cls = k => k.split(".")[0];
   const fold = list => {
     const keep = [], st = {};
     for(const e of list){
       const a = names.has(cls(e.from)), b = names.has(cls(e.to));
       if(!a && !b){ keep.push(e); continue; }
-      if(ai === "off" || (a && b)) continue;
-      const x = {part:e.part, leaf:a ? e.to : e.from, dir:a ? "in" : "out", ai:a ? e.from : e.to, mark:e.mark}, k = x.part + ">" + x.leaf + x.dir + x.ai;
+      const help = HELPERS.has(cls(a ? e.from : e.to));
+      if((ai === "off" && !help) || (a && b)) continue;
+      const x = {part:e.part, leaf:a ? e.to : e.from, dir:a ? "in" : "out", ai:a ? e.from : e.to, mark:e.mark, help}, k = x.part + ">" + x.leaf + x.dir + x.ai;
       if(!st[k] || (x.mark && !st[k].mark)) st[k] = x;
     }
     return {keep, st:Object.values(st)};
   };
   const p = fold(g.edges), w = fold(g.all.map(e => ({...e, part:""})));
-  return {...g, boxes:g.boxes.filter(b => b !== grp), edges:p.keep, all:w.keep, stubs:p.st, stubsAll:w.st};
+  const drop = list => list.filter(b => b !== grp && !HELPERS.has(b.name)).map(b => b.kids && b.kids.some(c => c.kids) ? {...b, kids:drop(b.kids)} : b).filter(b => !b.kids || b.kids.length); // no helper boxes, in folders too
+  return {...g, boxes:drop(g.boxes), edges:p.keep, all:w.keep, stubs:p.st, stubsAll:w.st};
 }
 // one layout per view, worked out once with functions only (hidden while it is found), then kept: steps grow boxes in place
 const layoutStore = { get(k){ return this.m[k] || null; }, set(k, v){ this.m[k] = v; }, m:{} }; // this visit only, nothing stored
@@ -1264,9 +1267,9 @@ function showPop(){ // over the map: the tapped function's code. Tap it again to
 
 // lines around boxes: a grid on the gaps between boxes, then the cheapest path for each line (Dijkstra).
 // Cost: length, +25 a turn, +60 crossing a line already drawn, +20 running on a lane another line uses (so they take the next lane)
-const RT = {turn:25, lane:20, cross:500}; // tuned on the test set: a crossing costs as much as 500 px of detour // what a line pays in the router, in px of length
+const RT = {turn:25, lane:500, cross:500}; // a shared lane (overlap) is as bad as a crossing // tuned on the test set: a crossing costs as much as 500 px of detour // what a line pays in the router, in px of length
 function orthoRoute(list){
-  const M = 10, LANES = window.LN?.lanes ?? [10, 17, 24]; // lanes beside each box edge, px out
+  const M = 10, LANES = window.LN?.lanes ?? [10, 17, 24, 31, 38]; // lanes beside each box edge, px out
   const R = units.map(u => ({l:u.el.offsetLeft, t:u.el.offsetTop, r:u.el.offsetLeft + u.el.offsetWidth, b:u.el.offsetTop + u.el.offsetHeight, el:u.el}));
   const xs = new Set(), ys = new Set();
   for(const b of R){ for(const d of LANES){ xs.add(b.l - d); xs.add(b.r + d); ys.add(b.t - d); ys.add(b.b + d); } xs.add((b.l + b.r) / 2); ys.add((b.t + b.b) / 2); }
@@ -1393,6 +1396,17 @@ function slant(pts){ // cost of slanted runs: a line leaves a function sideways,
   let n = 0; for(let i = 1; i < pts.length; i++){ const dx = Math.abs(pts[i][0] - pts[i - 1][0]), dy = Math.abs(pts[i][1] - pts[i - 1][1]);
     if(dx && dy) n += Math.atan2(dy, dx) * 180 / Math.PI * (window.SW?.diag ?? .5); } return n;
 }
+function badCrossings(P, Q, rad = 22){ // crossings that are not clean: on a rounded turn, or at under 15 degrees
+  const hit = (a, b, c, d) => { const r = [b[0] - a[0], b[1] - a[1]], s = [d[0] - c[0], d[1] - c[1]], den = r[0] * s[1] - r[1] * s[0]; if(!den) return null;
+    const t = ((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / den, u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / den;
+    return t > 0 && t < 1 && u > 0 && u < 1 ? [a[0] + t * r[0], a[1] + t * r[1], Math.abs(Math.atan2(den, r[0] * s[0] + r[1] * s[1]))] : null; };
+  const nearTurn = (pts, p) => pts.some((v, i) => i > 0 && i < pts.length - 1 && Math.hypot(v[0] - p[0], v[1] - p[1]) < Math.min(rad + 4, Math.hypot(v[0] - pts[i - 1][0], v[1] - pts[i - 1][1]) / 2 + 4, Math.hypot(v[0] - pts[i + 1][0], v[1] - pts[i + 1][1]) / 2 + 4));
+  let n = 0;
+  for(let i = 1; i < P.length; i++) for(let j = 1; j < Q.length; j++){ const x = hit(P[i - 1], P[i], Q[j - 1], Q[j]); if(!x) continue;
+    const ang = Math.min(x[2], Math.PI - x[2]) * 180 / Math.PI; if(ang < 15 || nearTurn(P, x) || nearTurn(Q, x)) n++; }
+  if(!n && pathsCross(curved(P), curved(Q)) && !pathsCross(P, Q)) n++; // the rounded turns cross where the corners do not
+  return n;
+}
 function overlapOf(P, Q){ // length two paths run on top of each other (same line, 3 px apart or less)
   let n = 0;
   for(let i = 1; i < P.length; i++) for(let j = 1; j < Q.length; j++){ const [a, b] = [P[i - 1], P[i]], [c, d] = [Q[j - 1], Q[j]];
@@ -1417,10 +1431,10 @@ function segRect(p, q, b, m){ // does the segment p-q pass through box b (shrunk
 // how clear the routed lines are (lower is better): crossings first, then lines running on top of each other, turns, length, space
 function routeScore(res){
   const segs = res.map(o => { const pts = o.pts; if(!pts) return null; const out = []; for(let i = 1; i < pts.length; i++) out.push([pts[i - 1], pts[i]]); return out; });
-  let cross = 0, overlap = 0, bends = 0, len = 0, fail = 0, tilt = 0;
+  let cross = 0, overlap = 0, bends = 0, len = 0, fail = 0, tilt = 0, bad = 0;
   const cv = res.map(o => o.pts && curved(o.pts)); // crossings as drawn, with the rounded turns
   segs.forEach((A, i) => { if(!A){ fail++; return; } bends += A.length - 1; tilt += slant(res[i].pts); for(const [p, q] of A) len += Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]);
-    for(let j = i + 1; j < segs.length; j++){ const B = segs[j]; if(!B || res[i].p.e.to === res[j].p.e.to || res[i].p.e.from === res[j].p.e.from) continue; let x = pathsCross(cv[i], cv[j]);
+    for(let j = i + 1; j < segs.length; j++){ const B = segs[j]; if(!B || res[i].p.e.to === res[j].p.e.to || res[i].p.e.from === res[j].p.e.from) continue; let x = pathsCross(cv[i], cv[j]); bad += badCrossings(res[i].pts, res[j].pts);
       for(const [a, b] of A) for(const [c, d] of B){
         const ah = a[1] === b[1], ch = c[1] === d[1];
         if(segCross(a, b, c, d)) x = true; // any angle
@@ -1447,7 +1461,7 @@ function routeScore(res){
   const w = Math.max(1, Rr - L), h = Math.max(1, B - T), area = w * h, frame = innerHeight / Math.max(1, innerWidth); // the screen, not the map frame: that one follows the map
   const tall = Math.max(0, h / w / frame - 1); // taller than the frame it is shown in
   const labels = stubs.length ? stubPlan().bad : 0; // AI labels sitting on a box
-  return {cross, fail, near, bends, len, labels, tall, overlap, tilt, back, detour, arcs, total:detour * (window.SW?.detour ?? .4) + arcs * (window.SW?.arcs ?? 60) + tilt + back * (window.SW?.back ?? 0) + cross * 100 + fail * 150 + labels * 80 + near * 60 + tall * (window.SW?.tall ?? 400) + overlap * 3 + bends * (window.SW?.bend ?? 8) + len * (window.SW?.len ?? .1) + area / 8000}; // turns cost: straight lines win
+  return {cross, fail, near, bends, len, labels, tall, overlap, tilt, back, detour, arcs, bad, total:bad * (window.SW?.bad ?? 1000) + detour * (window.SW?.detour ?? 2) + arcs * (window.SW?.arcs ?? 60) + tilt + back * (window.SW?.back ?? 0) + cross * 100 + fail * 150 + labels * 80 + near * 60 + tall * (window.SW?.tall ?? 400) + overlap * (window.SW?.overlap ?? 200) + bends * (window.SW?.bend ?? 8) + len * (window.SW?.len ?? .1) + area / 8000}; // turns cost: straight lines win
 }
 // after the layout: move boxes and flip which side lines leave from, judged by the routed lines themselves. Stops when the map is touched
 function routeSearch(){
@@ -1604,8 +1618,8 @@ function drawRoutes(svg, rect){ // the arrows the layout scored; lines between b
     const {x, side, x1, y1, x2, y2} = it, s = side === "l" ? -1 : 1;
     const head = x.dir === "out" ? `M${x2 - 6*s} ${y2 - 3.5}L${x2} ${y2}L${x2 - 6*s} ${y2 + 3.5}` : `M${x1 + 6*s} ${y1 - 3.5}L${x1} ${y1}L${x1 + 6*s} ${y1 + 3.5}`;
     const p = document.createElementNS(NS, "path"), t = document.createElementNS(NS, "text");
-    p.setAttribute("d", `M${x1} ${y1}C${x1 + s*24} ${y1} ${x2 - s*20} ${y2} ${x2} ${y2}` + head); p.setAttribute("class", "wire stub " + x.mark);
-    t.setAttribute("x", x2 + s * 4); t.setAttribute("y", y2 + 3.5); t.setAttribute("class", `wlabel stubl ${side} ${x.mark}`); t.textContent = x.ai;
+    p.setAttribute("d", `M${x1} ${y1}C${x1 + s*24} ${y1} ${x2 - s*20} ${y2} ${x2} ${y2}` + head); p.setAttribute("class", "wire stub " + (x.help ? "help " : "") + x.mark);
+    t.setAttribute("x", x2 + s * 4); t.setAttribute("y", y2 + 3.5); t.setAttribute("class", `wlabel stubl ${side} ${x.help ? "help " : ""}${x.mark}`); t.textContent = x.help ? "♪ " + x.ai.split(".").pop() : x.ai;
     for(const el of [p, t]){ el.dataset.from = el.dataset.to = x.leaf; svg.append(el); }
   }
 }
