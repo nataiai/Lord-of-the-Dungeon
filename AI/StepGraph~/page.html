@@ -1381,8 +1381,8 @@ function unjog(res, clearFor, crossOf, ends, overOf){
   res.forEach((o, k) => { if(!o.pts || o.straight) return; let pts = o.pts.map(p => [...p]);
     for(let tries = 0; tries < 6; tries++){ let changed = false;
       for(let i = 1; i + 2 < pts.length && !changed; i++){ const [a, b, c, d] = [pts[i - 1], pts[i], pts[i + 1], pts[i + 2]];
-        const H = a[1] === b[1] && b[0] === c[0] && c[1] === d[1] && Math.sign(b[0] - a[0]) === Math.sign(d[0] - c[0]) && Math.abs(c[1] - b[1]) < 20;
-        const V = a[0] === b[0] && b[1] === c[1] && c[0] === d[0] && Math.sign(b[1] - a[1]) === Math.sign(d[1] - c[1]) && Math.abs(c[0] - b[0]) < 20;
+        const H = a[1] === b[1] && b[0] === c[0] && c[1] === d[1] && Math.sign(b[0] - a[0]) === Math.sign(d[0] - c[0]) && Math.abs(c[1] - b[1]) < 40;
+        const V = a[0] === b[0] && b[1] === c[1] && c[0] === d[0] && Math.sign(b[1] - a[1]) === Math.sign(d[1] - c[1]) && Math.abs(c[0] - b[0]) < 40;
         if(!H && !V) continue; const ax = H ? 1 : 0; // ax: the coordinate that steps (y for flat runs)
         for(const [moveFirst, to] of [[true, c[ax]], [false, b[ax]]]){ // the first run onto the second's line, or the second onto the first's
           const q = pts.map(p => [...p]), idx = moveFirst ? [i - 1, i] : [i + 1, i + 2];
@@ -1458,7 +1458,7 @@ function routeScore(res){
       }
       if(x) cross++; } });
   let detour = 0; // length past the shortest way between its ends: hooks, out-and-back curves
-  res.forEach(o => { detour += extraOf(o); });
+  let wig = 0; res.forEach(o => { detour += extraOf(o); if(o.pts) wig += Math.max(0, o.pts.length - 4); }); // turns past two (a C or a Z): curves that do nothing
   let arcs = 0; // lines through the arcs of calls inside a box
   for(const e of edges){ const r = e.route; if(!r?.inner) continue; const A = bez([r.x1, r.y1], [r.k1, r.y1], [r.k2, r.y2], [r.x2, r.y2]);
     cv.forEach((c, i) => { const f = res[i].p.e; if(c && ![f.from, f.to].some(k => k === e.from || k === e.to) && pathsCross(A, c)) arcs++; }); } // a shared end is no crossing
@@ -1473,7 +1473,7 @@ function routeScore(res){
   const w = Math.max(1, Rr - L), h = Math.max(1, B - T), area = w * h, frame = window.SW?.frame ?? 1; // a square, on any screen: a map taller than it is wide pays, phone or not
   const tall = Math.max(0, h / w / frame - 1); // taller than the frame it is shown in
   const labels = stubs.length ? stubPlan().bad : 0; // AI labels sitting on a box
-  return {cross, fail, near, bends, len, labels, tall, overlap, tilt, back, detour, arcs, bad, total:bad * (window.SW?.bad ?? 1000) + detour * (window.SW?.detour ?? 2) + arcs * (window.SW?.arcs ?? 60) + tilt + back * (window.SW?.back ?? 0) + cross * 100 + fail * 150 + labels * 80 + near * 60 + tall * (window.SW?.tall ?? 0) + overlap * (window.SW?.overlap ?? 200) + bends * (window.SW?.bend ?? 8) + len * (window.SW?.len ?? .1) + area / 8000}; // turns cost: straight lines win
+  return {cross, fail, near, bends, len, labels, tall, overlap, tilt, back, detour, arcs, bad, wig, total:wig * (window.SW?.wig ?? 150) + bad * (window.SW?.bad ?? 1000) + detour * (window.SW?.detour ?? 2) + arcs * (window.SW?.arcs ?? 60) + tilt + back * (window.SW?.back ?? 0) + cross * 100 + fail * 150 + labels * 80 + near * 60 + tall * (window.SW?.tall ?? 0) + overlap * (window.SW?.overlap ?? 200) + bends * (window.SW?.bend ?? 8) + len * (window.SW?.len ?? .1) + area / 8000}; // turns cost: straight lines win
 }
 // after the layout: move boxes and flip which side lines leave from, judged by the routed lines themselves. Stops when the map is touched
 function routeSearch(){
