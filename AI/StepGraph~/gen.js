@@ -385,6 +385,8 @@ for(const [a, b, label] of pairs){ const k = hash(a) + ">" + hash(b); if(seen.ha
   try{ const d = JSON.parse(cp.execFileSync(process.execPath, [__filename, a, b], {env:{...process.env, STEPGRAPH_DATA:"1"}, encoding:"utf8", maxBuffer:1 << 28})); if(label) d.label = label; compare.push(d); }catch(e){ process.stderr.write("skipped " + b + ": " + String(e.message).slice(0, 200) + "\n"); } }
 let page = fs.readFileSync(path.join(__dirname, "page.html"), "utf8");
 const json = v => JSON.stringify(v).replace(/<\//g, "<\\/"); // no "</script>" inside the page's script
+const presetFile = path.join(__dirname, "presets.json"), presets = fs.existsSync(presetFile) ? JSON.parse(fs.readFileSync(presetFile, "utf8")) : {};
+page = page.replace("const PRESET = {};", () => "const PRESET = " + json(presets) + ";");
 page = page.replace(/let STEPS = \{[\s\S]*?\n\};\n/, () => "let STEPS = " + json(out) + ";\n").replace("const COMPARE = [];", () => "const COMPARE = " + json(compare) + ";")
   .replace("let CODE = {}, CHANGED_FNS = [], OUTSIDE = {}, OTHER_FILES = [];", () => "let CODE = " + json(code) + ", CHANGED_FNS = " + json(changedFns) + ", OUTSIDE = " + json(outside) + ", OTHER_FILES = " + json(otherFiles) + ";")
   .replace(/<p class="commit">.*?<\/p>/, () => `<p class="commit"><b>${name(OLD)} → ${name(NEW)}</b> ${esc(subject)}</p>`);

@@ -520,6 +520,7 @@ function aiView(g){
 }
 // one layout per view, worked out once with functions only (hidden while it is found), then kept: steps grow boxes in place
 const layoutStore = { get(k){ return this.m[k] || null; }, set(k, v){ this.m[k] = v; }, m:{} }; // this visit only, nothing stored
+const PRESET = {}; Object.assign(layoutStore.m, PRESET); // layouts found ahead and checked by hand (presets.json)
 const viewKey = () => [document.querySelector(".commit")?.textContent || "", current, part, ai, flow, only ? 1 : 0, $("scroll").clientWidth < 640 ? 1 : 0].join("|") + (stepMode === "cls" ? "|classes" : "");
 let busy = false, round = 0;
 function setBusy(on){
