@@ -605,10 +605,12 @@ function resides(){ // steps open: boxes are taller, so try each line's other si
 function setSides(e, sa, sb){ // leave on side sa, arrive on side sb (1 right, -1 left)
   if((e.route.k1 >= e.route.x1 ? 1 : -1) !== sa) flipEnd(e, 0); if(e.route.hs !== sb) flipEnd(e, 1);
 }
-function faceTarget(e){ // leave toward the target, arrive on the side facing where it came from
-  const a = nodes[e.from].closest(".unit"), b = nodes[e.to].closest(".unit"), ca = a.offsetLeft + a.offsetWidth / 2, cb = b.offsetLeft + b.offsetWidth / 2;
-  setSides(e, cb > ca + 20 ? 1 : cb < ca - 20 ? -1 : 1, cb > ca + 20 ? -1 : 1);
+function sidesFor(a, b){ // [leave, arrive]: side by side: leave toward it, arrive facing back; one above the other: the same side both ends (a C, no wrap)
+  const ca = a.offsetLeft + a.offsetWidth / 2, cb = b.offsetLeft + b.offsetWidth / 2;
+  if(Math.abs(ca - cb) < (a.offsetWidth + b.offsetWidth) / 2 + 20){ const s = cb + b.offsetWidth / 2 > ca + a.offsetWidth / 2 ? 1 : cb - b.offsetWidth / 2 < ca - a.offsetWidth / 2 ? -1 : 1; return [s, s]; }
+  return cb > ca ? [1, -1] : [-1, 1];
 }
+function faceTarget(e){ const [o, i] = sidesFor(nodes[e.from].closest(".unit"), nodes[e.to].closest(".unit")); setSides(e, o, i); }
 function flipEnd(e, end){ // leave (or arrive) on the function's other side
   const r = e.route, el = nodes[end ? e.to : e.from], u = el.closest(".unit"), L = u.offsetLeft + (el === u ? 0 : el.offsetLeft), Rr = L + el.offsetWidth;
   if(!end){ const sa = r.k1 >= r.x1 ? 1 : -1; r.x1 = sa > 0 ? L : Rr; r.k1 = r.x1 - sa * 30; }
@@ -1275,6 +1277,8 @@ function orthoRoute(list){
   for(const b of R){ for(const d of LANES){ xs.add(b.l - d); xs.add(b.r + d); ys.add(b.t - d); ys.add(b.b + d); } xs.add((b.l + b.r) / 2); ys.add((b.t + b.b) / 2); }
   const meet = {}; for(const {e, r} of list) (meet[e.to + "|" + r.hs] ||= []).push(r); // lines into one function, same side: one arrival point
   for(const g of Object.values(meet)){ const y = g.reduce((t, r) => t + r.y2, 0) / g.length; for(const r of g) r.y2 = y; }
+  for(const {e, r} of list){ const sa = r.k1 >= r.x1 ? 1 : -1, el = nodes[e.from], u = el.closest(".unit"), top = u.offsetTop + (el === u ? 0 : el.offsetTop), bot = top + el.offsetHeight; // a line leaving a function keeps 8 px from one arriving there, same side: they would run as one
+    for(const g of meet[e.from + "|" + sa] || []) if(Math.abs(g.y2 - r.y1) < 8){ const up = g.y2 - 8, down = g.y2 + 8; r.y1 = down <= bot - 3 ? down : up >= top + 3 ? up : r.y1; } }
   const ends = list.map(({e, r}) => { // leave the function sideways, then out of its own box
     const sa = r.k1 >= r.x1 ? 1 : -1, sb = r.hs, A = nodes[e.from].closest(".unit"), B = nodes[e.to].closest(".unit");
     const ax = sa > 0 ? A.offsetLeft + A.offsetWidth + M : A.offsetLeft - M, bx = sb > 0 ? B.offsetLeft + B.offsetWidth + M : B.offsetLeft - M;
@@ -1488,8 +1492,7 @@ function routeSearch(){
     if(W !== layout.W || H !== layout.H){ layout.W = W; layout.H = H; graph.style.width = W + "px"; graph.style.height = H + "px"; } };
   const outer = edges.filter(e => !e.route.inner);
   for(const e of outer){ // a line leaves toward its target and comes in on the side facing where it came from; the search changes that only if it helps
-    const a = unitOfKey(e.from), b = unitOfKey(e.to), ca = a.offsetLeft + a.offsetWidth / 2, cb = b.offsetLeft + b.offsetWidth / 2, r = e.route;
-    const out = cb > ca + 20 ? 1 : cb < ca - 20 ? -1 : 1, inn = cb > ca + 20 ? -1 : cb < ca - 20 ? 1 : 1;
+    const r = e.route, [out, inn] = sidesFor(unitOfKey(e.from), unitOfKey(e.to));
     if((r.k1 >= r.x1 ? 1 : -1) !== out) flip(e, 0); if(r.hs !== inn) flip(e, 1);
   }
   draw(); showInfo();
@@ -1511,29 +1514,50 @@ function routeSearch(){
     }
     return any;
   }
-  function dockAll(){ // last: each box tried right beside each box it is wired to (right, left, below, above), longest lines first; kept if better
+  function repair(){ // last: each line that still breaks a rule (detour over 40 px, a crossing on a curve or under 15 degrees) gets moves aimed at it
+    let any = false; const until = performance.now() + (window.SW?.dockMs ?? 2000);
+    for(let pass = 0; pass < 3 && performance.now() < until; pass++){
+      const res = orthoRoute(list()), bad = new Set(), mate = (a, b) => a.p.e.to === b.p.e.to || a.p.e.from === b.p.e.from;
+      for(const o of res){ if(!o.pts) continue; let L = 0; for(let i = 1; i < o.pts.length; i++) L += Math.abs(o.pts[i][0] - o.pts[i - 1][0]) + Math.abs(o.pts[i][1] - o.pts[i - 1][1]);
+        const a = o.pts[0], z = o.pts[o.pts.length - 1]; if(L - Math.abs(a[0] - z[0]) - Math.abs(a[1] - z[1]) > 40) bad.add(o.p.e); }
+      for(let i = 0; i < res.length; i++) for(let j = i + 1; j < res.length; j++){ const A = res[i], B = res[j]; if(A.pts && B.pts && !mate(A, B) && badCrossings(A.pts, B.pts)){ bad.add(A.p.e); bad.add(B.p.e); } }
+      if(!bad.size) break; let moved = false;
+      for(const e of bad) for(const ends of [[0], [1], [0, 1]]){ if(performance.now() > until) break; for(const k of ends) flip(e, k); const v = routeScore(orthoRoute(list())).total;
+        if(v < best - 1e-6){ best = v; any = moved = true; } else for(const k of ends) flip(e, k); }
+      const pairs = [...bad].flatMap(e => { const a = e.from.split(".")[0], b = e.to.split(".")[0], ua = units.find(u => u.name === a), ub = units.find(u => u.name === b);
+        return a === b || !ua || !ub ? [] : [{name:a, el:ua.el, to:b, e}, {name:b, el:ub.el, to:a, e}]; });
+      if(pairs.length && dockAll(pairs)) any = moved = true;
+      if(!moved) break;
+    }
+    return any;
+  }
+  function dockAll(only){ // last: each box tried right beside each box it is wired to (right, left, below, above), longest lines first; kept if better
     let any = false; const until = performance.now() + (window.SW?.dockMs ?? 2000);
     const lenOf = u => edges.reduce((t, e) => { const a = unitOfKey(e.from), b = unitOfKey(e.to); return a === b || (a !== u.el && b !== u.el) ? t : t + Math.hypot(a.offsetLeft - b.offsetLeft, a.offsetTop - b.offsetTop); }, 0);
-    const pairs = units.filter(u => nb[u.name]).sort((p, q) => lenOf(q) - lenOf(p)).flatMap(u => [...nb[u.name]].map(n => ({name:u.name, el:u.el, to:n})));
+    const pairs = only || units.filter(u => nb[u.name]).sort((p, q) => lenOf(q) - lenOf(p)).flatMap(u => [...nb[u.name]].map(n => ({name:u.name, el:u.el, to:n})));
     for(let pass = 0; pass < 3; pass++){ let moved = false;
     for(const L of pairs){ if(performance.now() > until) break; const N = units.find(u => u.name === L.to)?.el; if(!N) continue;
-      const e = edges.find(e => (e.from.split(".")[0] === L.name && e.to.split(".")[0] === L.to) || (e.to.split(".")[0] === L.name && e.from.split(".")[0] === L.to)); if(!e) continue;
+      const e = L.e || edges.find(e => (e.from.split(".")[0] === L.name && e.to.split(".")[0] === L.to) || (e.to.split(".")[0] === L.name && e.from.split(".")[0] === L.to)); if(!e) continue;
       const mine = nodes[e.from.split(".")[0] === L.name ? e.from : e.to], theirs = nodes[e.from.split(".")[0] === L.name ? e.to : e.from];
       const y = N.offsetTop + theirs.offsetTop + theirs.offsetHeight / 2 - mine.offsetTop - mine.offsetHeight / 2;
       for(const [x, yy] of [[N.offsetLeft + N.offsetWidth + 70, y], [N.offsetLeft - 70 - L.el.offsetWidth, y], [N.offsetLeft, N.offsetTop + N.offsetHeight + 50], [N.offsetLeft, N.offsetTop - 50 - L.el.offsetHeight]]){ // right, left, below, above
-        const dx = Math.round(x - L.el.offsetLeft), dy = Math.round(yy - L.el.offsetTop); if((!dx && !dy) || !free(L.el, dx, dy)) continue;
-        shift(L.el, dx, dy); grow(); const fl = edges.filter(f => !f.route.inner && [f.from, f.to].some(k => k.split(".")[0] === L.name));
-        const flipped = []; for(const f of fl){ const a = unitOfKey(f.from), b = unitOfKey(f.to), ca = a.offsetLeft + a.offsetWidth / 2, cb = b.offsetLeft + b.offsetWidth / 2, r = f.route; // face each other
-          const out = cb > ca + 20 ? 1 : cb < ca - 20 ? -1 : 1, inn = cb > ca + 20 ? -1 : cb < ca - 20 ? 1 : 1;
+        const dx = Math.round(x - L.el.offsetLeft), dy = Math.round(yy - L.el.offsetTop); if(!dx && !dy) continue;
+        let swap = null; // the spot is taken by one box: try trading places with it
+        if(!free(L.el, dx, dy)){ const l = L.el.offsetLeft + dx, t = L.el.offsetTop + dy, r = l + L.el.offsetWidth, b = t + L.el.offsetHeight;
+          const block = units.filter(u => u.el !== L.el && !(r + 24 <= u.el.offsetLeft || l >= u.el.offsetLeft + u.el.offsetWidth + 24 || b + 24 <= u.el.offsetTop || t >= u.el.offsetTop + u.el.offsetHeight + 24));
+          if(block.length !== 1 || block[0].el === N) continue; const B = block[0].el, bx = L.el.offsetLeft - B.offsetLeft, by = L.el.offsetTop - B.offsetTop;
+          shift(B, bx, by); if(!free(L.el, dx, dy) || !free(B, 0, 0)){ shift(B, -bx, -by); continue; } swap = [B, bx, by]; }
+        shift(L.el, dx, dy); grow(); const fl = edges.filter(f => !f.route.inner && [f.from, f.to].some(k => [L.name, swap && units.find(u => u.el === swap[0])?.name].includes(k.split(".")[0])));
+        const flipped = []; for(const f of fl){ const r = f.route, [out, inn] = sidesFor(unitOfKey(f.from), unitOfKey(f.to)); // face each other
           if((r.k1 >= r.x1 ? 1 : -1) !== out){ flip(f, 0); flipped.push([f, 0]); } if(r.hs !== inn){ flip(f, 1); flipped.push([f, 1]); } }
-        const v = routeScore(orthoRoute(list())).total; if(v < best - 1e-6){ best = v; any = moved = true; } else { for(const [f, k] of flipped) flip(f, k); shift(L.el, -dx, -dy); }
+        const v = routeScore(orthoRoute(list())).total; if(v < best - 1e-6){ best = v; any = moved = true; } else { for(const [f, k] of flipped) flip(f, k); shift(L.el, -dx, -dy); if(swap) shift(swap[0], -swap[1], -swap[2]); }
       } }
     if(!moved) break; }
     return any;
   }
   const step = () => {
     if(layout.stop || (window.SW?.evals ? tries >= window.SW.evals : performance.now() - t0 > (window.SW?.ms ?? layout.searchMs ?? 8000)) || !units.length){
-      if(!layout.stop && (dockAll() + arcSides() + sidePass())){ draw(); showInfo(); animateFrom(shown || snapshot()); }
+      if(!layout.stop && (dockAll() + arcSides() + sidePass() + repair())){ draw(); showInfo(); animateFrom(shown || snapshot()); }
       layout.job = null; layout.onDone?.(); return; } // tests: a fixed number of tries
     const until = performance.now() + 40; let better = false; shown ||= snapshot(); // where boxes are on screen now
     while(performance.now() < until && !(window.SW?.evals && tries >= window.SW.evals)){
