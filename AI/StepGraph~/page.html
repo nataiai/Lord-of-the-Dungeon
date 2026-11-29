@@ -569,14 +569,16 @@ function render(){
   setBusy(computing);
   if(computing){ // find it: a fresh layout and its search, then one more round from where that ended, then keep it
     if(!layout.seeding) round = 0;
-    layout.searchMs = round ? 3000 : 5000; layout.place = null;
+    layout.searchMs = window.SW?.ms ?? 1200; layout.place = null; // about 1-2 s in all
+    const seed = part && !layout.seeding && PRESET[[document.querySelector(".commit")?.textContent || "", current, "", ai, flow, only ? 1 : 0, $("scroll").clientWidth < 640 ? 1 : 0].join("|")];
+    if(seed){ layout.dom = seed.pos; layout.keepView = true; } // a part starts where its boxes sit in the step's saved "All" layout
     layout.onDone = () => { if(viewKey() !== key) return;
       const lines = () => edges.filter(e => e.route && !e.route.inner), score = () => routeScore(orthoRoute(lines().map(e => ({e, r:e.route})))).total;
       const snap = {pos:Object.fromEntries(units.map(u => [u.name, [u.el.offsetLeft, u.el.offsetTop]])), arcs:{...layout.arcs}, score:score(),
         sides:Object.fromEntries(lines().map(e => [e.from + ">" + e.to, [e.route.k1 >= e.route.x1 ? 1 : -1, e.route.hs]])),
         order:Object.fromEntries(units.map(u => [u.name, [...(u.el.querySelector(".kids")?.children || [])].map(l => l.dataset.key)])),
         ends:Object.fromEntries(lines().map(e => [e.from + ">" + e.to, [e.route.y1 - nodes[e.from].closest(".unit").offsetTop, e.route.y2 - nodes[e.to].closest(".unit").offsetTop]]))}; // where each line meets its functions
-      if(round < 1){ round++; layout.best = snap; layout.dom = snap.pos; layout.keepView = layout.seeding = true; render(); layout.keepView = layout.seeding = false; return; }
+      if(round < (window.SW?.rounds ?? 0)){ round++; layout.best = snap; layout.dom = snap.pos; layout.keepView = layout.seeding = true; render(); layout.keepView = layout.seeding = false; return; }
       const best = layout.best && layout.best.score < snap.score ? layout.best : snap; layout.best = null; // the better of the two rounds
       const show = s => { layoutStore.set(key, s); layout.onDone = null; render(); return score(); };
       const unit = k => units.find(u => u.el === nodes[k].closest(".unit")), w = Object.fromEntries(units.map(u => [u.name, u.el.offsetWidth]));
@@ -591,7 +593,7 @@ function render(){
       setBusy(false); PRE ? preDone() : readyNext();
     };
   } else { layout.onDone = null; layout.dom = saved.pos; layout.order = saved.order; layout.keptArcs = saved.arcs; layout.place = fold ? "exact" : "grow"; } // functions: exactly as found; steps: same places, overlaps nudged apart
-  layout();
+  layout(); layout.keepView = false;
   if(!computing){ for(const e of edges) if(e.route && !e.route.inner){ const sd = saved.sides?.[e.from + ">" + e.to]; sd ? setSides(e, sd[0], sd[1]) : faceTarget(e);
       const y = fold && saved.ends?.[e.from + ">" + e.to]; if(y){ e.route.y1 = nodes[e.from].closest(".unit").offsetTop + y[0]; e.route.y2 = nodes[e.to].closest(".unit").offsetTop + y[1]; } }
     if(!fold) resides(); layout.place = null; }
@@ -997,7 +999,7 @@ function layout(){
   if(lr || from0){} // already placed
   else if(n <= 14){ // a small view, before the first paint: the whole search from 3 different starts, keep the best
     const start = save();
-    for(const s0 of [12345, 777, 4242]){ load(start); seed = s0; t = 0; cur = cost(); anneal(1e9); }
+    for(const s0 of [12345, 777, 4242]){ load(start); seed = s0; t = 0; cur = cost(); anneal(window.SW?.annealMs ?? 400); } // a few tenths of a second each
   }
   else anneal(500);
   finish(true); first0 = false;
@@ -1511,13 +1513,13 @@ function routeSearch(){
   draw(); showInfo();
   let best = routeScore(orthoRoute(list())).total, tries = 0, shown = null; const t0 = performance.now();
   function sidePass(){ // last: each line's other sides (one end, or both), kept if better: fewer hooks
-    let any = false; const until = performance.now() + (window.SW?.dockMs ?? 2000);
+    let any = false; const until = performance.now() + (window.SW?.dockMs ?? 250);
     for(const e of outer) for(const ends of [[0], [1], [0, 1]]){ if(performance.now() > until) return any; for(const k of ends) flip(e, k); const v = routeScore(orthoRoute(list())).total;
       if(v < best - 1e-6){ best = v; any = true; } else for(const k of ends) flip(e, k); }
     return any;
   }
   function arcSides(){ // last: each box's arcs (calls inside it) tried on its other side
-    let any = false; const until = performance.now() + (window.SW?.dockMs ?? 2000);
+    let any = false; const until = performance.now() + (window.SW?.dockMs ?? 250);
     for(const u of units){ if(performance.now() > until) return any; const arcs = edges.filter(e => e.route?.inner && unitOfKey(e.from) === u.el); if(!arcs.length) continue;
       const flipAll = () => { for(const e of arcs){ const r = e.route, s = r.k1 >= r.x1 ? 1 : -1, d1 = Math.abs(r.k1 - r.x1), d2 = Math.abs(r.k2 - r.x2);
         const side = (k, x) => { const el = nodes[k], L = u.el.offsetLeft + (el.getBoundingClientRect().left - u.el.getBoundingClientRect().left) / scale, R = L + el.offsetWidth; return Math.abs(x - L) < Math.abs(x - R) ? R : L; };
@@ -1553,7 +1555,7 @@ function routeSearch(){
     return any;
   }
   function repair(){ // last: each line that still breaks a rule (detour over 40 px, a crossing on a curve or under 15 degrees) gets moves aimed at it
-    let any = false; const until = performance.now() + 2 * (window.SW?.dockMs ?? 2000);
+    let any = false; const until = performance.now() + 2 * (window.SW?.dockMs ?? 250);
     for(let pass = 0; pass < 3 && performance.now() < until; pass++){
       const res = orthoRoute(list()), bad = new Set(), mate = (a, b) => a.p.e.to === b.p.e.to || a.p.e.from === b.p.e.from;
       for(const o of res) if(extraOf(o) > 40 || (o.pts && Math.hypot(o.pts[0][0] - o.pts[o.pts.length - 1][0], o.pts[0][1] - o.pts[o.pts.length - 1][1]) > 300)) bad.add(o.p.e); // a detour, or ends far apart
@@ -1576,7 +1578,7 @@ function routeSearch(){
     return any;
   }
   function dockAll(only){ // last: each box tried right beside each box it is wired to (right, left, below, above), longest lines first; kept if better
-    let any = false; const until = performance.now() + (window.SW?.dockMs ?? 2000);
+    let any = false; const until = performance.now() + (window.SW?.dockMs ?? 250);
     const lenOf = u => edges.reduce((t, e) => { const a = unitOfKey(e.from), b = unitOfKey(e.to); return a === b || (a !== u.el && b !== u.el) ? t : t + Math.hypot(a.offsetLeft - b.offsetLeft, a.offsetTop - b.offsetTop); }, 0);
     const pairs = only || units.filter(u => nb[u.name]).sort((p, q) => lenOf(q) - lenOf(p)).flatMap(u => [...nb[u.name]].map(n => ({name:u.name, el:u.el, to:n})));
     for(let pass = 0; pass < 3; pass++){ let moved = false;
