@@ -161,6 +161,7 @@ svg.wires{z-index:2;position:absolute;inset:0;width:100%;height:100%;pointer-eve
 textarea{font:400 12.5px/1.55 var(--mono);color:var(--fg);background:var(--surface);border:1px solid var(--border);
   border-radius:6px;padding:12px;width:100%;box-sizing:border-box;min-height:300px;resize:vertical;tab-size:2;white-space:pre;overflow:auto}
 .warn{margin:0;color:var(--out);font:400 12px var(--mono);white-space:pre-wrap}
+.wire.over{stroke-dasharray:5 4} /* a function to its override one class down */
 </style>
 
 <div class="page">
@@ -174,7 +175,7 @@ textarea{font:400 12.5px/1.55 var(--mono);color:var(--fg);background:var(--surfa
     <div class="tabs" role="tablist" id="tabs"></div>
     <div class="tabs" id="modes"><button type="button" data-only="">Whole graph</button><button type="button" data-only="1">Changed only</button></div>
     <div class="tabs" id="ais"><button type="button" data-ai="in">AI drawn</button><button type="button" data-ai="edge">AI as arrows out</button><button type="button" data-ai="off">AI hidden</button></div>
-    <div class="tabs" id="fold"><button type="button" data-f="off">Functions</button><button type="button" data-f="on">Steps inside</button></div>
+    <div class="tabs" id="fold"><button type="button" data-f="off">Functions</button><button type="button" data-f="on">Steps inside</button><button type="button" data-f="cls">Classes</button></div>
     <div class="tabs" id="flow"><button type="button" data-l="center">Centered</button><button type="button" data-l="lr">Left to right</button></div>
     <div class="tabs" id="zoom"><button type="button" data-z="out" aria-label="Zoom out">−</button><button type="button" data-z="fit">Fit</button><button type="button" data-z="in" aria-label="Zoom in">+</button></div>
   </div>
@@ -489,6 +490,16 @@ function connected(list){
 // AI/ classes: drawn "in" the graph, or left out with a short arrow off the box edge ("edge"), or left out ("off")
 const unstep = t => t.replace(/\{[^}]*\}/g, "").replace(/#\d+ ->/g, " ->"); // folded: no steps, calls from the function
 let stepMode = "off", zoomedIn = false, flow = "center", ai = "edge", stubs = [], aiChanged = [];
+function classView(g){ // one box per class, one line per pair of classes that call each other (×n: how many calls)
+  const cls = k => k.split(".")[0], has = n => n.kids?.some(c => c.mark || has(c));
+  const fold = n => n.kids && n.kids.every(c => !c.kids) ? {name:n.name, mark:n.mark || (has(n) ? "chg" : ""), kids:[]} : n.kids ? {...n, kids:n.kids.map(fold)} : n;
+  const pairs = list => { const m = {};
+    for(const e of list){ const a = cls(e.from), b = cls(e.to); if(a === b) continue;
+      const x = m[e.part + ">" + a + ">" + b] ||= {...e, from:a, to:b, n:0}; x.n++; if(e.mark && !x.mark) x.mark = e.mark; x.label = x.n > 1 ? "×" + x.n : ""; }
+    return Object.values(m); };
+  const st = list => { const m = {}; for(const x of list){ const y = {...x, leaf:cls(x.leaf)}; m[y.part + ">" + y.leaf + y.dir + y.ai] ||= y; } return Object.values(m); };
+  return {...g, boxes:g.boxes.map(fold), edges:pairs(g.edges), all:pairs(g.all), stubs:st(g.stubs || []), stubsAll:st(g.stubsAll || [])};
+}
 function aiView(g){
   const grp = g.boxes.find(b => b.kids && /^AI\/?$/i.test(b.name));
   if(ai === "in" || !grp) return {...g, stubs:[], stubsAll:[]};
@@ -509,7 +520,7 @@ function aiView(g){
 }
 // one layout per view, worked out once with functions only (hidden while it is found), then kept: steps grow boxes in place
 const layoutStore = { get(k){ return this.m[k] || null; }, set(k, v){ this.m[k] = v; }, m:{} }; // this visit only, nothing stored
-const viewKey = () => [document.querySelector(".commit")?.textContent || "", current, part, ai, flow, only ? 1 : 0, $("scroll").clientWidth < 640 ? 1 : 0].join("|");
+const viewKey = () => [document.querySelector(".commit")?.textContent || "", current, part, ai, flow, only ? 1 : 0, $("scroll").clientWidth < 640 ? 1 : 0].join("|") + (stepMode === "cls" ? "|classes" : "");
 let busy = false, round = 0;
 function setBusy(on){
   if(busy === on) return; busy = on; $("scroll").classList.toggle("computing", on); $("busy").hidden = !on;
@@ -517,8 +528,8 @@ function setBusy(on){
 }
 function render(){
   const key = viewKey(), saved = layoutStore.get(key), computing = !saved;
-  const fold = computing || stepMode === "off"; // the layout is found with functions only
-  const g = aiView(parse(fold ? unstep(source.value) : source.value)), notes = [];
+  const fold = computing || stepMode !== "on"; // the layout is found with functions only
+  const g0 = aiView(parse(fold ? unstep(source.value) : source.value)), g = stepMode === "cls" ? classView(g0) : g0, notes = [];
   let boxes = g.boxes, shown = g.all, st = g.stubsAll;
   if(part && g.parts.includes(part)){ // one part: its arrows and the boxes they touch
     ({boxes, edges:shown} = onlyPart(g, part)); st = g.stubs.filter(x => x.part === part);
@@ -1575,9 +1586,9 @@ function drawRoutes(svg, rect){ // the arrows the layout scored; lines between b
       head = `M${tx - ux*7 - uy*3.5} ${ty - uy*7 + ux*3.5}L${tx} ${ty}L${tx - ux*7 + uy*3.5} ${ty - uy*7 - ux*3.5}`;
     }
     p.setAttribute("d", (pts ? roundPath(pts) : `M${r.x1} ${r.y1}C${r.k1} ${r.y1} ${r.k2} ${r.y2} ${r.x2} ${r.y2}`) + head);
-    p.setAttribute("class", "wire " + (r.inner ? "inner " : "") + e.mark); p.dataset.from = e.from; p.dataset.to = e.to; svg.append(p);
+    p.setAttribute("class", "wire " + (r.inner ? "inner " : "") + (e.label === "override" ? "over " : "") + e.mark); p.dataset.from = e.from; p.dataset.to = e.to; svg.append(p);
     drawn.push({ends:[e.from, e.to], inner:r.inner, pts:pts ? curved(pts) : bez([r.x1, r.y1], [r.k1, r.y1], [r.k2, r.y2], [r.x2, r.y2])});
-    if(e.label && !r.inner){ // on the line's longest run
+    if(e.label && e.label !== "override" && !r.inner){ // on the line's longest run
       let lx = (r.x1 + 3*r.k1 + 3*r.k2 + r.x2) / 8, ly = (r.y1 + r.y2) / 2 - 3;
       if(pts){ let best = -1; for(let k = 1; k < pts.length; k++){ const L = Math.hypot(pts[k][0] - pts[k-1][0], pts[k][1] - pts[k-1][1]); if(L > best){ best = L; lx = (pts[k][0] + pts[k-1][0]) / 2; ly = (pts[k][1] + pts[k-1][1]) / 2 - 3; } } }
       const t = document.createElementNS(NS, "text");
@@ -1677,7 +1688,8 @@ function mode(){
   for(const b of $("flow").children) b.setAttribute("aria-selected", b.dataset.l === flow);
 }
 for(const b of $("ais").children) b.onclick = () => { ai = b.dataset.ai; mode(); counts(); partTabs(); render(); };
-for(const b of $("fold").children) b.onclick = () => { if(stepMode === b.dataset.f) return; stepMode = b.dataset.f; mode(); relayoutKeepingPlace(); }; // same layout: boxes only grow or shrink // steps: laid out again from here; back to functions: every box stays
+for(const b of $("fold").children) b.onclick = () => { if(stepMode === b.dataset.f) return; const was = stepMode; stepMode = b.dataset.f; mode();
+  if(was === "cls" || stepMode === "cls"){ pinned = null; layout.pos = null; render(); } else relayoutKeepingPlace(); }; // classes: a layout of its own // same layout: boxes only grow or shrink // steps: laid out again from here; back to functions: every box stays
 for(const b of $("flow").children) b.onclick = () => { flow = b.dataset.l; layout.pos = null; mode(); render(); };
 for(const b of $("zoom").children) b.onclick = () => { const box = $("scroll"), f = b.dataset.z === "in" ? 1.3 : 1/1.3, px = box.clientWidth/2, py = box.clientHeight/2;
   if(b.dataset.z === "fit"){ fitScale(true); return; }
@@ -1736,19 +1748,19 @@ $("next").onclick = () => {
 };
 // the hidden copy: lays out the next view while this one is read, so Next opens it at once
 let pre = null, preWant = "";
-const keyFor = (step, p) => [document.querySelector(".commit")?.textContent || "", step, p, ai, flow, step === "All steps" ? 1 : 0, $("scroll").clientWidth < 640 ? 1 : 0].join("|");
+const keyFor = (step, p) => [document.querySelector(".commit")?.textContent || "", step, p, ai, flow, step === "All steps" ? 1 : 0, $("scroll").clientWidth < 640 ? 1 : 0].join("|") + (stepMode === "cls" ? "|classes" : "");
 function readyNext(){
   if(PRE || busy) return; const list = todo(), n = list.find(o => o.step !== current || o.part !== part) && nextView(list); if(!n) return; // the next other view with changes left
   const k = keyFor(n.step, n.part); if(layoutStore.get(k) || preWant === k) return; preWant = k;
   if(!pre){ pre = document.createElement("iframe"); pre.name = "stepgraph-pre"; pre.setAttribute("aria-hidden", "true"); pre.tabIndex = -1;
     pre.style.cssText = `position:fixed;left:-30000px;top:0;width:${innerWidth}px;height:${innerHeight}px;border:0;visibility:hidden;pointer-events:none`;
     pre.srcdoc = SELF; document.body.append(pre); pre.onload = () => send(); } else send();
-  function send(){ pre.contentWindow?.postMessage({stepgraph:"lay", i:pickI, step:n.step, part:n.part, ai, flow}, "*"); }
+  function send(){ pre.contentWindow?.postMessage({stepgraph:"lay", i:pickI, step:n.step, part:n.part, ai, flow, sm:stepMode}, "*"); }
 }
 addEventListener("message", e => { const m = e.data; if(!m || !m.stepgraph) return;
   if(!PRE && m.stepgraph === "laid" && e.source === pre?.contentWindow){ if(m.key && m.saved) layoutStore.set(m.key, m.saved); preWant = ""; readyNext(); }
   if(PRE && m.stepgraph === "lay" && e.source === parent){ // in the hidden copy: lay out that view, send it back
-    if(m.i !== pickI) loadCompare(m.i); ai = m.ai; flow = m.flow; mode();
+    if(m.i !== pickI) loadCompare(m.i); ai = m.ai; flow = m.flow; stepMode = m.sm === "cls" ? "cls" : "off"; mode();
     if(m.step !== current) show(m.step); if(m.part !== part){ part = m.part; partTabs(); }
     const k = viewKey(); if(layoutStore.get(k)) return parent.postMessage({stepgraph:"laid", key:k, saved:layoutStore.get(k)}, "*");
     layoutStore.m = {}; render(); } });

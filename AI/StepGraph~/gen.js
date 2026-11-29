@@ -169,9 +169,8 @@ function analyse(files){
     for(const [m, d] of Object.entries(classes[c].methods)) nodes[`${c}.${m}`] = {cls:c, name:m, text:d.bodies.join("\n"), params:d.params, code:d.code};
     for(const [p, d] of Object.entries(classes[c].props)) if(/\w\s*\(/.test(d.body)){ nodes[`${c}.${p}`] = {cls:c, name:p, text:d.body, params:{value:d.type}, code:d.code}; interesting.add(p); }
   }
-  const targets = (T, name, what) => { // the definition seen from T, and the overrides below T
-    const o = owner(T, name, what), out = o ? [o] : [];
-    for(const k of kids[T] || []) if(classes[k][what][name]) out.push(k);
+  const targets = (T, name, what) => { // the definition seen from T (the parent's, if overridden); overrides hang off it (below)
+    const o = owner(T, name, what), out = o ? [o] : (kids[T] || []).filter(k => classes[k][what][name]);
     return out.map(k => `${k}.${name}`).filter(k => nodes[k]);
   };
   const SKIP = /^(if|for|foreach|while|switch|return|new|nameof|typeof|catch|using|lock|sizeof|default|await|yield|when|is|as|in|out|ref|else|do|base|this)$/;
@@ -212,12 +211,15 @@ function analyse(files){
   const dull = new Set(Object.keys(nodes).filter(k => classes[nodes[k].cls].props[nodes[k].name] && !classes[nodes[k].cls].methods[nodes[k].name] && !edges[k].size));
   for(const k of dull){ delete nodes[k]; delete edges[k]; }
   for(const k in edges) for(const t of dull) edges[k].delete(t);
-  return {classes, nodes, edges, ranges, files};
+  const over = new Set(); // a function -> each override of it one class down, drawn as "override"
+  for(const key of Object.keys(nodes)){ const {cls, name} = nodes[key], what = classes[cls].methods[name] ? "methods" : "props";
+    for(const k of kids[cls] || []) if(classes[k][what][name] && nodes[`${k}.${name}`] && owner(base(k), name, what) === cls){ edges[key].add(`${k}.${name}`); over.add(`${key} -> ${k}.${name}`); } }
+  return {classes, nodes, edges, ranges, files, over};
 }
 
 function reach(g, root){ // every call that can follow from root
   const seen = new Set([root]), list = [], q = [root];
-  while(q.length){ const a = q.shift(); for(const b of g.edges[a] || []){ list.push(`${a} -> ${b}`); if(!seen.has(b)){ seen.add(b); q.push(b); } } }
+  while(q.length){ const a = q.shift(); for(const b of g.edges[a] || []){ list.push(`${a} -> ${b}` + (g.over.has(`${a} -> ${b}`) ? " : override" : "")); if(!seen.has(b)){ seen.add(b); q.push(b); } } }
   return list;
 }
 function lineDiff(a, b){ // lines only in b, lines only in a
@@ -331,7 +333,7 @@ for(const [step, pattern, when] of STEPS){
     for(const e of a) if(!b.includes(e)) lines.push("- " + e);
     if(markOf(r)) used.add(r);
     if(!lines.length) continue;
-    for(const e of [...a, ...b]) for(const k of e.split(" -> ")){ used.add(k); degree[k.split(".")[0]] = (degree[k.split(".")[0]] || 0) + 1; }
+    for(const e of [...a, ...b]) for(const k of e.replace(/ : .*$/, "").split(" -> ")){ used.add(k); degree[k.split(".")[0]] = (degree[k.split(".")[0]] || 0) + 1; }
     parts.push(`# ${perClass[r.split(".")[0]] > 1 ? r : r.split(".")[0]}\n${lines.join("\n")}`);
     for(const l of lines) stage.add(l);
   }
