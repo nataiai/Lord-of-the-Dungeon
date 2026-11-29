@@ -299,7 +299,7 @@ function diff(a, b){
 const code = {}; // what the page shows when a function is tapped
 const addCode = k => { if(code[k]) return;
   const m = markOf(k), g = now.nodes[k] ? now : old;
-  code[k] = {f:g.nodes[k].code[0]?.file || "", m};
+  code[k] = {f:g.nodes[k].code[0]?.file || "", l:g.nodes[k].code[0]?.line || 0, m}; // l: first line, for "open in editor"
   if(m) code[k].d = diff(codeOf(old, k), codeOf(now, k)); else code[k].t = codeOf(now, k);
   const st = stepsOf(k), c0 = now.nodes[k]?.code[0]; if(m && st.length && c0) code[k].s = st.map(s => [s.t, s.a - c0.line, s.b - c0.line]); // each step's lines, from the function's first line
 };
@@ -374,10 +374,10 @@ if(process.env.STEPGRAPH_DATA){ // one comparison as data, for another page's pi
 const compare = [], seen = new Set();
 const hash = r => { try{ return git("rev-parse", r).trim(); }catch(e){ return ""; } };
 if(NEW !== "WORK") seen.add(hash(OLD) + ">" + hash(NEW));
-const pairs = [];
-for(const c of git("rev-list", "--max-count=10", NEW === "WORK" ? "HEAD" : NEW).split("\n").filter(Boolean)) if(hash(c + "~1")) pairs.push([c + "~1", c]);
+const pairs = []; if(process.env.STEPGRAPH_ONE) seen.clear(); // one comparison only (the VS Code panel picks its own)
+if(!process.env.STEPGRAPH_ONE) for(const c of git("rev-list", "--max-count=10", NEW === "WORK" ? "HEAD" : NEW).split("\n").filter(Boolean)) if(hash(c + "~1")) pairs.push([c + "~1", c]);
 const main = hash("main") ? "main" : hash("origin/main") ? "origin/main" : "";
-for(const b of git("for-each-ref", "--format=%(refname:short)", "refs/heads", "refs/remotes").split("\n").filter(Boolean)){
+for(const b of process.env.STEPGRAPH_ONE ? [] : git("for-each-ref", "--format=%(refname:short)", "refs/heads", "refs/remotes").split("\n").filter(Boolean)){
   if(!main || /(^|\/)(main|HEAD)$/.test(b) || b === "origin") continue;
   const mb = (() => { try{ return git("merge-base", main, b).trim(); }catch(e){ return ""; } })(); if(mb && mb !== hash(b)) pairs.push([mb, b, b + " vs " + main]);
 }

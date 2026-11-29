@@ -620,7 +620,9 @@ function flipEnd(e, end){ // leave (or arrive) on the function's other side
 }
 // what the viewer has open, saved for Claude to read (views/last). Nothing here without the db capability
 let viewDb = null, saveT;
-(async () => { try{ viewDb = await window.claude?.use?.("db"); }catch(e){} })();
+const VSC = typeof acquireVsCodeApi === "function" ? acquireVsCodeApi() : null; // inside the VS Code panel: storage and "open in editor" go through the extension
+if(VSC) viewDb = {doc:id => ({get:async () => ({data:() => (window.STEPGRAPH_STORE || {})[id]}), set:async d => { (window.STEPGRAPH_STORE ||= {})[id] = d; VSC.postMessage({type:"store", id, data:d}); }})};
+(async () => { try{ const d = await window.claude?.use?.("db"); if(d) viewDb = d; }catch(e){} })(); // claude.ai; in VS Code the panel's store stays
 function track(){
   clearTimeout(saveT);
   saveT = setTimeout(async () => {
@@ -1209,6 +1211,7 @@ function codeItem(key, open, c = CODE[key], only = 0){ // only: show just this s
     sm.append(ok); if(done){ d.classList.add("ok"); if(!sk) d.open = false; }
   }
   if(nodes[key]){
+    if(VSC && c.f){ const o = document.createElement("button"); o.type = "button"; o.className = "find"; o.textContent = "Open"; o.onclick = ev => { ev.preventDefault(); VSC.postMessage({type:"open", file:c.f, line:c.l || 1}); }; sm.append(o); }
     const b = document.createElement("button"); b.type = "button"; b.className = "find"; b.textContent = "Show in graph";
     b.onclick = ev => { ev.preventDefault(); pinned = key; focusOn(key); showPop(); centerOn(nodes[key]); $("scroll").scrollIntoView({behavior:"smooth", block:"start"}); };
     sm.append(b);
