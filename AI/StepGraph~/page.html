@@ -576,8 +576,8 @@ function render(){
   if(computing){ // find it: a fresh layout and its search, then one more round from where that ended, then keep it
     if(!layout.seeding) round = 0;
     layout.searchMs = window.SW?.ms ?? 1200; layout.place = null; // about 1-2 s in all
-    const seed = part && !layout.seeding && PRESET[[document.querySelector(".commit")?.textContent || "", current, "", ai, flow, only ? 1 : 0, $("scroll").clientWidth < 640 ? 1 : 0].join("|")];
-    if(seed){ layout.dom = seed.pos; layout.keepView = true; } // a part starts where its boxes sit in the step's saved "All" layout
+    const baseKey = [document.querySelector(".commit")?.textContent || "", "All steps", "", ai, flow, 0, $("scroll").clientWidth < 640 ? 1 : 0].join("|"), seed = !layout.seeding && vk.split("||")[0] !== baseKey && PRESET[baseKey];
+    if(seed){ layout.dom = seed.pos; layout.keepView = true; } // every view starts where its boxes sit in the base: All steps, whole graph, functions
     layout.onDone = () => { if(viewKey() !== vk) return;
       const lines = () => edges.filter(e => e.route && !e.route.inner), score = () => routeScore(orthoRoute(lines().map(e => ({e, r:e.route})))).total;
       const snap = {pos:Object.fromEntries(units.map(u => [u.name, [u.el.offsetLeft, u.el.offsetTop]])), arcs:{...layout.arcs}, score:score(),
