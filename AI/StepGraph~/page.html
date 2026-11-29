@@ -1527,6 +1527,31 @@ function routeSearch(){
     }
     return any;
   }
+  function descend(){ // gradient descent on a smooth score (no routing, so thousands of steps): lines pull their boxes level and close, boxes push apart; a few random starts, each routed once, best kept
+    const n = units.length; if(n < 2) return false;
+    const idx = new Map(units.map((u, i) => [u.el, i])), W = units.map(u => u.el.offsetWidth), H = units.map(u => u.el.offsetHeight);
+    const off = k => { const el = nodes[k], u = el.closest(".unit"); return (el === u ? u.offsetHeight / 2 : (el.getBoundingClientRect().top - u.getBoundingClientRect().top) / scale + el.offsetHeight / 2); };
+    const L = edges.filter(e => !e.route?.inner).map(e => { const a = idx.get(unitOfKey(e.from)), b = idx.get(unitOfKey(e.to)); return a === b ? null : {a, b, ya:off(e.from), yb:off(e.to), w:(nb[units[a].name]?.size === 1 || nb[units[b].name]?.size === 1) ? 4 : 1}; }).filter(Boolean);
+    const x0 = units.map(u => u.el.offsetLeft + u.el.offsetWidth / 2), y0 = units.map(u => u.el.offsetTop);
+    const run = (X, Y) => { const m = new Float64Array(2 * n), v = new Float64Array(2 * n);
+      for(let t = 1; t <= 1500; t++){ const g = new Float64Array(2 * n);
+        for(const {a, b, ya, yb, w} of L){ const dx = X[a] - X[b], dy = (Y[a] + ya) - (Y[b] + yb), gap = (W[a] + W[b]) / 2 + 70, ex = Math.abs(dx) - gap; // close (a lane's width apart), and level
+          if(ex > 0){ const s = Math.sign(dx) * ex * w * .02; g[a] += s; g[b] -= s; } const sy = dy * w * .2; g[n + a] += sy; g[n + b] -= sy; }
+        for(let i = 0; i < n; i++) for(let j = i + 1; j < n; j++){ const dx = X[i] - X[j], dy = (Y[i] + H[i] / 2) - (Y[j] + H[j] / 2), ox = (W[i] + W[j]) / 2 + 40 - Math.abs(dx), oy = (H[i] + H[j]) / 2 + 40 - Math.abs(dy);
+          if(ox > 0 && oy > 0){ if(ox < oy){ const s = -Math.sign(dx || 1) * ox * 2; g[i] += s; g[j] -= s; } else { const s = -Math.sign(dy || 1) * oy * 2; g[n + i] += s; g[n + j] -= s; } } } // apart, along the shorter way out
+        for(let k = 0; k < 2 * n; k++){ m[k] = .9 * m[k] + .1 * g[k]; v[k] = .999 * v[k] + .001 * g[k] * g[k]; const st = 4 * (m[k] / (1 - .9 ** t)) / (Math.sqrt(v[k] / (1 - .999 ** t)) + 1e-8); k < n ? X[k] -= st : Y[k - n] -= st; } } // Adam
+      return [X, Y]; };
+    const place = (X, Y) => { const mx = Math.min(...X.map((x, i) => x - W[i] / 2)), my = Math.min(...Y); for(let i = 0; i < n; i++) shift(units[i].el, Math.round(X[i] - W[i] / 2 - mx + 30) - units[i].el.offsetLeft, Math.round(Y[i] - my + 30) - units[i].el.offsetTop); grow(); };
+    const clash = () => units.some((u, i) => units.some((w, j) => j > i && !(u.el.offsetLeft + u.el.offsetWidth + 20 <= w.el.offsetLeft || w.el.offsetLeft + w.el.offsetWidth + 20 <= u.el.offsetLeft || u.el.offsetTop + u.el.offsetHeight + 20 <= w.el.offsetTop || w.el.offsetTop + w.el.offsetHeight + 20 <= u.el.offsetTop)));
+    const keep = units.map(u => [u.el.offsetLeft, u.el.offsetTop]); let any = false, bestPos = keep;
+    for(let k = 0; k < (window.SW?.starts ?? 4); k++){ const X = x0.slice(), Y = y0.slice(); if(k) for(let i = 0; i < n; i++){ X[i] += (rnd() - .5) * 600; Y[i] += (rnd() - .5) * 600; } // start 0: where the boxes are
+      run(X, Y); place(X, Y); if(clash()) continue;
+      for(const e of outer){ const r = e.route, [o, i2] = sidesFor(unitOfKey(e.from), unitOfKey(e.to)); if((r.k1 >= r.x1 ? 1 : -1) !== o) flip(e, 0); if(r.hs !== i2) flip(e, 1); }
+      const v = routeScore(orthoRoute(list())).total; if(v < best - 1e-6){ best = v; any = true; bestPos = units.map(u => [u.el.offsetLeft, u.el.offsetTop]); } }
+    units.forEach((u, i) => shift(u.el, bestPos[i][0] - u.el.offsetLeft, bestPos[i][1] - u.el.offsetTop)); grow();
+    if(any) for(const e of outer){ const r = e.route, [o, i2] = sidesFor(unitOfKey(e.from), unitOfKey(e.to)); if((r.k1 >= r.x1 ? 1 : -1) !== o) flip(e, 0); if(r.hs !== i2) flip(e, 1); }
+    return any;
+  }
   function repair(){ // last: each line that still breaks a rule (detour over 40 px, a crossing on a curve or under 15 degrees) gets moves aimed at it
     let any = false; const until = performance.now() + 2 * (window.SW?.dockMs ?? 2000);
     for(let pass = 0; pass < 3 && performance.now() < until; pass++){
@@ -1576,7 +1601,7 @@ function routeSearch(){
   }
   const step = () => {
     if(layout.stop || (window.SW?.evals ? tries >= window.SW.evals : performance.now() - t0 > (window.SW?.ms ?? layout.searchMs ?? 8000)) || !units.length){
-      if(!layout.stop && (dockAll() + arcSides() + sidePass() + repair())){
+      if(!layout.stop && (descend() + dockAll() + arcSides() + sidePass() + repair())){
         const L = Math.min(...units.map(u => u.el.offsetLeft)), T = Math.min(...units.map(u => u.el.offsetTop)); // back to the corner: no empty band left behind
         if(L > 30 || T > 30) for(const u of units) shift(u.el, -Math.max(0, L - 30), -Math.max(0, T - 30));
         layout.W = Math.max(...units.map(u => u.el.offsetLeft + u.el.offsetWidth)) + 30; layout.H = Math.max(...units.map(u => u.el.offsetTop + u.el.offsetHeight)) + 30;
