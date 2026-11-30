@@ -19,7 +19,7 @@ public class Enemy : Character
     Color originalSRcolor;
     float deathBreathTime;
     float hurtTime;
-    float lifeSpan = 360; // seconds, then it dies by itself
+    float lifeSpan = 86400; // seconds, then it dies by itself
     float born;
     float cooldownTimer;
     bool justSpawn;
@@ -28,6 +28,8 @@ public class Enemy : Character
     [SerializeField] bool spriteFacesLeft;
     protected virtual bool facesPlayer => true; // false: never flipped (Chest)
     Vector2 way;
+    Vector2 home; // where it first appeared
+    float leftAt; // when the player left its room
 
     protected virtual void Start(){
         HP = enemyData.maxHP;
@@ -43,8 +45,11 @@ public class Enemy : Character
         col = GetComponent<Collider2D>();
         col.isTrigger=true;
         justSpawn = true;
+        home = center;
     }
+    void OnDisable()=>leftAt = Time.time;
     void Update(){
+        if(leftAt>0){Return(Time.time-leftAt);leftAt=0;}
         if(justSpawn&&!col.IsTouchingLayers()){col.isTrigger=enemyData.ignoreCollide;justSpawn=false;notice=false;}
         if(hurtTime<Time.time)sr.color = originalSRcolor;
         if(Time.time>lifeSpan+born)Died();
@@ -54,11 +59,27 @@ public class Enemy : Character
         movement = target - center;
         if(facesPlayer && canFace && Mathf.Abs(movement.x)>0.01f)sr.flipX = (movement.x<0) != spriteFacesLeft;
         if(movement.magnitude<enemyData.noticeRange)notice=true;
-        if(notice){
-            way = enemyData.ignoreCollide ? movement.normalized : PathFinding.Direction(center,target,GameManager.Instance.currentRoom.bounds,col); // ghosts go straight
+        if(!notice)target = home; // walks back until it notices you
+        if(notice || (home-center).magnitude>.1f){
+            way = enemyData.ignoreCollide ? (target-center).normalized : PathFinding.Direction(center,target,GameManager.Instance.currentRoom.bounds,col); // ghosts go straight
             rb.velocity = Vector2.ClampMagnitude(way + PathFinding.Separation(col, LayerMask.GetMask("Enemy")), 1) * enemyData.initSpeed;
-        }
+        }else rb.velocity = Vector2.zero;
         setAnimFacing(movement.normalized);
+    }
+
+    void Return(float away){ // the player is back in its room: Experimental > Enemy reset
+        var x = Experimental.I;
+        if(isDead || deathBreathTime!=0)return;
+        if(x.resetPosition){
+            var bounds = GameManager.Instance.currentRoom.bounds;
+            Vector2 to = x.walkBack ? PathFinding.Walk(center,home,initSpeed*away,bounds,col,enemyData.ignoreCollide) : home;
+            transform.position += (Vector3)(to-center);
+            rb.position = transform.position;
+        }
+        if(x.resetHealth)Heal(x.enemyRegen>0 ? x.enemyRegen*(int)away : maxHP);
+        if(x.forgetPlayer)notice = false;
+        if(x.clearBuffs)foreach(var b in GetComponents<BuffEffect>())Destroy(b);
+        if(x.pauseLifeSpan)born += away;
     }
 
     void OnDrawGizmosSelected(){
@@ -103,7 +124,8 @@ public class Enemy : Character
     public virtual void OnTriggerStay2D(Collider2D other){
         if(cooldownTimer>Time.time || deathBreathTime!=0 || !other.TryGetComponent(out Character victim) || !IsEnemyOf(victim))return;
         victim.receiveKnockback(transform.position,enemyData.attackKnockback);
-        victim.recieveDamage(enemyData.combatStat.attackPhysic);
+        bool magic = enemyData.isMagical;
+        victim.recieveDamage(magic?enemyData.combatStat.attackMagic:enemyData.combatStat.attackPhysic, magic);
         cooldownTimer = Time.time+enemyData.cooldown;
     }
 }

@@ -101,6 +101,15 @@ public static class PathFinding
         foreach(var d in dirs)if(dist.TryGetValue(c+d,out int v)&&v<best){best=v;next=c+d;}
         return next;
     }
+    // where a walker gets to, going `distance` along its way from `from` to `to` (never past `to`). straight: through walls (ghosts)
+    public static Vector2 Walk(Vector2 from, Vector2 to, float distance, Bounds bounds, Collider2D walker, bool straight){
+        distance = Mathf.Min(distance, 100); // shortcut: stops after 100 units of path (a long absence can't stall the game), raise it for huge rooms
+        for(float step; distance>0 && from!=to; distance-=step){
+            step = Mathf.Min(cell, distance, (to-from).magnitude);
+            from += step*(straight ? (to-from).normalized : Direction(from,to,bounds,walker));
+        }
+        return from;
+    }
     public static bool IsClear(Vector2 a, Vector2 b, Vector2 body){ // a box this big can slide from a to b without touching a wall
         Vector2 d = b-a;
         if(d.sqrMagnitude<1e-6f)return true;

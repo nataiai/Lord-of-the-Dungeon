@@ -41,6 +41,15 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
         PathFinding.Invalidate();
         GameManager.Instance.summondb.NewRoom();
     }
+    // a stunned player stops at a doorway: the part of velocity v into the next room is cancelled
+    public Vector2 Doorway(Character c, Vector2 v){
+        foreach(var t in roomTrigger){
+            if(!t.isActiveAndEnabled || triggerMap[t]==null || !c.bodyCollider.IsTouching(t.GetComponent<Collider2D>()))continue;
+            Vector2 next = (triggerMap[t].transform.position - t.transform.position).normalized;
+            v -= Mathf.Max(Vector2.Dot(v,next),0)*next;
+        }
+        return v;
+    }
     public DungeonRoom _findRoom(Vector2 pos){ // buggy, use with care
         foreach(var r in allRooms)if(r.bounds.Contains(pos))return r;
         return null;

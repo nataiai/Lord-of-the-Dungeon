@@ -5,14 +5,20 @@ using UnityEngine;
 public class Hole : MonoBehaviour
 {
     const float fallShrinkTime = .5f; // when it has no fall clip
+    static readonly Collider2D[] over = new Collider2D[16];
 
     void Awake(){
         if(!TryGetComponent(out Rigidbody2D rb))rb = gameObject.AddComponent<Rigidbody2D>();
         rb.bodyType = RigidbodyType2D.Kinematic;
     }
+    void FixedUpdate(){ // what is over it, not only what comes in: someone still over it when floating ends falls
+        int n = GetComponent<Collider2D>().OverlapCollider(new ContactFilter2D().NoFilter(), over);
+        for(int i=0;i<n;i++)OnTriggerEnter2D(over[i]);
+    }
     void OnTriggerEnter2D(Collider2D other){
         Behaviour faller = other.TryGetComponent(out Character c) ? c : (Behaviour)other.GetComponent<Loot>();
         if(faller==null || !faller.enabled || c is Enemy e && e.enemyData.ignoreCollide)return;
+        if(c!=null && c.Has(BuffType.floating))return;
         StartCoroutine(Fall(faller, other));
     }
     IEnumerator Fall(Behaviour faller, Collider2D col){

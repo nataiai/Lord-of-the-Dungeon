@@ -50,6 +50,7 @@ public abstract class Character : MonoBehaviour // remove abstract and fix comba
     public void froze(){stunTime=Time.time+1;}
     public void stopFacing(){stopFacingTime=Time.time+.1f;} // keeps its facing a moment, call it every frame
     public bool canFace => stopFacingTime<Time.time;
+    public bool isStunned => stunTime>Time.time;
     protected bool StuntMech(float recover){
         if(stunTime<=Time.time)return false;
         rb.velocity*=Mathf.Exp(-recover*Time.deltaTime);
@@ -62,6 +63,10 @@ public abstract class Character : MonoBehaviour // remove abstract and fix comba
         rb.velocity = force * dir.normalized * (1-resistance);
         stunTime = Time.time + 1;
     }
+
+    // seconds left of a buff kind on it (0 = not on)
+    public float BuffLeft(BuffType t){float left = 0; foreach(var b in GetComponents<BuffEffect>())if(b.buff.type.HasFlag(t))left = Mathf.Max(left, b.End-Time.time); return left;}
+    public bool Has(BuffType t)=>BuffLeft(t)>0;
 
     public virtual void Heal(int heal=1){HP+=heal;if(HP>maxHP)HP=maxHP;}
     [PlayModeOnly] public bool isHealing;

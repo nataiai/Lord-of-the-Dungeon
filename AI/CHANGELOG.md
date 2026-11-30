@@ -66,14 +66,50 @@ Summon     each cooldown, the chatter with the fewest turns goes first, then the
 
 Potions    chat types "potion" (the first one) or "potion health" (how its name starts): it appears near the player.
            A room gets a few, ever (coming back doesn't refill). Full: the request is dropped.
-[SETUP]    TwitchChat > Summondb > Potions: Loot prefabs (Loot Type = Instant Item, Instant Item = HealthBone, a sprite).
-           It slides out like dropped loot
-[TWEAK]    Summondb > Potions Per Room (3)
+[SETUP]    TwitchChat > Summondb > Potion > Potions: Loot prefabs (Loot Type = Instant Item, Instant Item = HealthBone, a sprite).
+           It slides out like dropped loot. Prefabs set at the old place (Summondb > Potions) move there by themselves
+[TWEAK]    Summondb > Potion > Potions Per Room (3)
            UI: skill slot 2 (the 2nd child of Skill Slot) shows the potion cooldown, like slot 1 shows summon
 [TWEAK]    Experimental > Chat > potionSamePool
-             off  own line, Summondb > Potion Skill > Cooldown (10)
+             off  own line, Summondb > Potion > Spawn Skill > Cooldown (5 for testing, 10 later), its own turn counts
              on   waits in the summon line with the enemies, uses Spawn Skill's cooldown
 
+
+
+# Enemies and chat skills update
+
+Enemies    a life span of 24 hours (game time).
+           Not noticed you yet and pushed off its spot (a hit, an earthquake): it walks back there and stands still.
+           A stunned player (knocked back, frozen, a Lunge dash, earthquake shakes) stops at a doorway: no push into the next room.
+[TWEAK]    Enemy data > Buff Resistance: buffs that don't work on it (tick several); the rest of a buff still does
+[TWEAK]    Enemy data > Is Magical: its touch is magic damage (attackMagic). Ghost: on
+
+Reset      you leave a room: its enemies freeze. You come back: each one is reset once, by how long you were away.
+[TWEAK]    Experimental > Enemy reset
+             resetPosition  back to where it started;  walkBack: walks there at its speed (off: straight there)
+             resetHealth    heals enemyRegen HP per second away (0 = full at once)
+             forgetPlayer   waits until you come within its noticeRange again
+             clearBuffs     burn, slow... end
+             pauseLifeSpan  time away doesn't count toward its 24 hours
+
+Chat skills a one-word chat message votes: berserk, invincible, magicshield, physicalshield, floating, earthquake (or quake).
+           Any start of the word with 3+ letters works ("ber", "inv", "phy", "float", "qua"). "F" or "b" is no vote.
+           Enough different chatters within 20 s: it casts and its cooldown starts. Too few: the vote just ends.
+           Need = crowdNeed x sqrt(chatters with any command in the last 2 min), at least 1 (1-2 chatters: 1, 3-6: 2, 7-12: 3).
+           On cooldown, or earthquake in a room with no enemies (chests don't count): the word is ignored.
+           berserk     damage x2 at full HP up to x4 at 0 HP; no healing. The player looks red
+           invincible  no damage, no knockback
+           magicshield / physicalshield  no magic / no physical damage (burn is physical)
+           floating    the player floats over a shadow: holes don't take it (still over one when it ends: it falls),
+                       knockback slides further
+           earthquake  stuns the room's enemies and the player (not if invincible, floating or in hit invincibility),
+                       then shakes them all, each a random way
+[TWEAK]    Experimental > Chat > chatSkills (off: words do nothing), skillKeys (test: keys 1-6 vote as one chatter "keys"), crowdNeed
+[TWEAK]    TwitchChat > Summondb > Berserk ... Earthquake: Cooldown, Buff (Duration, Effect: a prefab shown on the player).
+             Floating: Height, Rise Time, Friction.  Earthquake: Knockback, Shakes, Shake Time.
+             Durations and cooldowns are short for testing (cooldowns 5 s).
+[SETUP]    UI > Chat Text: a TextMeshPro text for "Ann +2: earthquake!" and open votes "berserk 1/2 +Ann 9s"
+             (the game can't answer in chat). Empty: no feedback
 
 # Dev (code only)
 

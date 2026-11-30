@@ -108,12 +108,13 @@ public class Player : Character
         if(Experimental.I.lookFollowMovement){if(isMoving)looking = movement;}
         else if(controller.looking.magnitude>0)looking = controller.looking;
         else if(!isLooking)looking = movement;
-        if(!StuntMech(8))rb.velocity = movement * initSpeed;
+        if(!StuntMech(8*Floating.Friction(this)))rb.velocity = movement * initSpeed;
         if(ThrownWeapon.TryThrow(this)){UpdateAnim(); return;}
         TryAttack(lWeapon, controller.attackLeft);
         TryAttack(rWeapon, controller.attackRight);
         UpdateAnim();
     }
+    void FixedUpdate(){if(isStunned)rb.velocity = GameManager.Instance.map.Doorway(this, rb.velocity);} // no push into the next room
     void TryAttack(HoldingWeapons hand, ControllerButton button){
         if(WeaponCharge.Blocks(this, hand, button))return; // charge skills (AI/WeaponCharge.cs)
         if(!hand.isUsable || !button.isPressed)return;
@@ -132,6 +133,7 @@ public class Player : Character
         if(item==null)return;
         if(item.usableItemType==ItemType.Heal)HealWithEffect(item.healAmount);
     }
+    public override void Heal(int heal=1){if(!Has(BuffType.berserk))base.Heal(heal);}
     public void Respawn(){
         transform.position = roomEntryPos;
         currentAnim = null;
@@ -189,11 +191,12 @@ public class Player : Character
         base.recieveDamage(dmg,isMagical);
         SoundPlayer.PlaySound(SoundPlayer.instance.sd_player_hit);
         if(enableInvincible && isInvincible)return;
+        if(Has(BuffType.invincible) || Has(isMagical?BuffType.magicShield:BuffType.physicalShield))return;
         HP-=dmg;
         invincibleTime = invincibleCooldownTime+Time.time;
     }
     public override void receiveKnockback(Vector2 pos,float force){
-        if(enableInvincible && isInvincible)return;
+        if(enableInvincible && isInvincible || Has(BuffType.invincible))return;
         receiveKnockback(pos,force,knockbackResistance);
     }
 }

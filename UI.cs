@@ -27,6 +27,8 @@ public class UI : MonoBehaviour
     Image leftCharge, rightCharge;
     bool showCharge = false; // on when the weapon icons have a "Charge" image, like "Fill"
     Player player => GameManager.Instance.player;
+    [Tooltip("What chat did and its open votes (it can't be answered in chat): \"Bob: berserk!\" \"berserk 1/2 +Bob 9s\"")]
+    public TMP_Text chatText;
 
     void Awake(){
         heart.Clear(); skills.Clear(); skillsReload.Clear();
@@ -56,6 +58,7 @@ public class UI : MonoBehaviour
             rightCharge.fillAmount=player.rWeapon.getChargePercent();
         }
         UpdateSkill();
+        if(chatText)chatText.SetText(ChatSkills.Instance.Text());
         UpdateDialogue();
     }
 
@@ -77,7 +80,7 @@ public class UI : MonoBehaviour
     public void UpdateHP(int HP){for(int i=0;i<heart.Count;i++)heart[i].sprite = healthSprite[i<HP?0:1];}
     public void UpdateSkill(){
         var db = GameManager.Instance.summondb;
-        Skill[] skill = {db.spawnSkill, Experimental.I.potionSamePool?db.spawnSkill:db.potionSkill}; // summon, potion
+        Skill[] skill = {db.spawnSkill, Experimental.I.potionSamePool?db.spawnSkill:db.potion.spawnSkill}; // summon, potion
         for(int i=0;i<skillsReload.Count && i<skill.Length;i++)skillsReload[i].fillAmount=skill[i].getReloadPercent();
     }
     public void UpdateWeap(){
