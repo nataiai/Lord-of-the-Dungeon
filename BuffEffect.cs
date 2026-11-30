@@ -1,7 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-[System.Flags] public enum BuffType{none=0,burn=1,heal=2,slow=4,stun=8,stopMovement=16,stopFacing=32,stopAnim=64,berserk=128,invincible=256,magicShield=512,physicalShield=1024,floating=2048}
+[System.Flags] public enum BuffType{none=0,burn=1,heal=2,slow=4,stun=8,stopMovement=16,stopFacing=32,stopAnim=64}
 
 // if on ... do ...
 // weapons -> copy to hitbox
@@ -13,22 +13,20 @@ public class BuffEffect : MonoBehaviour
     [System.Serializable]
     public class Buff{
         public BuffType type = BuffType.none; // none = no effect
-        [ShowIf("type", ~BuffType.none)]
+        [ShowIf("type", BuffType.burn, BuffType.heal, BuffType.slow, BuffType.stun, BuffType.stopMovement, BuffType.stopFacing, BuffType.stopAnim)]
         public float duration=1f;
         [ShowIf("type", BuffType.burn, BuffType.heal)]
         public int power = 1; // burn, heal: HP per second
-        [ShowIf("type", ~BuffType.none)]
+        [ShowIf("type", BuffType.burn, BuffType.heal, BuffType.slow, BuffType.stun, BuffType.stopMovement, BuffType.stopFacing, BuffType.stopAnim)]
         public bool isStackable;
-        [ShowIf("type", ~BuffType.none)]
+        [ShowIf("type", BuffType.burn, BuffType.heal, BuffType.slow, BuffType.stun, BuffType.stopMovement, BuffType.stopFacing, BuffType.stopAnim)]
         [Tooltip("Shown on the one who has the buff while it lasts (an ice cube, a heal glow...)")]
         public GameObject effect;
         public void CopyTo(GameObject go){
-            var buff = this;
-            if(go.TryGetComponent(out Enemy e) && e.enemyData && (type & e.enemyData.buffResistance)!=0){buff = (Buff)MemberwiseClone(); buff.type &= ~e.enemyData.buffResistance;} // without what it resists
-            if(buff.type==BuffType.none)return;
-            if(!isStackable)foreach(var b in go.GetComponents<BuffEffect>())if(b.buff.type==buff.type){b.end=Time.time+duration;return;}
+            if(type==BuffType.none)return;
+            if(!isStackable)foreach(var b in go.GetComponents<BuffEffect>())if(b.buff.type==type){b.end=Time.time+duration;return;}
             var c = go.AddComponent<BuffEffect>();
-            c.buff=buff; c.end=Time.time+duration;
+            c.buff=this; c.end=Time.time+duration;
         }
     }
     public Buff buff;
