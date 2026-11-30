@@ -1547,7 +1547,8 @@ function routeSearch(){
     const run = (X, Y) => { const m = new Float64Array(2 * n), v = new Float64Array(2 * n);
       for(let t = 1; t <= 1500; t++){ const g = new Float64Array(2 * n);
         for(const {a, b, ya, yb, w} of L){ const dx = X[a] - X[b], dy = (Y[a] + ya) - (Y[b] + yb), gap = (W[a] + W[b]) / 2 + 70, ex = Math.abs(dx) - gap; // close (a lane's width apart), and level
-          if(ex > 0){ const s = Math.sign(dx) * ex * w * .02; g[a] += s; g[b] -= s; } const sy = dy * w * .2; g[n + a] += sy; g[n + b] -= sy; }
+          if(ex > 0){ const s = Math.sign(dx) * ex * w * .02; g[a] += s; g[b] -= s; } const sy = dy * w * .2; g[n + a] += sy; g[n + b] -= sy;
+          const d = Math.hypot(dx, dy); if(d > 600){ const k = (d - 600) * .3 / d; g[a] += dx * k; g[b] -= dx * k; g[n + a] += dy * k; g[n + b] -= dy * k; } } // a line past 600 px pulls hard: none over a screen
         for(let i = 0; i < n; i++) for(let j = i + 1; j < n; j++){ const dx = X[i] - X[j], dy = (Y[i] + H[i] / 2) - (Y[j] + H[j] / 2), ox = (W[i] + W[j]) / 2 + 40 - Math.abs(dx), oy = (H[i] + H[j]) / 2 + 40 - Math.abs(dy);
           if(ox > 0 && oy > 0){ if(ox < oy){ const s = -Math.sign(dx || 1) * ox * 2; g[i] += s; g[j] -= s; } else { const s = -Math.sign(dy || 1) * oy * 2; g[n + i] += s; g[n + j] -= s; } } } // apart, along the shorter way out
         for(let k = 0; k < 2 * n; k++){ m[k] = .9 * m[k] + .1 * g[k]; v[k] = .999 * v[k] + .001 * g[k] * g[k]; const st = 4 * (m[k] / (1 - .9 ** t)) / (Math.sqrt(v[k] / (1 - .999 ** t)) + 1e-8); k < n ? X[k] -= st : Y[k - n] -= st; } } // Adam
