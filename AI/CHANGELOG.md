@@ -56,7 +56,7 @@ Loot       dropped loot slides and bounces (placed loot stays put; still falls i
 PlayOnce   AI/PlayOnce.cs: play an animation once, then hide / destroy. Use it anywhere.
            Door opens with it (plays once, then gone); the heal effect lasts as long as its animation.
 
-Enemies    Experimental > Enemy reset, while you're out of their room (worked out when you come back):
+Enemies    Experimental > Enemy reset, while you're out of their room (worked out when you come back): AI/EnemyReset.cs
              resetPosition  back to where they started: walkBack (along the path, as far as their speed gets them) or straight there
              resetHealth    heal enemyRegen HP per second (0 = back to full)
              forgetPlayer, clearBuffs, pauseLifeSpan (their 24 hour life span stops)

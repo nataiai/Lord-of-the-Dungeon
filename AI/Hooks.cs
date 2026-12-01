@@ -34,4 +34,14 @@ public static class AIHooks
         if(!w.isMagical && other.TryGetComponent(out Destructable d)){d.recieveDamage(damage, w.isMagical); return Touched.Crate;}
         return Touched.Nothing;
     }
+
+    // RoomTrigger.OnTriggerStay2D: while stunned, the player's push toward the next room is taken away
+    public static void Doorway(RoomTrigger door, Collider2D other){
+        if(!other.TryGetComponent(out Player player) || !player.isStunned)return;
+        var to = GameManager.Instance.map.triggerMap[door];
+        if(to==null)return;
+        Vector2 way = (to.transform.position - door.transform.position).normalized;
+        float v = Vector2.Dot(player.rb.velocity, way);
+        if(v>0)player.rb.velocity -= way*v;
+    }
 }

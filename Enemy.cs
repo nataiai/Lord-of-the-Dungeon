@@ -23,7 +23,7 @@ public class Enemy : Character
     float born;
     float cooldownTimer;
     bool justSpawn;
-    bool notice;
+    [System.NonSerialized] public bool notice; // AI/EnemyReset.cs: forgets you
     [Tooltip("Tick if the sprite art faces left. It is flipped to face the player")]
     [SerializeField] bool spriteFacesLeft;
     protected virtual bool facesPlayer => true; // false: never flipped (Chest)
@@ -34,21 +34,9 @@ public class Enemy : Character
     void OnDisable(){leftAt = Time.time;} // the player left its room
     void OnEnable(){ // the player is back (Experimental: Enemy reset)
         if(leftAt<0 || isDead || deathBreathTime!=0)return;
-        var x = Experimental.I;
-        float away = Time.time-leftAt;
-        if(x.resetPosition && x.walkBack)StartCoroutine(WalkHome(initSpeed*away));
-        else if(x.resetPosition)Place(home);
-        if(x.resetHealth)Heal(x.enemyRegen>0 ? (int)(x.enemyRegen*away) : maxHP);
-        if(x.forgetPlayer)notice = false;
-        if(x.clearBuffs)foreach(var b in GetComponents<BuffEffect>())Destroy(b);
-        if(x.pauseLifeSpan)born += away;
+        if(Experimental.I.pauseLifeSpan)born += Time.time-leftAt;
+        EnemyReset.Back(this, home, Time.time-leftAt); // AI/EnemyReset.cs
     }
-    IEnumerator WalkHome(float distance){ // where it got to, walking home by the path, while you were away
-        yield return null; // PathFinding knows this room's walls from the next frame
-        Place(PathFinding.Walk(center, home, distance, GameManager.Instance.currentRoom.bounds, bodyCollider, enemyData.ignoreCollide)); // ghosts go straight
-        if(Experimental.I.forgetPlayer)notice = false; // it saw you at the door the frame before it got here
-    }
-    void Place(Vector2 at){transform.position += (Vector3)(at-center); rb.position = transform.position;} // its collider moves now too
     protected virtual void Start(){
         HP = enemyData.maxHP;
         born = Time.time;
