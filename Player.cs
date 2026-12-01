@@ -66,7 +66,7 @@ public class Player : Character
     public float initSpeed=>_initSpeed;
     public override Team team=>Team.Player;
     public int _maxHP = 4;
-    public override int maxHP{get=>_maxHP;set{_maxHP=value;GameManager.Instance.ui.UpdateMaxHP(maxHP);}}
+    public override int maxHP{get=>_maxHP;set=>_maxHP=value;}
     bool enableInvincible => Experimental.I.enableInvincible;
     public float speedBoost;
     [PlayModeOnly] public int state;
@@ -94,7 +94,7 @@ public class Player : Character
     [PlayModeOnly] public Vector2 roomEntryPos;
     public static System.Action died; // GameManager._re
 
-    public override int HP{get=>_HP;set{_HP=value;GameManager.Instance.ui.UpdateHP(HP);}}
+    public override int HP{get=>_HP;set=>_HP=value;}
 
     void Start(){
         HP = maxHP;

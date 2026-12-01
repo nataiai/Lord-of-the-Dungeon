@@ -43,8 +43,6 @@ public class GameManager: MonoBehaviour{
         Application.targetFrameRate = FPS;
     }
     void Start(){
-        ui.UpdateMaxHP(player.maxHP);
-        ui.UpdateHP(player.HP);
         soundPlayer = FindFirstObjectByType<SoundPlayer>();
         Player.died = _re; // the player died: back to the first room
     }

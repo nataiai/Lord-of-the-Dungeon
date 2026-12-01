@@ -56,6 +56,7 @@ public class UI : MonoBehaviour
             rightCharge.fillAmount=player.rWeapon.getChargePercent();
         }
         UpdateWeap();
+        UpdateMaxHP(player.maxHP); UpdateHP(player.HP);
         UpdateSkill();
         UpdateDialogue();
     }
