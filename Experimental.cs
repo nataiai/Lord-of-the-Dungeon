@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public partial class Experimental : MonoBehaviour{ // Weapons switches: AI/Fields.cs
+public class Experimental : MonoBehaviour{
     static Experimental _i;
     public static Experimental I => _i ? _i : (_i = FindFirstObjectByType<Experimental>() ?? new GameObject("Experimental").AddComponent<Experimental>());
 
@@ -75,4 +75,14 @@ public partial class Experimental : MonoBehaviour{ // Weapons switches: AI/Field
     public bool showPlayModeOnly = true;
     [Tooltip("On: [ShowIf] fields hide when their setting doesn't use them. Off: every field shows")]
     public bool useShowIf = true;
+
+    [Header("Weapons")]
+    [Tooltip("Off: no throwing, the Throw button (Q / gamepad X) does nothing (AI/ThrownWeapon.cs)")]
+    public bool throwing = true;
+    [Tooltip("Off: a Boomerang's attack flies like a normal shot instead of coming back (AI/Boomerang.cs)")]
+    public bool boomerangReturns = true;
+    [Tooltip("Off: dropped loot stays where it falls instead of sliding away (AI/Yoink.cs)")]
+    public bool yoink = true;
+    [Tooltip("Off: every Lock (doors too) starts unlocked, no keys needed (AI/Lock.cs)")]
+    public bool locks = true;
 }

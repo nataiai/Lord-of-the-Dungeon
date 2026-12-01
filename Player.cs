@@ -4,15 +4,19 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 [System.Serializable]
-public partial class HoldingWeapons{ // one hand
+public class HoldingWeapons{ // one hand
     public Weapon weapon;
     [PlayModeOnly] public float lastUse;
     public bool isOnCooldown=>lastUse+cooldown>Time.time;
     public bool isUsable=>weapon!=null&&!isOnCooldown;
     public float cooldown=>weapon.cooldown;
     BaseWeapon anim;
+    [System.NonSerialized] public Vector3 lootScale; // size of the loot it was picked up from: a throw keeps that size (zero = 1)
+    [System.NonSerialized] public bool charging;
+    [System.NonSerialized] public float chargeStart;
     public void Unequip(){weapon = PrefabDatabase.Instance.fist; }
     public void Use(Character user){if(isUsable)ForceUse(user);}
+    public float getChargePercent()=>WeaponCharge.Percent(this); // for ui
     public float getReloadPercent()=>weapon==null?1:Mathf.Min((Time.time-lastUse)/weapon.cooldown,1); // for ui
     public void ForceUse(Character player){
         lastUse = Time.time;

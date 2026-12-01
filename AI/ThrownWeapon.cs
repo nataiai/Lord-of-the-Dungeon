@@ -89,3 +89,38 @@ public class ThrownWeapon : MonoBehaviour
         Destroy(gameObject);
     }
 }
+
+[System.Serializable]
+public class ThrowSettings{ // Weapon.throwSettings: a foldout in the weapon's Inspector
+    [Tooltip("Untick to keep this weapon from being thrown")]
+    public bool canThrow = true;
+    [ShowIf("canThrow", true)]
+    [Tooltip("x the weapon's damage: 1 = same as a swing, 0.5 = half, 0 = none. Then x the thrower's attack, rounded down (can be 0)")]
+    public float damage=.5f;
+    [ShowIf("canThrow", true)]
+    public float initSpeed = 10;    // starting speed
+    [ShowIf("canThrow", true)]
+    [Tooltip("Speed lost per second. 0 = flies until it hits something solid")]
+    public float deceleration;
+    [ShowIf("canThrow", true)]
+    [Tooltip("Radius of the thrown weapon: what it hits and bumps into")]
+    public float size = 0.25f;
+    [ShowIf("canThrow", true)]
+    public float knockback = 3;
+    [ShowIf("canThrow", true)]
+    [Tooltip("Enemies it can hit before it stops. 0 = no limit")]
+    public int maxHits;
+    [ShowIf("canThrow", true)]
+    [Tooltip("Bounces off solid things instead of stopping there")]
+    public bool isBounce;
+    [ShowIf("canThrow", true)]
+    [ShowIf("isBounce", true)]
+    [Range(0,1)] public float bounciness = 0.1f; // speed kept per bounce
+    [Tooltip("Sprite spin, degrees per second at full speed (slows with it). 0 = flies point first. A boomerang spins with this too")]
+    public float spinSpeed;
+    [Tooltip("Which way the sprite art points (0 = right, 90 = up), so a non-spinning throw flies point first")]
+    public float spriteAngle = 45;
+    [ShowIf("canThrow", true)]
+    [Tooltip("How high it flies above its shadow. 0 = no shadow")]
+    public float shadowHeight = 0.5f;
+}

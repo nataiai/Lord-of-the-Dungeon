@@ -34,7 +34,12 @@ public static class WeaponCharge
         }
         return true;
     }
-    static bool IsCharged(HoldingWeapons hand)=>hand.getChargePercent()>=1;
+    static bool IsCharged(HoldingWeapons hand)=>Percent(hand)>=1;
+    // 0 to 1 while a charge skill's button is held, 1 = ready. 0 = not charging (HoldingWeapons.getChargePercent, for ui)
+    public static float Percent(HoldingWeapons hand){
+        if(!hand.charging || hand.weapon==null)return 0;
+        return Mathf.Min((Time.time-hand.chargeStart)/Mathf.Max(hand.weapon.chargeSettings.chargeTime,0.0001f),1);
+    }
     static void Glow(Player p){ // yellow while a hand is charged
         var sr = p.GetComponentInChildren<SpriteRenderer>();
         if(sr==null)return;
@@ -112,10 +117,57 @@ public static class WeaponCharge
     }
 }
 
-public partial class HoldingWeapons{ // fields: AI/Fields.cs
-    // 0 to 1 while a charge skill's button is held, 1 = ready. 0 = not charging (for ui, like getReloadPercent)
-    public float getChargePercent(){
-        if(!charging || weapon==null)return 0;
-        return Mathf.Min((Time.time-chargeStart)/Mathf.Max(weapon.chargeSettings.chargeTime,0.0001f),1);
-    }
+[System.Serializable]
+public class ChargeSettings{ // Weapon.chargeSettings
+    [Tooltip("On: holding the button keeps attacking (no charge skill)")]
+    public bool autoAttack;
+    [ShowIf("autoAttack", false)]
+    [Tooltip("Seconds to hold before the skill is ready (the player glows)")]
+    public float chargeTime = 1;
+    [ShowIf("autoAttack", false)]
+    public WeaponSkill skill = WeaponSkill.Multi;
+    [ShowIf("autoAttack", false)]
+    [ShowIf("skill", WeaponSkill.Big, WeaponSkill.Spin, WeaponSkill.Volley, WeaponSkill.Flurry, WeaponSkill.Lunge)]
+    [Tooltip("Damage per hit, x the weapon's damage")]
+    public float damage = 2;
+    [ShowIf("autoAttack", false)]
+    [ShowIf("skill", WeaponSkill.Volley, WeaponSkill.Flurry, WeaponSkill.Multi)]
+    [Tooltip("Hits for Volley / Flurry, attacks for Multi")]
+    public int count = 2;
+    [ShowIf("autoAttack", false)]
+    [ShowIf("skill", WeaponSkill.Multi)]
+    [Tooltip("Multi: seconds between attacks, after the weapon's cooldown. 0 = right after, below 0 = sooner")]
+    public float interval;
+    [ShowIf("autoAttack", false)]
+    [ShowIf("skill", WeaponSkill.Multi)]
+    [Tooltip("Multi: its hits don't push enemies back, so the next hit lands too")]
+    public bool noKnockback;
+    [ShowIf("autoAttack", false)]
+    [ShowIf("skill", WeaponSkill.Multi)]
+    [Tooltip("Multi: an enemy it hits is stunned until the next hit (not with a Boomerang)")]
+    public bool stun;
+    [ShowIf("autoAttack", false)]
+    [ShowIf("skill", WeaponSkill.Volley)]
+    [Tooltip("Volley: degrees between shots")]
+    public float spread = 20;
+    [ShowIf("autoAttack", false)]
+    [ShowIf("skill", WeaponSkill.Big)]
+    [Tooltip("Big: hitbox size, x normal")]
+    public float size = 2;
+    [ShowIf("autoAttack", false)]
+    [ShowIf("skill", WeaponSkill.Lunge)]
+    [Tooltip("Lunge: dash speed")]
+    public float dashSpeed = 10;
+    [ShowIf("autoAttack", false)]
+    [ShowIf("skill", WeaponSkill.Spin)]
+    [Tooltip("Spin: hits all around, the first in front. 8 = every 45 degrees, 3 = every 120")]
+    public int spinCount = 8;
+    [ShowIf("autoAttack", false)]
+    [ShowIf("skill", WeaponSkill.Spin)]
+    [Tooltip("Spin: the weapon's swing anim for where the player faces plays toward every hit, turned (off: only the normal swing to the front)")]
+    public bool spinAnim = true;
+    [ShowIf("autoAttack", false)]
+    [ShowIf("skill", WeaponSkill.Spin)]
+    [Tooltip("Spin: the first hit is in front, the others go in random directions (not evenly spaced)")]
+    public bool spinRandom;
 }

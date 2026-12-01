@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.Serialization;
 
 [CreateAssetMenu(fileName = "WeaponSO", menuName = "Weapon")]
-public partial class Weapon : ScriptableObject // Throw / Boomerang / Key settings: AI/Fields.cs
+public class Weapon : ScriptableObject
 {
     public WeaponType type;
     public AudioClip useSound;
@@ -33,4 +33,21 @@ public partial class Weapon : ScriptableObject // Throw / Boomerang / Key settin
     public BaseWeapon anim;
     public Sprite uiWep;
     public BuffEffect.Buff buff;
+
+    [Tooltip("Throw (AI/ThrownWeapon.cs): hold Throw (Q / gamepad X) + this weapon's button. Fist can't be thrown")]
+    public ThrowSettings throwSettings = new();
+
+    [ShowIf("type", WeaponType.Boomerang)]
+    [Tooltip("Boomerang (AI/Boomerang.cs): its attack flies out at `velocity`, losing this much speed per second; at 0 (or at a wall) it flies back through walls, speeding up the same way")]
+    public float boomerangDeceleration = 10;
+
+    [Header("Key (AI/Lock.cs)")]
+    [Tooltip("Not empty: this weapon is a key. It opens a Lock / Door / Chest with the same keyId, swung or thrown")]
+    public string keyId;
+    public bool isKey => !string.IsNullOrEmpty(keyId);
+    // damage x times x the user's attack stat, rounded down: swings, charge skills, throws
+    public int Damage(Character by, float times=1) => (int)(damage*times*(isMagical ? by.combatStat.attackMagic : by.combatStat.attackPhysic)*Berserk.Damage(by));
+
+    [Tooltip("Charge skill (AI/WeaponCharge.cs): hold this weapon's button, let go to use the skill")]
+    public ChargeSettings chargeSettings = new();
 }
