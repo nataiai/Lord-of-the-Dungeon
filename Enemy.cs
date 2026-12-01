@@ -19,7 +19,7 @@ public class Enemy : Character
     Color originalSRcolor;
     float deathBreathTime;
     float hurtTime;
-    float lifeSpan = 360; // seconds, then it dies by itself
+    float lifeSpan = 86400; // seconds, then it dies by itself
     float born;
     float cooldownTimer;
     bool justSpawn;
@@ -28,10 +28,31 @@ public class Enemy : Character
     [SerializeField] bool spriteFacesLeft;
     protected virtual bool facesPlayer => true; // false: never flipped (Chest)
     Vector2 way;
+    Vector2 home; // where it started (Experimental: Enemy reset)
+    float leftAt = -1;
 
+    void OnDisable(){leftAt = Time.time;} // the player left its room
+    void OnEnable(){ // the player is back (Experimental: Enemy reset)
+        if(leftAt<0 || isDead || deathBreathTime!=0)return;
+        var x = Experimental.I;
+        float away = Time.time-leftAt;
+        if(x.resetPosition && x.walkBack)StartCoroutine(WalkHome(initSpeed*away));
+        else if(x.resetPosition)Place(home);
+        if(x.resetHealth)Heal(x.enemyRegen>0 ? (int)(x.enemyRegen*away) : maxHP);
+        if(x.forgetPlayer)notice = false;
+        if(x.clearBuffs)foreach(var b in GetComponents<BuffEffect>())Destroy(b);
+        if(x.pauseLifeSpan)born += away;
+    }
+    IEnumerator WalkHome(float distance){ // where it got to, walking home by the path, while you were away
+        yield return null; // PathFinding knows this room's walls from the next frame
+        Place(PathFinding.Walk(center, home, distance, GameManager.Instance.currentRoom.bounds, bodyCollider, enemyData.ignoreCollide)); // ghosts go straight
+        if(Experimental.I.forgetPlayer)notice = false; // it saw you at the door the frame before it got here
+    }
+    void Place(Vector2 at){transform.position += (Vector3)(at-center); rb.position = transform.position;} // its collider moves now too
     protected virtual void Start(){
         HP = enemyData.maxHP;
         born = Time.time;
+        home = center;
         sr = GetComponentInChildren<SpriteRenderer>();
         foreach(Transform child in sr.transform){
             var s = child.GetComponent<SpriteRenderer>();
@@ -54,10 +75,12 @@ public class Enemy : Character
         movement = target - center;
         if(facesPlayer && canFace && Mathf.Abs(movement.x)>0.01f)sr.flipX = (movement.x<0) != spriteFacesLeft;
         if(movement.magnitude<enemyData.noticeRange)notice=true;
-        if(notice){
-            way = enemyData.ignoreCollide ? movement.normalized : PathFinding.Direction(center,target,GameManager.Instance.currentRoom.bounds,col); // ghosts go straight
+        if(!notice)target = home; // not seen you: back home (after an earthquake)
+        if(notice || (home-center).magnitude>.1f){
+            way = enemyData.ignoreCollide ? (target-center).normalized : PathFinding.Direction(center,target,GameManager.Instance.currentRoom.bounds,col); // ghosts go straight
             rb.velocity = Vector2.ClampMagnitude(way + PathFinding.Separation(col, LayerMask.GetMask("Enemy")), 1) * enemyData.initSpeed;
         }
+        else rb.velocity = Vector2.zero; // home
         setAnimFacing(movement.normalized);
     }
 
@@ -103,7 +126,7 @@ public class Enemy : Character
     public virtual void OnTriggerStay2D(Collider2D other){
         if(cooldownTimer>Time.time || deathBreathTime!=0 || !other.TryGetComponent(out Character victim) || !IsEnemyOf(victim))return;
         victim.receiveKnockback(transform.position,enemyData.attackKnockback);
-        victim.recieveDamage(enemyData.combatStat.attackPhysic);
+        victim.recieveDamage(enemyData.isMagical?enemyData.combatStat.attackMagic:enemyData.combatStat.attackPhysic, enemyData.isMagical);
         cooldownTimer = Time.time+enemyData.cooldown;
     }
 }

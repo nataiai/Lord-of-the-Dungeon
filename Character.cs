@@ -48,6 +48,8 @@ public abstract class Character : MonoBehaviour // remove abstract and fix comba
     protected void setAnimFacing(Vector2 v){if(canFace)animFacing = _setAnimFacing(v);}
     protected virtual int _setAnimFacing(Vector2 looking)=>Direction.facing(looking);
     public void froze(){stunTime=Time.time+1;}
+    public bool isStunned => stunTime>Time.time; // knocked back or frozen
+    public SpriteRenderer bodySprite => System.Array.Find(GetComponentsInChildren<SpriteRenderer>(), s=>s.sprite); // the sprite you see
     public void stopFacing(){stopFacingTime=Time.time+.1f;} // keeps its facing a moment, call it every frame
     public bool canFace => stopFacingTime<Time.time;
     protected bool StuntMech(float recover){
@@ -63,6 +65,7 @@ public abstract class Character : MonoBehaviour // remove abstract and fix comba
         stunTime = Time.time + 1;
     }
 
+    public bool Has(BuffType t){foreach(var b in GetComponents<BuffEffect>())if((b.buff.type&t)!=0)return true; return false;}
     public virtual void Heal(int heal=1){HP+=heal;if(HP>maxHP)HP=maxHP;}
     [PlayModeOnly] public bool isHealing;
     public void HealWithEffect(int amount){

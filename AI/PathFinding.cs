@@ -45,6 +45,15 @@ public static class PathFinding
 
     // the way to walk from `from` to reach `to`, inside bounds (normalized; straight line if there is no path)
     // walker: its collider. Its size: only ways its body fits through, tall or wide. Its contacts: walks along a wall it touches, not into it
+    // where a walker gets to, going `distance` along its way from `from` to `to` (never past it). straight: through walls (ghosts)
+    public static Vector2 Walk(Vector2 from, Vector2 to, float distance, Bounds bounds, Collider2D walker, bool straight){
+        for(int i=0;i<400 && distance>0 && (to-from).magnitude>.05f;i++){
+            float step = Mathf.Min(cell, distance, (to-from).magnitude);
+            from += step*(straight ? (to-from).normalized : Direction(from,to,bounds,walker));
+            distance -= step;
+        }
+        return from;
+    }
     public static Vector2 Direction(Vector2 from, Vector2 to, Bounds bounds, Collider2D walker){
         if(!Experimental.I.pathFinding)return (to-from).normalized; // off: straight, like before pathfinding
         if(!solidSet){solid = new ContactFilter2D(); solid.SetLayerMask(~LayerMask.GetMask("Enemy")); solid.useTriggers = true; solidSet = true;}
