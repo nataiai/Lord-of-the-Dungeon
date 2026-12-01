@@ -45,6 +45,7 @@ public class GameManager: MonoBehaviour{
     void Start(){
         soundPlayer = FindFirstObjectByType<SoundPlayer>();
         Player.died = _re; // the player died: back to the first room
+        Loot.picked = Enemy.died = _Connect; // chat connects on the first pickup or kill
     }
     void Update(){
         if(testWithoutChat && !Input.GetKeyDown(KeyCode.L) && tmp<Time.time){Spawn(mockEnemy);tmp = Time.time+testWithoutChatSpawnCooldown;}

@@ -67,8 +67,9 @@ public class Enemy : Character
         Gizmos.DrawLine(center, center+way);
     }
 
+    public static System.Action died; // GameManager._Connect
     protected virtual void Died(){
-        GameManager.Instance._Connect();
+        died?.Invoke();
         sr.color = Color.white;
         if(deathBreathTime==0){
             LootDrop.Drop(loot, weaponLoot, transform);

@@ -18,6 +18,7 @@ public class Loot : MonoBehaviour
     public AnimationClip fallClip;
 
     SpriteRenderer sr;
+    public static System.Action picked; // GameManager._Connect
 
     void Start(){
         sr = GetComponentInChildren<SpriteRenderer>();
@@ -42,7 +43,7 @@ public class Loot : MonoBehaviour
         Destroy(gameObject);
     }
     void PickWeaponHandle(Player player){
-        if(TryFill(player.lWeapon)){GameManager.Instance._Connect();return;}
+        if(TryFill(player.lWeapon)){picked?.Invoke();return;}
         if(TryFill(player.rWeapon))return;
         var c = GameManager.Instance.controller;
         if(c.attackLeft.isPressed)Swap(player.lWeapon);
