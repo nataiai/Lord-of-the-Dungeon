@@ -31,10 +31,7 @@ public class HitBox : MonoBehaviour
     void OnTriggerEnter2D(Collider2D other){
         if(other.TryGetComponent(out Character enemy) && CanHit(enemy)){
             if(!hitEnemy.Add(enemy))return;
-            SoundPlayer.PlaySound(weapon.hitSound);
-            if(hitEffect!=null)PlayOnce.Spawn(hitEffect, enemy.center, enemy.transform);
-            enemy.recieveDamage(damage,weapon.isMagical);
-            enemy.receiveKnockback(playerPos,knockback);
+            enemy.TakeHit(weapon, hitEffect, damage, playerPos, knockback);
             if(weapon.maxHits>0 && weapon.maxHits<=++hitCount)Destroy(gameObject);
         }else if(!weapon.isMagical && other.TryGetComponent(out Destructable des)){
             des.recieveDamage(damage,weapon.isMagical);

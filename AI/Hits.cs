@@ -10,10 +10,7 @@ public static class Hits
     public static Touched Hit(Collider2D other, Character by, Weapon w, int damage, float knockback, Vector2 from, HashSet<Character> already){
         if(by!=null && other.TryGetComponent(out Character c) && by.IsEnemyOf(c)){
             if(!already.Add(c))return Touched.Nothing; // each once
-            SoundPlayer.PlaySound(w.hitSound);
-            if(w.hitEffect!=null)PlayOnce.Spawn(w.hitEffect, c.center, c.transform); // thrown, boomerang
-            c.recieveDamage(damage, w.isMagical);
-            c.receiveKnockback(from, knockback);
+            c.TakeHit(w, w.hitEffect, damage, from, knockback); // thrown, boomerang
             if(w.buff!=null)w.buff.CopyTo(c.gameObject);
             return Touched.Enemy;
         }
