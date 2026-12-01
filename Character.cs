@@ -70,6 +70,10 @@ public abstract class Character : MonoBehaviour // remove abstract and fix comba
         var healEffect = GameManager.Instance.healEffect;
         if(healEffect!=null)PlayOnce.Spawn(healEffect, transform.position, transform);
     }
+    public void InstantItemUse(InstantItem item){
+        if(item==null)return;
+        if(item.usableItemType==ItemType.Heal)HealWithEffect(item.healAmount);
+    }
     public void TakeHit(Weapon w, GameObject effect, int dmg, Vector2 from, float knockback){ // a weapon's hit: HitBox, thrown, boomerang
         SoundPlayer.PlaySound(w.hitSound);
         if(effect!=null)PlayOnce.Spawn(effect, center, transform);

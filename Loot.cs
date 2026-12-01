@@ -18,7 +18,6 @@ public class Loot : MonoBehaviour
     public AnimationClip fallClip;
 
     SpriteRenderer sr;
-    public static System.Action picked; // GameManager._Connect
 
     void Start(){
         sr = GetComponentInChildren<SpriteRenderer>();
@@ -43,7 +42,7 @@ public class Loot : MonoBehaviour
         Destroy(gameObject);
     }
     void PickWeaponHandle(Player player){
-        if(TryFill(player.lWeapon)){picked?.Invoke();return;}
+        if(TryFill(player.lWeapon))return;
         if(TryFill(player.rWeapon))return;
         var c = GameManager.Instance.controller;
         if(c.attackLeft.isPressed)Swap(player.lWeapon);
@@ -60,5 +59,22 @@ public class Loot : MonoBehaviour
     void PickChatSkillHandle(Player player){
         if(skill!=ChatType.invalid && !GameManager.Instance.availableSkill.Contains(skill))GameManager.Instance.availableSkill.Add(skill);
         Destroy(gameObject);
+    }
+
+    public static void Drop(Loot prefab, Weapon weapon, Transform from){
+        if(prefab!=null){var p = Instantiate(prefab, from.position, Quaternion.identity); p.transform.parent = from.parent; LootYoink.OnDrop(p, from);}
+        if(weapon==null)return;
+        var go = new GameObject(weapon.name+" loot");
+        go.transform.position = from.position;
+        go.transform.parent = from.parent;
+        var sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = weapon.uiWep;
+        var fromSr = from.GetComponentInChildren<SpriteRenderer>();
+        if(fromSr!=null){sr.sortingLayerID = fromSr.sortingLayerID; sr.sortingOrder = fromSr.sortingOrder + 1;}
+        go.AddComponent<BoxCollider2D>().isTrigger = true;
+        var loot = go.AddComponent<Loot>();
+        loot.lootType = LootType.weapon;
+        loot.weaponLoot = weapon;
+        LootYoink.OnDrop(loot, from);
     }
 }

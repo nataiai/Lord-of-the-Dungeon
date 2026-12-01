@@ -110,7 +110,7 @@ public class Player : Character
         else if(controller.looking.magnitude>0)looking = controller.looking;
         else if(!isLooking)looking = movement;
         if(!StuntMech(8))rb.velocity = movement * initSpeed;
-        if(HoldingWeapons.TryThrow(this)){UpdateAnim(); return;}
+        if(ThrownWeapon.TryThrow(this)){UpdateAnim(); return;}
         TryAttack(lWeapon, controller.attackLeft);
         TryAttack(rWeapon, controller.attackRight);
         UpdateAnim();
@@ -129,10 +129,6 @@ public class Player : Character
         forceAnim = true;
         cooldown = hand.cooldown;
         state = (int)hand.weapon.type;
-    }
-    public void InstantItemUse(InstantItem item){
-        if(item==null)return;
-        if(item.usableItemType==ItemType.Heal)HealWithEffect(item.healAmount);
     }
     public void Respawn(){
         transform.position = roomEntryPos;

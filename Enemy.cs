@@ -67,12 +67,10 @@ public class Enemy : Character
         Gizmos.DrawLine(center, center+way);
     }
 
-    public static System.Action died; // GameManager._Connect
     protected virtual void Died(){
-        died?.Invoke();
         sr.color = Color.white;
         if(deathBreathTime==0){
-            LootDrop.Drop(loot, weaponLoot, transform);
+            Loot.Drop(loot, weaponLoot, transform);
             if(isDead){
                 GameManager.Instance.summondb.Unlock(enemyData);
                 AddSummonTemplate(); // fills summonableEnemy from kills; comment out to fill it by hand

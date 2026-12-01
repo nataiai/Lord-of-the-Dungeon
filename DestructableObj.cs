@@ -18,7 +18,7 @@ public class Destructable : MonoBehaviour
     void Died(){
         PathFinding.Invalidate();
         if(destroyAfterDead)Destroy(gameObject);
-        LootDrop.Drop(loot, weaponLoot, transform);
+        Loot.Drop(loot, weaponLoot, transform);
     }
     public virtual void recieveDamage(int dmg,bool isMagical){
         if(isMagical)return;
