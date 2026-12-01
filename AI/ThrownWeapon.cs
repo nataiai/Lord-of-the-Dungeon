@@ -17,23 +17,6 @@ public class ThrownWeapon : MonoBehaviour
     bool done;
     readonly HashSet<Character> hit = new();
 
-    // Player.Update: true = Throw is held (it throws on a weapon button), so no attacks this frame
-    public static bool TryThrow(Player p){
-        var c = GameManager.Instance.controller;
-        if(!Experimental.I.throwing || !c.throwHold.isPressed)return false;
-        TryThrow(p, p.lWeapon, c.attackLeft);
-        TryThrow(p, p.rWeapon, c.attackRight);
-        return true;
-    }
-    static void TryThrow(Player p, HoldingWeapons hand, ControllerButton button){
-        var w = hand.weapon;
-        if(w==null || !w.throwSettings.canThrow || hand.isOnCooldown || w==PrefabDatabase.Instance.fist || w.type==WeaponType.CQC || !button.isPressedOnce("throw"))return; // fist can't be thrown; a boomerang still out can't either
-        Throw(w, p, p.isLooking ? p.looking : Direction.vec2MoveDict[p.animFacing], hand.lootScale);
-        hand.Unequip(); // an empty hand is a fist
-        hand.lastUse = Time.time; // no swing straight after
-        GameManager.Instance.ui.UpdateWeap();
-    }
-
     // scale: the size it had as loot (zero = 1), so it looks the same flying and landed
     public static ThrownWeapon Throw(Weapon weapon, Character by, Vector2 dir, Vector3 scale=default){
         var go = new GameObject(weapon.name+" (thrown)");
@@ -82,8 +65,8 @@ public class ThrownWeapon : MonoBehaviour
 
     bool Touch(Collider2D other){ // what it does to `other`. false = stop right here
         if(weapon.isKey && Lock.TryOpen(other, weapon, out bool usedUp) && usedUp){done = true; Destroy(gameObject); return false;} // key used up
-        var touched = AIHooks.Hit(other, thrower, weapon, damage, weapon.throwSettings.knockback, rb.position, hit);
-        if(touched==AIHooks.Touched.Crate || touched==AIHooks.Touched.Enemy && weapon.throwSettings.maxHits>0 && weapon.throwSettings.maxHits<=++hitCount){Land(); return false;}
+        var touched = Hits.Hit(other, thrower, weapon, damage, weapon.throwSettings.knockback, rb.position, hit);
+        if(touched==Hits.Touched.Crate || touched==Hits.Touched.Enemy && weapon.throwSettings.maxHits>0 && weapon.throwSettings.maxHits<=++hitCount){Land(); return false;}
         return true;
     }
     void Land(){
@@ -93,7 +76,25 @@ public class ThrownWeapon : MonoBehaviour
     }
     IEnumerator BecomeLoot(){ // after this physics step, so it lands where it really stopped
         yield return new WaitForFixedUpdate();
-        Loot.Drop(null, weapon, transform); // AIHooks.OnDrop: keeps its size, no slide
+        LootDrop.Drop(null, weapon, transform); // LootDrop.OnDrop: keeps its size, no slide
         Destroy(gameObject);
+    }
+}
+
+public partial class HoldingWeapons{ // throwing is the hand's: it throws, ThrownWeapon flies
+    // Player.Update: true = Throw is held (it throws on a weapon button), so no attacks this frame
+    public static bool TryThrow(Player p){
+        var c = GameManager.Instance.controller;
+        if(!Experimental.I.throwing || !c.throwHold.isPressed)return false;
+        p.lWeapon.TryThrow(p, c.attackLeft);
+        p.rWeapon.TryThrow(p, c.attackRight);
+        return true;
+    }
+    void TryThrow(Player p, ControllerButton button){
+        var w = weapon;
+        if(w==null || !w.throwSettings.canThrow || isOnCooldown || w==PrefabDatabase.Instance.fist || w.type==WeaponType.CQC || !button.isPressedOnce("throw"))return; // fist can't be thrown; a boomerang still out can't either
+        ThrownWeapon.Throw(w, p, p.isLooking ? p.looking : Direction.vec2MoveDict[p.animFacing], lootScale);
+        Unequip(); // an empty hand is a fist
+        lastUse = Time.time; // no swing straight after
     }
 }

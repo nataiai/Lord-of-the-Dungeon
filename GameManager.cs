@@ -46,6 +46,7 @@ public class GameManager: MonoBehaviour{
         ui.UpdateMaxHP(player.maxHP);
         ui.UpdateHP(player.HP);
         soundPlayer = FindFirstObjectByType<SoundPlayer>();
+        Player.died = _re; // the player died: back to the first room
     }
     void Update(){
         if(testWithoutChat && !Input.GetKeyDown(KeyCode.L) && tmp<Time.time){Spawn(mockEnemy);tmp = Time.time+testWithoutChatSpawnCooldown;}

@@ -71,7 +71,7 @@ public class Enemy : Character
         GameManager.Instance._Connect();
         sr.color = Color.white;
         if(deathBreathTime==0){
-            Loot.Drop(loot, weaponLoot, transform);
+            LootDrop.Drop(loot, weaponLoot, transform);
             if(isDead){
                 GameManager.Instance.summondb.Unlock(enemyData);
                 AddSummonTemplate(); // fills summonableEnemy from kills; comment out to fill it by hand

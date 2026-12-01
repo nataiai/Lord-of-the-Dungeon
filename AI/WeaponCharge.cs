@@ -51,7 +51,7 @@ public static class WeaponCharge
         Vector2 dir = Experimental.I.fourWayAttack || !p.isLooking ? Direction.vec2MoveDict[p.animFacing] : p.looking;
         if(w.useSound!=null)SoundPlayer.PlaySound(w.useSound);
         if(cs.skill!=WeaponSkill.Spin || !cs.spinAnim)hand.PlayAnim(p);
-        p.ForceAnim(hand);
+        hand.fired = true; // Player.TryAttack plays the attack anim
         switch(cs.skill){
             case WeaponSkill.Big:
             Spawn(hand, p, dir, cs.damage, cs.size);
@@ -87,13 +87,14 @@ public static class WeaponCharge
             if(i>0)yield return new WaitForSeconds(Gap(w, cs));
             if(hand.weapon!=w)yield break; // thrown or swapped
             multi = cs;
-            p.ForceAttack(hand);
+            OnAttack(hand.ForceUse(p));
+            hand.fired = true;
             multi = null;
         }
     }
     static float Gap(Weapon w, ChargeSettings cs) => Mathf.Max(w.cooldown+cs.interval, 0); // between a Multi's attacks
     // AIHooks.OnAttack: a Multi's hit can skip knockback, and stun until the next hit
-    public static void OnAttack(HitBox hb){
+    static void OnAttack(HitBox hb){
         if(multi==null)return;
         if(multi.noKnockback)hb.knockback = 0;
         if(multi.stun)new BuffEffect.Buff{type = BuffType.stun, duration = Gap(hb.weapon, multi)+.1f, isStackable = true}.CopyTo(hb.gameObject);

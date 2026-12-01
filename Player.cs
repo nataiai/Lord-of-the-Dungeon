@@ -14,12 +14,12 @@ public partial class HoldingWeapons{ // one hand
     public void Unequip(){weapon = PrefabDatabase.Instance.fist; }
     public void Use(Character user){if(isUsable)ForceUse(user);}
     public float getReloadPercent()=>weapon==null?1:Mathf.Min((Time.time-lastUse)/weapon.cooldown,1); // for ui
-    public void ForceUse(Character player){
+    public HitBox ForceUse(Character player){
         lastUse = Time.time;
         Vector2 looking4dir = Direction.vec2MoveDict[player.animFacing];
         PlayAnim(player);
         if(weapon.useSound!=null)SoundPlayer.PlaySound(weapon.useSound);
-        SpawnHitBox(player, looking4dir, Experimental.I.fourWayAttack ? looking4dir : player.looking);
+        return SpawnHitBox(player, looking4dir, Experimental.I.fourWayAttack ? looking4dir : player.looking);
     }
     // dir: where it spawns and points, flyDir: where it flies. damage, size: x normal
     public HitBox SpawnHitBox(Character player, Vector2 dir, Vector2 flyDir, float damage=1, float size=1){
@@ -35,7 +35,7 @@ public partial class HoldingWeapons{ // one hand
         hitBox.knockback = weapon.knocback;
         hitBox.playerPos = playerPos;
         hitBox.setVelocity(flyDir * weapon.velocity);
-        AIHooks.OnAttack(hitBox, this, player, flyDir);
+        if(AIHooks.OnAttack(hitBox, this, player, flyDir))Unequip(); // a key used up in a lock
         return hitBox;
     }
     public void PlayAnim(Character player)=>PlayAnim(player, player.animFacing);
@@ -92,6 +92,7 @@ public class Player : Character
     [Tooltip("Fall down animation when it falls in a hole (a state with this clip's name in its Animator). Empty: it shrinks away")]
     public AnimationClip fallClip;
     [PlayModeOnly] public Vector2 roomEntryPos;
+    public static System.Action died; // GameManager._re
 
     public override int HP{get=>_HP;set{_HP=value;GameManager.Instance.ui.UpdateHP(HP);}}
 
@@ -109,12 +110,13 @@ public class Player : Character
         else if(controller.looking.magnitude>0)looking = controller.looking;
         else if(!isLooking)looking = movement;
         if(!StuntMech(8))rb.velocity = movement * initSpeed;
-        if(ThrownWeapon.TryThrow(this)){UpdateAnim(); return;}
+        if(HoldingWeapons.TryThrow(this)){UpdateAnim(); return;}
         TryAttack(lWeapon, controller.attackLeft);
         TryAttack(rWeapon, controller.attackRight);
         UpdateAnim();
     }
     void TryAttack(HoldingWeapons hand, ControllerButton button){
+        if(hand.fired){hand.fired = false; ForceAnim(hand);}
         if(WeaponCharge.Blocks(this, hand, button))return; // charge skills (AI/WeaponCharge.cs)
         if(!hand.isUsable || !button.isPressed)return;
         ForceAttack(hand);
@@ -139,7 +141,7 @@ public class Player : Character
     void Died(){
         HP = maxHP; //test
         transform.position = roomEntryPos = new Vector2(0,0);
-        GameManager.Instance._re();
+        died?.Invoke();
     }
 
     void UpdateAnim(){

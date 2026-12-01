@@ -34,7 +34,6 @@ public class Loot : MonoBehaviour
             if(lootType==LootType.weapon)PickWeaponHandle(player);
             if(lootType==LootType.chatSkill)PickChatSkillHandle(player);
             if(lootType==LootType.instantItem)InstantItemUse(player);
-            GameManager.Instance.ui.UpdateWeap();
         }
     }
     void InstantItemUse(Player player)
@@ -60,22 +59,5 @@ public class Loot : MonoBehaviour
     void PickChatSkillHandle(Player player){
         if(skill!=ChatType.invalid && !GameManager.Instance.availableSkill.Contains(skill))GameManager.Instance.availableSkill.Add(skill);
         Destroy(gameObject);
-    }
-
-    public static void Drop(Loot prefab, Weapon weapon, Transform from){
-        if(prefab!=null){var p = Instantiate(prefab, from.position, Quaternion.identity); p.transform.parent = from.parent; AIHooks.OnDrop(p, from);}
-        if(weapon==null)return;
-        var go = new GameObject(weapon.name+" loot");
-        go.transform.position = from.position;
-        go.transform.parent = from.parent;
-        var sr = go.AddComponent<SpriteRenderer>();
-        sr.sprite = weapon.uiWep;
-        var fromSr = from.GetComponentInChildren<SpriteRenderer>();
-        if(fromSr!=null){sr.sortingLayerID = fromSr.sortingLayerID; sr.sortingOrder = fromSr.sortingOrder + 1;}
-        go.AddComponent<BoxCollider2D>().isTrigger = true;
-        var loot = go.AddComponent<Loot>();
-        loot.lootType = LootType.weapon;
-        loot.weaponLoot = weapon;
-        AIHooks.OnDrop(loot, from);
     }
 }

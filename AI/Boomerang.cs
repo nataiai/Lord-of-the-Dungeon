@@ -42,6 +42,6 @@ public class Boomerang : MonoBehaviour
         var ts = weapon.throwSettings; // spins like its throw
         if(ts.spinSpeed!=0)Slide.Turn(rb, velocity, ts.spinSpeed, weapon.velocity, ts.spriteAngle);
     }
-    void OnTriggerEnter2D(Collider2D other)=>AIHooks.Hit(other, owner, weapon, damage, knockback, from, hit);
+    void OnTriggerEnter2D(Collider2D other)=>Hits.Hit(other, owner, weapon, damage, knockback, from, hit);
     void OnDestroy(){if(hand!=null && hand.weapon!=null)hand.lastUse = Time.time - hand.cooldown;} // back (or gone some other way): ready again
 }
