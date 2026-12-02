@@ -115,16 +115,14 @@ public class Player : Character
         UpdateAnim();
     }
     void TryAttack(HoldingWeapons hand, ControllerButton button){
-        if(WeaponCharge.Blocks(this, hand, button))return; // charge skills (AI/WeaponCharge.cs)
+        var charge = WeaponCharge.Check(this, hand, button); // charge skills (AI/WeaponCharge.cs)
+        if(charge==Charge.Fired)ForceAnim(hand);
+        if(charge!=Charge.None)return;
         if(!hand.isUsable || !button.isPressed)return;
         ForceAttack(hand);
     }
     public void ForceAttack(HoldingWeapons hand){ // even on cooldown
         hand.ForceUse(this);
-        ForceAnim(hand);
-    }
-    public void ForceCharge(HoldingWeapons hand){ // a charge skill (AI/WeaponCharge.cs)
-        WeaponCharge.Fire(this, hand);
         ForceAnim(hand);
     }
     public void ForceAnim(HoldingWeapons hand){ // the attack anim only

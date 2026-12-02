@@ -5,34 +5,35 @@ using UnityEngine;
 // tap a weapon button: normal attack. hold it for chargeSettings.chargeTime, let go: the weapon's skill
 // settings: Weapon > Charge Settings. on/off: Experimental.chargeSkills
 public enum WeaponSkill{None, Big, Spin, Volley, Flurry, Lunge, Multi}
+public enum Charge{None, Held, Fired} // None: normal attack
 
 public static class WeaponCharge
 {
     static readonly Dictionary<SpriteRenderer,Color> baseColor = new();
 
-    // Player.TryAttack: true = no normal attack this frame
-    public static bool Blocks(Player p, HoldingWeapons hand, ControllerButton button){
+    // Player.TryAttack: Fired = play the attack anim
+    public static Charge Check(Player p, HoldingWeapons hand, ControllerButton button){
         var w = hand.weapon;
         if(!Experimental.I.chargeSkills || w==null || w.chargeSettings.autoAttack){
             if(hand.charging){hand.charging = false; Glow(p);} // weapon changed mid-charge
-            return false;
+            return Charge.None;
         }
         if(button.isPressed){
             if(!hand.charging){
                 hand.charging = true;
                 hand.chargeStart = Time.time;
-                return false; // the press itself: normal attack
+                return Charge.None; // the press itself: normal attack
             }
             Glow(p);
-            return true; // held: no repeat attacks
+            return Charge.Held; // held: no repeat attacks
         }
         if(hand.charging){
             bool charged = IsCharged(hand);
             hand.charging = false;
             Glow(p);
-            if(charged && hand.isUsable)p.ForceCharge(hand);
+            if(charged && hand.isUsable){Fire(p, hand); return Charge.Fired;}
         }
-        return true;
+        return Charge.Held;
     }
     static bool IsCharged(HoldingWeapons hand)=>hand.getChargePercent()>=1;
     static void Glow(Player p){ // yellow while a hand is charged
@@ -43,7 +44,7 @@ public static class WeaponCharge
         sr.color = on ? Color.Lerp(baseColor[sr], Color.yellow, .5f) : baseColor[sr];
     }
 
-    public static void Fire(Player p, HoldingWeapons hand){
+    static void Fire(Player p, HoldingWeapons hand){
         var w = hand.weapon;
         var cs = w.chargeSettings;
         if(cs.skill==WeaponSkill.Multi){p.StartCoroutine(Multi(hand, p, cs)); return;}
