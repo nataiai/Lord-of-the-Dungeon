@@ -45,6 +45,7 @@ public abstract class Character : MonoBehaviour // remove abstract and fix comba
     public virtual Team team => Team.Neutral;
     public bool IsEnemyOf(Character c) => c!=null && c.team!=team;
     public System.Action diedFunc; // GameManager._re
+    protected virtual void Died()=>diedFunc?.Invoke();
 
     protected void setAnimFacing(Vector2 v){if(canFace)animFacing = _setAnimFacing(v);}
     protected virtual int _setAnimFacing(Vector2 looking)=>Direction.facing(looking);

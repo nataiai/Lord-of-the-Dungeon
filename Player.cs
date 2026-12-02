@@ -133,10 +133,10 @@ public class Player : Character
         transform.position = roomEntryPos;
         currentAnim = null;
     }
-    void Died(){
+    protected override void Died(){
         HP = maxHP; //test
         transform.position = roomEntryPos = new Vector2(0,0);
-        diedFunc?.Invoke();
+        base.Died();
     }
 
     void UpdateAnim(){

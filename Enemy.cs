@@ -67,9 +67,10 @@ public class Enemy : Character
         Gizmos.DrawLine(center, center+way);
     }
 
-    protected virtual void Died(){
+    protected override void Died(){
         sr.color = Color.white;
         if(deathBreathTime==0){
+            base.Died();
             Loot.Drop(loot, weaponLoot, transform);
             if(isDead){
                 GameManager.Instance.summondb.Unlock(enemyData);
