@@ -136,6 +136,7 @@ public class Player : Character
     void Died(){
         HP = maxHP; //test
         transform.position = roomEntryPos = new Vector2(0,0);
+        diedFunc?.Invoke();
     }
 
     void UpdateAnim(){
