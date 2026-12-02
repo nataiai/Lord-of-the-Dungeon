@@ -123,6 +123,10 @@ public class Player : Character
         hand.ForceUse(this);
         ForceAnim(hand);
     }
+    public void ForceCharge(HoldingWeapons hand){ // a charge skill (AI/WeaponCharge.cs)
+        WeaponCharge.Fire(this, hand);
+        ForceAnim(hand);
+    }
     public void ForceAnim(HoldingWeapons hand){ // the attack anim only
         forceAnim = true;
         cooldown = hand.cooldown;

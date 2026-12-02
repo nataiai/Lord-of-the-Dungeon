@@ -30,7 +30,7 @@ public static class WeaponCharge
             bool charged = IsCharged(hand);
             hand.charging = false;
             Glow(p);
-            if(charged && hand.isUsable)Fire(p, hand);
+            if(charged && hand.isUsable)p.ForceCharge(hand);
         }
         return true;
     }
@@ -43,7 +43,7 @@ public static class WeaponCharge
         sr.color = on ? Color.Lerp(baseColor[sr], Color.yellow, .5f) : baseColor[sr];
     }
 
-    static void Fire(Player p, HoldingWeapons hand){
+    public static void Fire(Player p, HoldingWeapons hand){
         var w = hand.weapon;
         var cs = w.chargeSettings;
         if(cs.skill==WeaponSkill.Multi){p.StartCoroutine(Multi(hand, p, cs)); return;}
@@ -51,7 +51,6 @@ public static class WeaponCharge
         Vector2 dir = Experimental.I.fourWayAttack || !p.isLooking ? Direction.vec2MoveDict[p.animFacing] : p.looking;
         if(w.useSound!=null)SoundPlayer.PlaySound(w.useSound);
         if(cs.skill!=WeaponSkill.Spin || !cs.spinAnim)hand.PlayAnim(p);
-        p.ForceAnim(hand);
         switch(cs.skill){
             case WeaponSkill.Big:
             Spawn(hand, p, dir, cs.damage, cs.size);
