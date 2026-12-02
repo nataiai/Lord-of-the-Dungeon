@@ -51,7 +51,7 @@ public static class WeaponCharge
         Vector2 dir = Experimental.I.fourWayAttack || !p.isLooking ? Direction.vec2MoveDict[p.animFacing] : p.looking;
         if(w.useSound!=null)SoundPlayer.PlaySound(w.useSound);
         if(cs.skill!=WeaponSkill.Spin || !cs.spinAnim)hand.PlayAnim(p);
-        hand.fired = true; // Player.TryAttack plays the attack anim
+        p.ForceAnim(hand);
         switch(cs.skill){
             case WeaponSkill.Big:
             Spawn(hand, p, dir, cs.damage, cs.size);
@@ -88,7 +88,7 @@ public static class WeaponCharge
             if(hand.weapon!=w)yield break; // thrown or swapped
             multi = cs;
             OnAttack(hand.ForceUse(p));
-            hand.fired = true;
+            p.ForceAnim(hand);
             multi = null;
         }
     }
