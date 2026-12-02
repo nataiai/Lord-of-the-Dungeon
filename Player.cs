@@ -116,8 +116,8 @@ public class Player : Character
     }
     void TryAttack(HoldingWeapons hand, ControllerButton button){
         var charge = WeaponCharge.Check(this, hand, button); // charge skills (AI/WeaponCharge.cs)
-        if(charge==Charge.Fired)ForceAnim(hand);
-        if(charge!=Charge.None)return;
+        if(charge==Charge.Fired){ForceAnim(hand);return;}
+        if(charge==Charge.Held)return;
         if(!hand.isUsable || !button.isPressed)return;
         ForceAttack(hand);
     }
