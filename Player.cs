@@ -92,7 +92,6 @@ public class Player : Character
     [Tooltip("Fall down animation when it falls in a hole (a state with this clip's name in its Animator). Empty: it shrinks away")]
     public AnimationClip fallClip;
     [PlayModeOnly] public Vector2 roomEntryPos;
-    public static System.Action died; // GameManager._re
 
     public override int HP{get=>_HP;set=>_HP=value;}
 
@@ -137,7 +136,6 @@ public class Player : Character
     void Died(){
         HP = maxHP; //test
         transform.position = roomEntryPos = new Vector2(0,0);
-        died?.Invoke();
     }
 
     void UpdateAnim(){
