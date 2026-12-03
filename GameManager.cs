@@ -48,7 +48,10 @@ public class GameManager: MonoBehaviour{
         _Connect(); // chat connects once, when the game starts
     }
     void Update(){
-        if(testWithoutChat && !Input.GetKeyDown(KeyCode.L) && tmp<Time.time){Spawn(mockEnemy);tmp = Time.time+testWithoutChatSpawnCooldown;}
+        if(testWithoutChat && !Input.GetKey(KeyCode.L) && tmp<Time.time && summondb.spawnSkill.Call()){
+            Spawn(summondb.RandomUnlocked() ?? mockEnemy);
+            tmp = Time.time+testWithoutChatSpawnCooldown;
+        }
         var potion = summondb.GetPotionToSpawn(); // before GetToSpawn
         if(potion!=null)currentRoom.SpawnPotion(potion,playerPos,spawnRangeFromPlayer);
         var summon = summondb.GetToSpawn();
