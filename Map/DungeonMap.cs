@@ -20,7 +20,7 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
         foreach(var r in allRooms)r.Copy(copies.transform);
     }
     void fillTriggerMap(){
-        foreach(var a in roomTrigger)if(a.pairRoomTriger && !a.pairRoomTriger.pairRoomTriger)a.pairRoomTriger.pairRoomTriger = a;
+        foreach(var a in roomTrigger)if(a.pairRoomTriger)RoomTrigger.Connect(a, a.pairRoomTriger); // set by hand
         foreach(var a in roomTrigger){
             if(a.pairRoomTriger)continue; // set by hand
             float m = float.MaxValue;
