@@ -23,16 +23,21 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
         foreach(var a in roomTrigger)if(a.pairRoomTriger)RoomTrigger.Connect(a, a.pairRoomTriger); // set by hand
         foreach(var a in roomTrigger){
             if(a.pairRoomTriger)continue; // set by hand
-            float m = float.MaxValue;
-            RoomTrigger mr = null;
-            foreach(var b in roomTrigger){
-                float d = (a.transform.position - b.transform.position).magnitude;
-                if(a.transform.parent != b.transform.parent && d<m){m=d; mr = b;}
-            }
-            a.pairRoomTriger = mr;
+            var b = nearest(a);
+            if(b && !b.pairRoomTriger && nearest(b)==a)RoomTrigger.Connect(a, b); // else a has no pair
         }
     }
+    RoomTrigger nearest(RoomTrigger a){ // in another room
+        float m = float.MaxValue;
+        RoomTrigger mr = null;
+        foreach(var b in roomTrigger){
+            float d = (a.transform.position - b.transform.position).magnitude;
+            if(a.transform.parent != b.transform.parent && d<m){m=d; mr = b;}
+        }
+        return mr;
+    }
     public void roomTriggerExit(RoomTrigger trigger){
+        if(!trigger.pairRoomTriger)return;
         Vector2 toPartner = trigger.pairRoomTriger.transform.position - trigger.transform.position;
         if(Vector2.Dot(toPartner,GameManager.Instance.player.rb.velocity)>0)switchRoom(trigger);
         else trigger.transform.parent.GetComponent<DungeonRoom>().Trap(); // doors close behind
