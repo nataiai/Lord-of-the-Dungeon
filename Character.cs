@@ -76,11 +76,11 @@ public abstract class Character : MonoBehaviour // remove abstract and fix comba
         if(item==null)return;
         if(item.usableItemType==ItemType.Heal)HealWithEffect(item.healAmount);
     }
-    public void TakeHit(Weapon w, GameObject effect, int dmg, Vector2 from, float knockback){ // a weapon's hit: HitBox, thrown, boomerang. w null: an enemy's touch
+    public virtual void TakeHit(Weapon w, GameObject effect, int dmg, Vector2 from, float knockback){ // a weapon's hit: HitBox, thrown, boomerang. w null: an enemy's touch
         if(w!=null)SoundPlayer.PlaySound(w.hitSound);
         if(effect!=null)PlayOnce.Spawn(effect, center, transform);
-        receiveKnockback(from, knockback); // before damage: Player's invincible starts there
         recieveDamage(dmg, w!=null && w.isMagical);
+        receiveKnockback(from, knockback);
     }
 
     public virtual void recieveDamage(int dmg,bool isMagical=false){
