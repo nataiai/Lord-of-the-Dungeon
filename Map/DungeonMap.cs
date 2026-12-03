@@ -16,6 +16,9 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
         roomTrigger = FindObjectsByType<RoomTrigger>(FindObjectsInactive.Include,FindObjectsSortMode.None);
         fillTriggerMap();
         foreach(var r in allRooms)if(r.bounds.Contains(GameManager.Instance.playerPos)&&r.gameObject.activeInHierarchy)currentRoom = r;
+        var copies = new GameObject("Room copies (resetOnDeath)");
+        copies.SetActive(false);
+        foreach(var r in allRooms)r.Copy(copies.transform);
     }
     void fillTriggerMap(){
         foreach(var a in roomTrigger){
@@ -31,6 +34,7 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
     public void roomTriggerExit(RoomTrigger trigger){
         Vector2 toPartner = triggerMap[trigger].transform.position - trigger.transform.position;
         if(Vector2.Dot(toPartner,GameManager.Instance.player.rb.velocity)>0)switchRoom(trigger);
+        else trigger.transform.parent.GetComponent<DungeonRoom>().Trap(); // doors close behind
     }
     public void switchRoom(RoomTrigger trigger){
         currentRoom = triggerMap[trigger].transform.parent.GetComponent<DungeonRoom>();
@@ -41,6 +45,7 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
         PathFinding.Invalidate();
         GameManager.Instance.summondb.NewRoom();
     }
+    public void ResetRooms(){foreach(var r in allRooms)r.ResetRoom(); PathFinding.Invalidate();} // the player died
     public DungeonRoom _findRoom(Vector2 pos){ // buggy, use with care
         foreach(var r in allRooms)if(r.bounds.Contains(pos))return r;
         return null;
