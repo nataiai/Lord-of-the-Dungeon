@@ -38,13 +38,16 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
     }
     public void roomTriggerExit(RoomTrigger trigger, Player player){
         if(!trigger.pairRoomTriger || !trigger.gameObject.activeInHierarchy)return; // inactive: its room was just turned off
+        if(!player.bodyCollider.enabled)return; // it falls (Hole)
         Vector2 toPartner = trigger.pairRoomTriger.transform.position - trigger.transform.position;
         var players = GameManager.Instance.players;
         var door = trigger.GetComponent<Collider2D>();
         int on = othersOn(door, player);
-        if(Vector2.Dot(toPartner,player.rb.velocity)>0){
+        Vector2 back = door.ClosestPoint(player.center)-player.center;
+        bool farSide = Vector2.Dot(toPartner,back)<-.01f; // it left by the side facing the other room
+        if(Vector2.Dot(toPartner,player.rb.velocity)>0 && farSide){
             if(on<players.Length-1){ // waits on the door for the others
-                player.rb.position += door.ClosestPoint(player.center)-player.center;
+                player.rb.position += back;
                 return;
             }
             if(players.Length>1)foreach(var p in players)p.transform.position = p.rb.position + toPartner; // rb: where a hold put it
