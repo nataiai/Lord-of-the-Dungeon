@@ -66,7 +66,8 @@ public abstract class Character : MonoBehaviour // remove abstract and fix comba
         stunTime = Time.time + 1;
     }
 
-    public virtual void Heal(int heal=1){HP+=heal;if(HP>maxHP)HP=maxHP;}
+    public bool Has(BuffType t){foreach(var b in GetComponents<BuffEffect>())if((b.buff.type&t)!=0)return true; return false;}
+    public virtual void Heal(int heal=1){if(Has(BuffType.berserk))return; HP+=heal;if(HP>maxHP)HP=maxHP;}
     [PlayModeOnly] public bool isHealing;
     public void HealWithEffect(int amount){
         Heal(amount);
@@ -77,10 +78,10 @@ public abstract class Character : MonoBehaviour // remove abstract and fix comba
         if(item==null)return;
         if(item.usableItemType==ItemType.Heal)HealWithEffect(item.healAmount);
     }
-    public virtual void TakeHit(Weapon w, GameObject effect, int dmg, Vector2 from, float knockback){ // a weapon's hit: HitBox, thrown, boomerang. w null: an enemy's touch
+    public virtual void TakeHit(Weapon w, GameObject effect, int dmg, Vector2 from, float knockback, bool isMagical=false){ // a weapon's hit: HitBox, thrown, boomerang. w null: an enemy's touch
         if(w!=null)SoundPlayer.PlaySound(w.hitSound);
         if(effect!=null)PlayOnce.Spawn(effect, center, transform);
-        recieveDamage(dmg, w!=null && w.isMagical);
+        recieveDamage(dmg, w!=null ? w.isMagical : isMagical);
         receiveKnockback(from, knockback);
     }
 
