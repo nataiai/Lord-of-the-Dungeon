@@ -188,11 +188,11 @@ public class Player : Character
         SoundPlayer.PlaySound(SoundPlayer.instance.sd_player_hit);
         if(enableInvincible && isInvincible)return;
         HP-=dmg;
-        invincibleTime = invincibleCooldownTime+Time.time;
     }
     public override void TakeHit(Weapon w, GameObject effect, int dmg, Vector2 from, float knockback){
         if(enableInvincible && isInvincible)return;
         base.TakeHit(w, effect, dmg, from, knockback);
+        invincibleTime = invincibleCooldownTime+Time.time;
     }
     public override void receiveKnockback(Vector2 pos,float force){
         receiveKnockback(pos,force,knockbackResistance);
