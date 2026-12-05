@@ -30,6 +30,7 @@ public class GameManager: MonoBehaviour{
     public void UpdateMusic()=>soundPlayer.UpdateMusic();
     public DungeonRoom initRoom;
     float tmp;
+    int spawnTurn, potionTurn; // co-op: chat spawns take turns, one by each player
     bool _connectOnce=false;
 
     void Awake(){
@@ -57,11 +58,12 @@ public class GameManager: MonoBehaviour{
         }
         ChatSkill.Keys(summondb.skills); // test keys 1-6
         var potion = summondb.GetPotionToSpawn(); // before GetToSpawn
-        if(potion!=null)currentRoom.SpawnPotion(potion,playerPos,spawnRangeFromPlayer);
+        if(potion!=null)currentRoom.SpawnPotion(potion,TurnPos(potionTurn++),spawnRangeFromPlayer);
         var summon = summondb.GetToSpawn();
         if(!testWithoutChat && summon!=null)Spawn(summon);
     }
-    void Spawn(Enemy enemy)=>currentRoom.Spawn(enemy,playerPos,spawnRangeFromPlayer);
+    void Spawn(Enemy enemy)=>currentRoom.Spawn(enemy,TurnPos(spawnTurn++),spawnRangeFromPlayer);
+    Vector2 TurnPos(int turn)=>players[turn%players.Length].transform.position;
 
     public void _Connect(){
         if(_connectOnce)return;
