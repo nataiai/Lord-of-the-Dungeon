@@ -5,6 +5,7 @@ using System.Collections.Generic;
 public class GameManager: MonoBehaviour{
     bool testWithoutChat => Experimental.I.testWithoutChat;
     float testWithoutChatSpawnCooldown => Experimental.I.testWithoutChatSpawnCooldown;
+    public float spawnSpeed => 1+Experimental.I.spawnSpeedPerPlayer*(players.Length-1); // co-op: chat spawns come x faster
     public float spawnRangeFromPlayer=3;
     public int FPS = 60;
     public static GameManager Instance { get; private set; }
@@ -54,7 +55,7 @@ public class GameManager: MonoBehaviour{
         if(testWithoutChat && !Input.GetKey(KeyCode.L) && tmp<Time.time
             && summondb.RandomUnlocked() is Enemy e && summondb.spawnSkill.Call()){
             Spawn(e);
-            tmp = Time.time+testWithoutChatSpawnCooldown;
+            tmp = Time.time+testWithoutChatSpawnCooldown/spawnSpeed;
         }
         var potion = summondb.GetPotionToSpawn(); // before GetToSpawn
         if(potion!=null)currentRoom.SpawnPotion(potion,TurnPos(potionTurn++),spawnRangeFromPlayer);
