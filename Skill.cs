@@ -8,8 +8,9 @@ public class Skill
     public ChatType chatType;
     public float cooldown;
     protected float lastUse;
-    public bool isReady=>lastUse+cooldown<Time.time;
-    public float precReady=>Mathf.Min((Time.time-lastUse)/cooldown,1);
+    float speed=>chatType==ChatType.summon?GameManager.Instance.spawnSpeed:1; // co-op: summons come faster
+    public bool isReady=>lastUse+cooldown/speed<Time.time;
+    public float precReady=>Mathf.Min((Time.time-lastUse)*speed/cooldown,1);
     public float getReloadPercent()=>precReady;
     void Start(){lastUse = Time.time;}
     public virtual bool Call(){
