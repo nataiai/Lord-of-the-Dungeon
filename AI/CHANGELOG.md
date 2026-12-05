@@ -77,8 +77,8 @@ Potions    chat types "potion" (the first one) or "potion health" (how its name 
 
 # Co-op: 2, 3 or more players
 
-Players    every active Player in the scene plays. GameManager > Player is player 1: enemies chase player 1,
-           the HUD's weapon icons, map, dialogue and chat spawns are player 1's.
+Players    every active Player in the scene plays. GameManager > Player is player 1:
+           the HUD's weapon icons, map and dialogue are player 1's.
 [SETUP]    an extra Player: copy player 1 (drop its camera / AudioListener if it has them), give it a Controller
            (Add Component > Controller, unless it has one) and pick its Control.
 [TWEAK]    Controller > Control
@@ -101,6 +101,10 @@ Health     one for everyone (the hearts, player 1's Max HP). At 0 everyone goes 
 Icons      every player's hand can have its own weapon icons (e.g. at its feet), none by default. The HUD's are player 1's.
 [SETUP]    Player > L Weapon / R Weapon > Icon (the weapon), Icon Fill (reload), Icon Charge: UI Images, e.g. on a world-space
              Canvas under the player. Fill and Charge: Image Type Filled. Empty: not shown.
+
+Enemies    chase a player: the nearest when they pick, and they pick again now and then
+           (Experimental > Enemy AI > switchTime: about every 3 s; 0 = always the nearest). They hurt whoever they touch.
+Spawns     chat enemies come by each player in turn, potions too (their own turns). Kept off every player, not only player 1.
 
 
 # Dev (code only)

@@ -28,6 +28,7 @@ public class Enemy : Character
     [SerializeField] bool spriteFacesLeft;
     protected virtual bool facesPlayer => true; // false: never flipped (Chest)
     Vector2 way;
+    Player chased; float switchAt; // co-op: the player it follows; when it picks again
 
     protected virtual void Start(){
         HP = enemyData.maxHP;
@@ -50,7 +51,11 @@ public class Enemy : Character
         if(Time.time>lifeSpan+born)Died();
         if(isDead)Died();
         if(StuntMech(enemyData.knocbackRecovery))return;
-        Vector2 target = GameManager.Instance.player.center;
+        if(chased==null || !chased.bodyCollider.enabled || Time.time>switchAt){ // co-op: keeps its player, now and then the nearest again
+            chased = Nearest();
+            switchAt = Time.time+Random.Range(0, 2*Experimental.I.switchTime);
+        }
+        Vector2 target = chased.center;
         movement = target - center;
         if(facesPlayer && canFace && Mathf.Abs(movement.x)>0.01f)sr.flipX = (movement.x<0) != spriteFacesLeft;
         if(movement.magnitude<enemyData.noticeRange)notice=true;
@@ -59,6 +64,13 @@ public class Enemy : Character
             rb.velocity = Vector2.ClampMagnitude(way + PathFinding.Separation(col, LayerMask.GetMask("Enemy")), 1) * enemyData.initSpeed;
         }
         setAnimFacing(movement.normalized);
+    }
+
+    Player Nearest(){ // not one that falls
+        var near = GameManager.Instance.player;
+        foreach(var p in GameManager.Instance.players)
+            if(p.bodyCollider.enabled && Vector2.Distance(p.center,center)<Vector2.Distance(near.center,center))near = p;
+        return near;
     }
 
     void OnDrawGizmosSelected(){
