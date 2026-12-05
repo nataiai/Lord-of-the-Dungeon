@@ -23,10 +23,13 @@ public class BuffEffect : MonoBehaviour
         [Tooltip("Shown on the one who has the buff while it lasts (an ice cube, a heal glow...)")]
         public GameObject effect;
         public void CopyTo(GameObject go){
-            if(type==BuffType.none)return;
-            if(!isStackable)foreach(var b in go.GetComponents<BuffEffect>())if(b.buff.type==type){b.end=Time.time+duration;return;}
+            var buff = this;
+            var t = go.TryGetComponent(out Enemy e) && e.enemyData ? type & ~e.enemyData.buffResistance : type; // without what it resists
+            if(t==BuffType.none)return;
+            if(t!=type){buff = (Buff)MemberwiseClone(); buff.type = t;}
+            if(!isStackable)foreach(var b in go.GetComponents<BuffEffect>())if(b.buff.type==t){b.end=Time.time+duration;return;}
             var c = go.AddComponent<BuffEffect>();
-            c.buff=this; c.end=Time.time+duration;
+            c.buff=buff; c.end=Time.time+duration;
         }
     }
     public Buff buff;
