@@ -54,7 +54,11 @@ Loot       dropped loot slides and bounces (placed loot stays put; still falls i
 PlayOnce   AI/PlayOnce.cs: play an animation once, then hide / destroy. Use it anywhere.
            Door opens with it (plays once, then gone); the heal effect lasts as long as its animation.
 
-[TWEAK]    Enemy data > Buff Resistance: buffs that don't work on it (tick several).
+Enemies    Experimental > Enemy reset, while you're out of their room (worked out when you come back):
+             resetPosition  back to where they started: walkBack (along the path, as far as their speed gets them) or straight there
+             resetHealth    heal enemyRegen HP per second (0 = back to full)
+             forgetPlayer, clearBuffs, pauseLifeSpan (their 24 hour life span stops)
+[TWEAK]    Enemy data > Buff Resistance: buffs that don't work on it (tick several). An enemy now lives 24 h (was 6 min).
 
 Doors      a knockback can't push a player on a door through it: it stops there, like at a wall.
 
