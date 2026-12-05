@@ -137,6 +137,10 @@ Icons      every player's hand can have its own weapon icons (e.g. at its feet),
 
 Enemies    chase the nearest player and hurt whoever they touch.
 Spawns     chat enemies come by each player in turn, potions too (their own turns). Kept off every player, not only player 1.
+[TWEAK]    Experimental > Chat > spawnSpeedPerPlayer: chat spawns come this much faster per extra player, so each player
+             gets as many as alone. 1 (default): 2 players 2x, 3 players 3x. 0: as alone.
+             Spawn Skill's reload icon and testWithoutChat follow it. Potions too while they share the summon line (potionSamePool).
+[SETUP]    TwitchChat > Summondb > Spawn Skill > Chat Type: keep summon (the default), else it doesn't speed up.
 
 
 # Dev (code only)
