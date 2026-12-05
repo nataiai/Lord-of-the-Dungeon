@@ -61,6 +61,8 @@ public partial class Experimental : MonoBehaviour{ // Weapons switches: AI/Field
     public float testWithoutChatSpawnCooldown = 5f;
     [Tooltip("On: chat potions wait in the summon line with the enemies and use its cooldown. Off: their own line and cooldown (AI/ChatPotion.cs)")]
     public bool potionSamePool = true;
+    [Tooltip("Co-op: chat spawns come this much faster per extra player. 1: 2 players 2x, 3 players 3x. 0: as alone")]
+    [Min(0)] public float spawnSpeedPerPlayer = 1;
     [Tooltip("Off: chat skill words (berserk, float, earthquake...) do nothing (AI/ChatSkill.cs)")]
     public bool chatSkills = true;
     [ShowIf("chatSkills", true)]
