@@ -85,6 +85,8 @@ public class Enemy : Character
         if(isDead)Died();
         if(StuntMech(enemyData.knocbackRecovery))return;
         Vector2 target = GameManager.Instance.player.center;
+        foreach(var p in GameManager.Instance.players) // co-op: the nearest player
+            if(p.bodyCollider.enabled && Vector2.Distance(p.center,center)<Vector2.Distance(target,center))target = p.center;
         movement = target - center;
         if(facesPlayer && canFace && Mathf.Abs(movement.x)>0.01f)sr.flipX = (movement.x<0) != spriteFacesLeft;
         if(movement.magnitude<enemyData.noticeRange)notice=true;
