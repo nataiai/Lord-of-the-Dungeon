@@ -18,7 +18,7 @@ public enum Control{WASD, Arrows, Gamepad} // saved as numbers: new ones at the 
 
 public class Controller : MonoBehaviour
 {
-    [Tooltip("WASD: O / P attack, Q throw, M map, the mouse. Arrows: Numpad 1 / 2 attack, Numpad 0 throw, Numpad . map. Moving aims")]
+    [Tooltip("WASD: O / P attack, Q throw, M map. Arrows: Numpad 1 / 2 attack, Numpad 0 throw, Numpad . map. Moving aims")]
     public Control control;
     [ShowIf("control", Control.Gamepad)]
     [Tooltip("Which gamepad, by plug order: 0 = the first")]
@@ -59,11 +59,7 @@ public class Controller : MonoBehaviour
             map.isPressed = gamepad.selectButton.isPressed;
             return;
         }
-        if(control==Control.Gamepad){
-            movement = Vector2.zero;
-            attackLeft.isPressed = attackRight.isPressed = throwHold.isPressed = map.isPressed = false;
-            return;
-        }
+        if(control==Control.Gamepad){ResetInput();return;} // pad not plugged in
         if(keyboard!=null){
             var k = keyboard;
             if(control==Control.Arrows){
@@ -84,17 +80,20 @@ public class Controller : MonoBehaviour
             throwHold.isPressed = k.qKey.isPressed;
             map.isPressed = k.mKey.isPressed;
         }
-        if(mouse==null||disableMouse){mouseActive = false;return;}
+        if(mouse==null||disableMouse||GameManager.Instance.players.Length>1){mouseActive = false;return;}
         Vector2 mousePos = mouse.position.ReadValue();
         CheckMouseEnable(mousePos);
         if(mouseActive){
-            var me = TryGetComponent(out Player p) ? p : GameManager.Instance.player;
-            looking = (Vector2)(Camera.main.ScreenToWorldPoint(mousePos) - me.transform.position);
+            looking = (Vector2)(Camera.main.ScreenToWorldPoint(mousePos) - GameManager.Instance.player.transform.position);
             attackLeft.isPressed = mouse.leftButton.isPressed;
             attackRight.isPressed = mouse.rightButton.isPressed;
         }
     }
     static float Axis(bool negative,bool positive)=>(positive?1:0)-(negative?1:0);
+    void ResetInput(){ // stands still
+        movement = Vector2.zero;
+        attackLeft.isPressed = attackRight.isPressed = throwHold.isPressed = map.isPressed = false;
+    }
     void CheckMouseEnable(Vector2 mousePos){
         if((mousePos-mouseLastPos).magnitude > mouseDistanceActivation)mouseActive=true;
         if(mouseActive){
