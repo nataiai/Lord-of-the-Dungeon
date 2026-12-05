@@ -131,7 +131,8 @@ public class Enemy : Character
 
     public virtual void OnTriggerStay2D(Collider2D other){
         if(cooldownTimer>Time.time || deathBreathTime!=0 || !other.TryGetComponent(out Character victim) || !IsEnemyOf(victim))return;
-        victim.TakeHit(null, null, enemyData.combatStat.attackPhysic, transform.position, enemyData.attackKnockback);
+        int dmg = enemyData.isMagical ? enemyData.combatStat.attackMagic : enemyData.combatStat.attackPhysic;
+        victim.TakeHit(null, null, dmg, transform.position, enemyData.attackKnockback, enemyData.isMagical);
         cooldownTimer = Time.time+enemyData.cooldown;
     }
 }
