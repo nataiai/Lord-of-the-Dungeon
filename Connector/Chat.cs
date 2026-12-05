@@ -18,6 +18,8 @@ public abstract class Chat : MonoBehaviour
         ("invincible",1,1,ChatType.invincible),
         ("magicshield",1,1,ChatType.magicShield),
         ("physicalshield",1,1,ChatType.physicalShield),
+        ("earthquake",1,1,ChatType.earthquake),
+        ("quake",1,1,ChatType.earthquake),
         ("floating",1,1,ChatType.floating), // float
     };
 

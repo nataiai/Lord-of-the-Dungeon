@@ -76,6 +76,9 @@ Chat buffs chat types berserk / invincible / magicshield / physicalshield / floa
                          The player floats up (Summondb > Floating > Height, Rise Time), a shadow stays below like a
                          thrown weapon's, and lands as it ends. Friction: how fast knockback slows down in the air
                          (1 = like the ground, 0 = slides on)
+           earthquake / quake: every enemy of the room and every player are stunned (3 s) and shaken: pushed all at once,
+             each a random way, 30 times in 1.5 s. Not a player while invincible (buff, or the frames after a hit)
+             or floating. No enemies: no cast. An enemy that hasn't seen you walks back to where it was
            A vote: it casts when need chatters typed the word within 20 s of the first one. Typing it again does nothing.
              need = crowdNeed x sqrt(chatters with a command in the last 2 min), at least 1 (1-2: 1, 3-6: 2, 7-12: 3, 100: 10)
              Time up: nothing, no cooldown used. On cooldown: no votes. Several skills can be voted at once

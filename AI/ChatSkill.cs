@@ -138,3 +138,30 @@ public class Floating : ChatSkill{
         up.Remove(p);
     }
 }
+// earthquake / quake: its stun goes on every enemy of the room and every player, then shakes push them all at once,
+// each a random way. Not a player while invincible (buff or the frames after a hit) or floating.
+[System.Serializable]
+public class Earthquake : ChatSkill{
+    [Tooltip("How hard each shake pushes the enemies and the players, each a random way")]
+    public float knockback = 6;
+    [Tooltip("How many shakes: all pushed at once, the first right away")]
+    public int shakes = 30;
+    [Tooltip("Seconds the shakes are spread over")]
+    public float shakeTime = 1.5f;
+    public Earthquake(){Set(ChatType.earthquake, BuffType.stun, 3);}
+    public override bool CanCast()=>Enemies().Length>0; // no enemies: it would only stun the players
+    public override void Cast(){ // once for all, not per player
+        var shaken = new List<Character>(Enemies());
+        foreach(var p in GameManager.Instance.players)if(!Immune(p))shaken.Add(p);
+        foreach(var c in shaken)buff.CopyTo(c.gameObject);
+        GameManager.Instance.StartCoroutine(Shake(shaken));
+    }
+    static bool Immune(Player p)=>Experimental.I.enableInvincible && p.isInvincible || p.Has(BuffType.invincible|BuffType.floating);
+    IEnumerator Shake(List<Character> shaken){
+        for(int i=0;i<shakes;i++){
+            foreach(var c in shaken)if(c && !(c is Player p && Immune(p)))c.receiveKnockback((Vector2)c.transform.position-Random.insideUnitCircle.normalized, knockback);
+            yield return new WaitForSeconds(shakeTime/shakes);
+        }
+    }
+    static Enemy[] Enemies()=>System.Array.FindAll(GameManager.Instance.currentRoom.GetComponentsInChildren<Enemy>(), e=>!(e is Chest));
+}
