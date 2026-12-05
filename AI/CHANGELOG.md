@@ -89,6 +89,11 @@ Players    every active Player in the scene plays. GameManager > Player is playe
 
 Camera     alone: follows you, as before. 2+: stays on the room (rooms should fit the screen).
 
+Doors      2+: a door holds you until all the others stand on it. The one who walks through then takes everyone along:
+           all move by the vector from this door's RoomTrigger to the other room's.
+           The room's doors close (trap) when the last one steps off the door into the room.
+[SETUP]    RoomTriggers big enough for every player at once. A door's two: the same size, each on open floor.
+
 
 # Dev (code only)
 

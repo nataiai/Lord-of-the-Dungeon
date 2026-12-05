@@ -36,11 +36,26 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
         }
         return mr;
     }
-    public void roomTriggerExit(RoomTrigger trigger){
-        if(!trigger.pairRoomTriger)return;
+    public void roomTriggerExit(RoomTrigger trigger, Player player){
+        if(!trigger.pairRoomTriger || !trigger.gameObject.activeInHierarchy)return; // inactive: its room was just turned off
         Vector2 toPartner = trigger.pairRoomTriger.transform.position - trigger.transform.position;
-        if(Vector2.Dot(toPartner,GameManager.Instance.player.rb.velocity)>0)switchRoom(trigger);
-        else trigger.transform.parent.GetComponent<DungeonRoom>().Trap(); // doors close behind
+        var players = GameManager.Instance.players;
+        var door = trigger.GetComponent<Collider2D>();
+        int on = othersOn(door, player);
+        if(Vector2.Dot(toPartner,player.rb.velocity)>0){
+            if(on<players.Length-1){ // waits on the door for the others
+                player.rb.position += door.ClosestPoint(player.center)-player.center;
+                return;
+            }
+            if(players.Length>1)foreach(var p in players)p.transform.position = p.rb.position + toPartner; // rb: where a hold put it
+            switchRoom(trigger);
+        }
+        else if(on==0)trigger.transform.parent.GetComponent<DungeonRoom>().Trap(); // doors close behind
+    }
+    int othersOn(Collider2D door, Player player){ // now, not at the last physics step
+        int n = 0;
+        foreach(var p in GameManager.Instance.players)if(p!=player && door.Distance(p.bodyCollider).isOverlapped)n++;
+        return n;
     }
     public void switchRoom(RoomTrigger trigger){
         currentRoom = trigger.pairRoomTriger.transform.parent.GetComponent<DungeonRoom>();
