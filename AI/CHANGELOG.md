@@ -87,6 +87,8 @@ Players    every active Player in the scene plays. GameManager > Player is playe
              Gamepad  Pad: which one, by plug order (0 = the first). Not plugged in: stands still
            Moving aims (arrow keys don't aim any more). A gamepad no longer takes over WASD: alone with one, pick Gamepad.
 
+Camera     alone: follows you, as before. 2+: stays on the room (rooms should fit the screen).
+
 
 # Dev (code only)
 
