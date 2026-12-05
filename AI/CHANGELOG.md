@@ -94,6 +94,8 @@ Doors      2+: a door holds you until all the others stand on it. The one who wa
            The room's doors close (trap) when the last one steps off the door into the room.
 [SETUP]    RoomTriggers big enough for every player at once. A door's two: the same size, each on open floor.
 
+Health     one for everyone (the hearts, player 1's Max HP). At 0 everyone goes back to the first room.
+
 
 # Dev (code only)
 

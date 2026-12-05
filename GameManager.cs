@@ -46,7 +46,7 @@ public class GameManager: MonoBehaviour{
     }
     void Start(){
         soundPlayer = FindFirstObjectByType<SoundPlayer>();
-        player.diedFunc = _re; // the player died: back to the first room
+        foreach(var p in players)p.diedFunc = _re; // the player died: back to the first room
         _Connect(); // chat connects once, when the game starts
     }
     void Update(){
