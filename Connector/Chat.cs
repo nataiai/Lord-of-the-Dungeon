@@ -18,6 +18,7 @@ public abstract class Chat : MonoBehaviour
         ("invincible",1,1,ChatType.invincible),
         ("magicshield",1,1,ChatType.magicShield),
         ("physicalshield",1,1,ChatType.physicalShield),
+        ("floating",1,1,ChatType.floating), // float
     };
 
     public ChatType Categorize(string message){

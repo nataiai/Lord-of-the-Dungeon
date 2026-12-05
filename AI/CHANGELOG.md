@@ -72,6 +72,10 @@ Chat buffs chat types berserk / invincible / magicshield / physicalshield / floa
              berserk     attack x2 at full HP up to x4, no healing (15 s). The player looks red (for now; nicer: an aura prefab in Berserk > Buff > Effect)
              invincible  no damage, no knockback (10 s)
              shields     block magic / physical damage (15 s). Enemy data > isMagical: its touch is magic (Ghost)
+             floating    holes don't take the player (10 s); if it ends over a hole, the player falls.
+                         The player floats up (Summondb > Floating > Height, Rise Time), a shadow stays below like a
+                         thrown weapon's, and lands as it ends. Friction: how fast knockback slows down in the air
+                         (1 = like the ground, 0 = slides on)
            A vote: it casts when need chatters typed the word within 20 s of the first one. Typing it again does nothing.
              need = crowdNeed x sqrt(chatters with a command in the last 2 min), at least 1 (1-2: 1, 3-6: 2, 7-12: 3, 100: 10)
              Time up: nothing, no cooldown used. On cooldown: no votes. Several skills can be voted at once
