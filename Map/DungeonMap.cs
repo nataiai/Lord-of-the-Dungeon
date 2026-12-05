@@ -45,6 +45,11 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
         int on = othersOn(door, player);
         Vector2 back = door.ClosestPoint(player.center)-player.center;
         bool farSide = Vector2.Dot(toPartner,back)<-.01f; // it left by the side facing the other room
+        if(player.isStunned && farSide){ // a knockback stops on the door, like at a wall
+            player.rb.position += back;
+            player.rb.velocity = Vector2.zero;
+            return;
+        }
         if(Vector2.Dot(toPartner,player.rb.velocity)>0 && farSide){
             if(on<players.Length-1){ // waits on the door for the others
                 player.rb.position += back;
