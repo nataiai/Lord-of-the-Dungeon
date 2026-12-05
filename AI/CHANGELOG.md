@@ -54,6 +54,8 @@ Loot       dropped loot slides and bounces (placed loot stays put; still falls i
 PlayOnce   AI/PlayOnce.cs: play an animation once, then hide / destroy. Use it anywhere.
            Door opens with it (plays once, then gone); the heal effect lasts as long as its animation.
 
+[TWEAK]    Enemy data > Buff Resistance: buffs that don't work on it (tick several).
+
 Doors      a knockback can't push a player on a door through it: it stops there, like at a wall.
 
 Mini map   top right all the time. M (gamepad Select): the big map, moved with the move keys / stick (player can't move or attack).
