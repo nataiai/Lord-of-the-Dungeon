@@ -188,10 +188,12 @@ public class Player : Character
         base.recieveDamage(dmg,isMagical);
         SoundPlayer.PlaySound(SoundPlayer.instance.sd_player_hit);
         if(enableInvincible && isInvincible)return;
+        if(Has(BuffType.invincible | (isMagical?BuffType.magicShield:BuffType.physicalShield)))return;
         HP-=dmg;
     }
     public override void TakeHit(Weapon w, GameObject effect, int dmg, Vector2 from, float knockback, bool isMagical=false){
         if(enableInvincible && isInvincible)return;
+        if(Has(BuffType.invincible))return;
         base.TakeHit(w, effect, dmg, from, knockback, isMagical);
         invincibleTime = invincibleCooldownTime+Time.time;
     }
