@@ -6,6 +6,8 @@ using UnityEngine.SceneManagement;
 [System.Serializable]
 public partial class HoldingWeapons{ // one hand
     public Weapon weapon;
+    [Tooltip("Its own icons, e.g. at its feet. Empty: none (player 1 has the HUD). The weapon, reload fill, charge fill")]
+    public UnityEngine.UI.Image icon, iconFill, iconCharge;
     [PlayModeOnly] public float lastUse;
     public bool isOnCooldown=>lastUse+cooldown>Time.time;
     public bool isUsable=>weapon!=null&&!isOnCooldown;
