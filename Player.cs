@@ -84,7 +84,7 @@ public class Player : Character
     public HoldingWeapons lWeapon,rWeapon;
     [SerializeField] Armor activeArmor;
     [SerializeField] float knockbackResistance;
-    Controller controller;
+    [PlayModeOnly] public Controller controller;
     public float invincibleCooldownTime;
     [PlayModeOnly] public float invincibleTime;
     public bool isInvincible => invincibleTime>Time.time;
@@ -98,6 +98,7 @@ public class Player : Character
     void Start(){
         HP = maxHP;
         controller = GameManager.Instance.controller;
+        if(TryGetComponent(out Controller own))controller = own;
         roomEntryPos = transform.position;
         invincibleTime = Time.time;
     }

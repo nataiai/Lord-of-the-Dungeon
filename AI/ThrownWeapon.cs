@@ -19,7 +19,7 @@ public class ThrownWeapon : MonoBehaviour
 
     // Player.Update: true = Throw is held (it throws on a weapon button), so no attacks this frame
     public static bool TryThrow(Player p){
-        var c = GameManager.Instance.controller;
+        var c = p.controller;
         if(!Experimental.I.throwing || !c.throwHold.isPressed)return false;
         TryThrow(p, p.lWeapon, c.attackLeft);
         TryThrow(p, p.rWeapon, c.attackRight);

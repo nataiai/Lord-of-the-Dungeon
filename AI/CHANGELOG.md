@@ -75,7 +75,17 @@ Potions    chat types "potion" (the first one) or "potion health" (how its name 
              on   waits in the summon line with the enemies, uses Spawn Skill's cooldown
 
 
+# Co-op: 2, 3 or more players
+
+Players    every active Player in the scene plays. GameManager > Player is player 1: enemies chase player 1,
+           the weapon icons, map, dialogue and chat spawns are player 1's.
+[SETUP]    an extra Player: copy player 1 (drop its camera / AudioListener if it has them), give it a Controller
+           (Add Component > Controller, unless it has one) and pick its Control.
+
+
 # Dev (code only)
+
+Players    GameManager.players: every Player (player 1 too), found in Awake. A Player uses the Controller on it, else GameManager's.
 
 ShowIf     AI/ShowIf.cs: [ShowIf("skill", WeaponSkill.Big)] on a field = Inspector shows it only for those values. Use it anywhere.
            Several on one field: all must match. Experimental > Inspector > useShowIf off: every field shows.
