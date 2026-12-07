@@ -22,6 +22,11 @@ public class ChatSkill : Skill{
     public virtual void Cast(Player p){buff.CopyTo(p.gameObject);} // its buff on one player
     public virtual bool CanCast()=>true; // false: no votes
     public bool isVoting => votes.Count>0 && Time.time<until;
+    protected static SpriteRenderer Body(Player p)=>System.Array.Find(p.GetComponentsInChildren<SpriteRenderer>(), s=>s.sprite); // the sprite you see
+    protected static void Copy(SpriteRenderer copy, SpriteRenderer of, Vector3 offset){ // it walks too
+        copy.transform.position = of.transform.position+offset; copy.transform.localScale = of.transform.localScale;
+        copy.sprite = of.sprite; copy.flipX = of.flipX;
+    }
 
     // Chat.addToDB: a command makes the chatter active; a skill word is a vote
     public static void Read(ChatSkill[] skills, string username, ChatType type, string msg){
@@ -65,9 +70,18 @@ public class Berserk : ChatSkill{
     public float fullHPDamage = 2;
     [Tooltip("Attack x this at 0 HP; in between, by HP")]
     public float noHPDamage = 4;
+    [Tooltip("The copy on top of the player, for now (the Animator keeps the sprite's own color)")]
+    public Color color = new(1,0,0,.5f);
     public Berserk(){Set(ChatType.berserk, BuffType.berserk, 3);} //test: 15
     public static float Damage(Character by){
         var b = GameManager.Instance.summondb.berserk;
         return by.Has(BuffType.berserk) ? Mathf.Lerp(b.noHPDamage, b.fullHPDamage, (float)by.HP/by.maxHP) : 1;
+    }
+    public override void Cast(Player p){base.Cast(p); var sr = Body(p); if(sr)p.StartCoroutine(Red(sr, p));}
+    IEnumerator Red(SpriteRenderer sr, Player p){ // a copy on top, in Color
+        var red = ThrownWeapon.Shadow(sr, sr.transform.parent);
+        red.name = "berserk"; red.color = color; red.sortingOrder = sr.sortingOrder+1;
+        while(p.Has(BuffType.berserk)){Copy(red, sr, Vector3.zero); yield return null;}
+        Object.Destroy(red.gameObject);
     }
 }
