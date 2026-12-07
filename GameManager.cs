@@ -55,6 +55,7 @@ public class GameManager: MonoBehaviour{
             Spawn(e);
             tmp = Time.time+testWithoutChatSpawnCooldown;
         }
+        ChatSkill.Keys(summondb.skills); // test keys
         var potion = summondb.GetPotionToSpawn(); // before GetToSpawn
         if(potion!=null)currentRoom.SpawnPotion(potion,playerPos,spawnRangeFromPlayer);
         var summon = summondb.GetToSpawn();

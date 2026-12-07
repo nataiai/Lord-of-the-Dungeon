@@ -31,7 +31,7 @@ public class ChatSkill : Skill{
         if(type!=ChatType.invalid)seen[username] = Time.time;
         if(s!=null)s.Vote(username);
     }
-    // one chatter's vote (Read). On cooldown: no votes
+    // one chatter's vote (Read, Keys). On cooldown: no votes
     public void Vote(string username){
         if(!Experimental.I.chatSkills || !isReady || !CanCast())return;
         if(Time.time>until)votes.Clear(); // time up: no cast, no cooldown used
@@ -49,6 +49,13 @@ public class ChatSkill : Skill{
         int active = 0;
         foreach(var t in seen.Values)if(t>Time.time-Experimental.I.activeTime)active++;
         return Mathf.Max(1, Mathf.RoundToInt(Experimental.I.crowdNeed*Mathf.Sqrt(active)));
+    }
+    // GameManager.Update: number keys vote, like one chatter named keys (Experimental.skillKeys)
+    public static void Keys(ChatSkill[] skills){
+        var keys = UnityEngine.InputSystem.Keyboard.current;
+        if(!Experimental.I.skillKeys || keys==null)return;
+        for(int i=0;i<skills.Length && i<9;i++)
+            if(keys[UnityEngine.InputSystem.Key.Digit1+i].wasPressedThisFrame)skills[i].Vote("keys");
     }
 }
 
