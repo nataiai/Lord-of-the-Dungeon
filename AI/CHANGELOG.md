@@ -78,6 +78,8 @@ Chat skills chat types a skill's word (3+ letters: "ber" works). A crowd vote ca
                          Not a player while invincible (buff, or the frames after a hit). No enemies: no cast.
                          An enemy that hasn't seen you walks back to where it was (after it's shaken off its spot)
              floating    holes don't take the player (10 s, cooldown 30); if it ends over a hole, the player falls. Earthquakes don't shake it.
+                         The player floats up (Summondb > Floating > Height, Rise Time), a shadow stays below like a
+                         thrown weapon's, and lands as it ends.
            A vote: it casts when need chatters typed the word within voteTime (20 s) of the first one. Typing it again does nothing.
              need = crowdNeed x sqrt(chatters with a command in the last activeTime: 2 min), at least 1 (1-2: 1, 3-6: 2, 7-12: 3, 100: 10)
              Time up: nothing, no cooldown used. On cooldown: no votes. Several skills can be voted at once
