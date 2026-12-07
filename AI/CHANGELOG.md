@@ -87,6 +87,8 @@ Players    every active Player in the scene plays. GameManager > Player is playe
              Gamepad  Pad: which one, by plug order (0 = the first). Not plugged in: stands still
            Moving aims (arrow keys don't aim any more). A gamepad no longer takes over WASD: alone with one, pick Gamepad.
 
+Camera     alone: follows you, as before. 2+: stays on the room (rooms should fit the screen).
+
 Icons      every player's hand can have its own weapon icons (e.g. at its feet), none by default. The HUD's are player 1's.
 [SETUP]    Player > L Weapon / R Weapon > Icon (the weapon), Icon Fill (reload), Icon Charge: UI Images, e.g. on a world-space
              Canvas under the player. Fill and Charge: Image Type Filled. Empty: not shown.
