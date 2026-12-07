@@ -49,12 +49,6 @@ public class UI : MonoBehaviour
         UpdateWeap();
     }
     void Update(){
-        leftFill.fillAmount=player.lWeapon.getReloadPercent();
-        rightFill.fillAmount=player.rWeapon.getReloadPercent();
-        if(showCharge){
-            leftCharge.fillAmount=player.lWeapon.getChargePercent();
-            rightCharge.fillAmount=player.rWeapon.getChargePercent();
-        }
         UpdateWeap();
         UpdateMaxHP(player.maxHP); UpdateHP(player.HP);
         UpdateSkill();
@@ -83,8 +77,15 @@ public class UI : MonoBehaviour
         for(int i=0;i<skillsReload.Count && i<skill.Length;i++)skillsReload[i].fillAmount=skill[i].getReloadPercent();
     }
     public void UpdateWeap(){
-        if(player.lWeapon.weapon!=null)wepImages[0].sprite = player.lWeapon.weapon.uiWep;
-        if(player.rWeapon.weapon!=null)wepImages[1].sprite = player.rWeapon.weapon.uiWep;
+        UpdateWeap(player.lWeapon, wepImages[0], leftFill, leftCharge);
+        UpdateWeap(player.rWeapon, wepImages[1], rightFill, rightCharge);
+        foreach(var p in GameManager.Instance.players){UpdateWeap(p.lWeapon); UpdateWeap(p.rWeapon);} // their own icons, if set
+    }
+    void UpdateWeap(HoldingWeapons hand)=>UpdateWeap(hand, hand.icon, hand.iconFill, hand.iconCharge);
+    void UpdateWeap(HoldingWeapons hand, Image icon, Image fill, Image charge){ // null: not shown
+        if(fill)fill.fillAmount=hand.getReloadPercent();
+        if(charge)charge.fillAmount=hand.getChargePercent();
+        if(icon && hand.weapon!=null)icon.sprite = hand.weapon.uiWep;
     }
     public void Dialogue(string[] text){
         dialogueTextToShow=text;

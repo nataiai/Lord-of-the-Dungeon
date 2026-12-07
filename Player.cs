@@ -6,6 +6,8 @@ using UnityEngine.SceneManagement;
 [System.Serializable]
 public partial class HoldingWeapons{ // one hand
     public Weapon weapon;
+    [Tooltip("Its own icons, e.g. at its feet. Empty: none (player 1 has the HUD). The weapon, reload fill, charge fill")]
+    public UnityEngine.UI.Image icon, iconFill, iconCharge;
     [PlayModeOnly] public float lastUse;
     public bool isOnCooldown=>lastUse+cooldown>Time.time;
     public bool isUsable=>weapon!=null&&!isOnCooldown;
@@ -84,7 +86,7 @@ public class Player : Character
     public HoldingWeapons lWeapon,rWeapon;
     [SerializeField] Armor activeArmor;
     [SerializeField] float knockbackResistance;
-    Controller controller;
+    [PlayModeOnly] public Controller controller;
     public float invincibleCooldownTime;
     [PlayModeOnly] public float invincibleTime;
     public bool isInvincible => invincibleTime>Time.time;
@@ -98,6 +100,7 @@ public class Player : Character
     void Start(){
         HP = maxHP;
         controller = GameManager.Instance.controller;
+        if(TryGetComponent(out Controller own))controller = own;
         roomEntryPos = transform.position;
         invincibleTime = Time.time;
     }

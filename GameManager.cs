@@ -9,6 +9,7 @@ public class GameManager: MonoBehaviour{
     public int FPS = 60;
     public static GameManager Instance { get; private set; }
     public Player player;
+    [HideInInspector] public Player[] players;
     [PlayModeOnly] public UI ui;
     public Enemy mockEnemy;
     public Controller controller;
@@ -39,6 +40,7 @@ public class GameManager: MonoBehaviour{
         uiCam = mainCam.transform.Find("UI Cam").GetComponent<Camera>();
         ui = FindFirstObjectByType<UI>();
         if(ui==null)ui = Instantiate(uiPrefab, new Vector2(0,0), Quaternion.identity);
+        players = FindObjectsByType<Player>(FindObjectsSortMode.None);
         QualitySettings.vSyncCount = 0;
         Application.targetFrameRate = FPS;
     }
