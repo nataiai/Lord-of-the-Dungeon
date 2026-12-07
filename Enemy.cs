@@ -40,7 +40,7 @@ public class Enemy : Character
         else if(x.resetPosition){transform.position = home; Physics2D.SyncTransforms();}
         if(x.resetHealth)Heal(x.enemyRegen>0 ? (int)(x.enemyRegen*away) : maxHP);
         if(x.forgetPlayer)notice = false;
-        if(x.clearBuffs)foreach(var b in GetComponents<BuffEffect>())Destroy(b);
+        if(x.clearBuffs)ClearBuffs();
         if(x.pauseLifeSpan)born += away;
     }
     IEnumerator WalkHome(float distance){ // where it got to, walking home by the path, while you were away

@@ -66,10 +66,12 @@ public abstract class Character : MonoBehaviour // remove abstract and fix comba
         stunTime = Time.time + 1;
     }
 
-    public virtual void Heal(int heal=1){HP+=heal;if(HP>maxHP)HP=maxHP;}
+    public bool Has(BuffType t){foreach(var b in GetComponents<BuffEffect>())if((b.buff.type&t)!=0)return true; return false;}
+    public void ClearBuffs(){foreach(var b in GetComponents<BuffEffect>())Destroy(b);}
+    public virtual bool Heal(int heal=1){if(Has(BuffType.berserk))return false; HP+=heal;if(HP>maxHP)HP=maxHP; return true;}
     [PlayModeOnly] public bool isHealing;
     public void HealWithEffect(int amount){
-        Heal(amount);
+        if(!Heal(amount))return; // berserk: no heal, no glow
         var healEffect = GameManager.Instance.healEffect;
         if(healEffect!=null)PlayOnce.Spawn(healEffect, transform.position, transform);
     }
