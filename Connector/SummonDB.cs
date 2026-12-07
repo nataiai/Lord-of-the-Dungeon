@@ -53,7 +53,9 @@ public class SimpleSummonDB : ChatLine, UnityEngine.ISerializationCallbackReceiv
     [UnityEngine.HideInInspector] public List<Loot> potions=new(); // the old place of Potion > Potions
     public Berserk berserk = new();
     public Invincible invincible = new();
-    public ChatSkill[] skills => new ChatSkill[]{berserk, invincible}; // in this order: test keys 1, 2...
+    public MagicShield magicShield = new();
+    public PhysicalShield physicalShield = new();
+    public ChatSkill[] skills => new ChatSkill[]{berserk, invincible, magicShield, physicalShield}; // in this order: test keys 1, 2...
 
     public Enemy GetToSpawn(){
         if(!spawnSkill.isReady)return null;

@@ -191,7 +191,7 @@ public class Player : Character
     public override void recieveDamage(int dmg, bool isMagical=false){
         base.recieveDamage(dmg,isMagical);
         SoundPlayer.PlaySound(SoundPlayer.instance.sd_player_hit);
-        if(immune)return;
+        if(immune || Has(isMagical?BuffType.magicShield:BuffType.physicalShield))return;
         HP-=dmg;
     }
     public override void TakeHit(Weapon w, GameObject effect, int dmg, Vector2 from, float knockback, bool isMagical=false){
