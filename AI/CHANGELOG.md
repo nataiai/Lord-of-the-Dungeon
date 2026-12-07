@@ -81,6 +81,11 @@ Players    every active Player in the scene plays. GameManager > Player is playe
            the HUD's weapon icons, map, dialogue and chat spawns are player 1's.
 [SETUP]    an extra Player: copy player 1 (drop its camera / AudioListener if it has them), give it a Controller
            (Add Component > Controller, unless it has one) and pick its Control.
+[TWEAK]    Controller > Control
+             WASD     WASD moves, O / P attack, Q throw, M map. The mouse: only alone, with Experimental > disableMouse off
+             Arrows   arrow keys move, Numpad 1 / 2 attack, Numpad 0 throw, Numpad . map
+             Gamepad  Pad: which one, by plug order (0 = the first). Not plugged in: stands still
+           Moving aims (arrow keys don't aim any more). A gamepad no longer takes over WASD: alone with one, pick Gamepad.
 
 Icons      every player's hand can have its own weapon icons (e.g. at its feet), none by default. The HUD's are player 1's.
 [SETUP]    Player > L Weapon / R Weapon > Icon (the weapon), Icon Fill (reload), Icon Charge: UI Images, e.g. on a world-space
