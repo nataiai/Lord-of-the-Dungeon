@@ -70,6 +70,7 @@ Mini map   top right all the time. M (gamepad Select): the big map, moved with t
 
 Chat skills chat types a skill's word (3+ letters: "ber" works). A crowd vote casts it; its buff goes on every player.
              berserk     attack x2 at full HP up to x4 (Summondb > Berserk > Full / No HP Damage), no healing (15 s)
+                         The player looks red (Berserk > Color, for now; nicer: an aura prefab in Berserk > Buff > Effect)
            A vote: it casts when need chatters typed the word within voteTime (20 s) of the first one. Typing it again does nothing.
              need = crowdNeed x sqrt(chatters with a command in the last activeTime: 2 min), at least 1 (1-2: 1, 3-6: 2, 7-12: 3, 100: 10)
              Time up: nothing, no cooldown used. On cooldown: no votes. Several skills can be voted at once
