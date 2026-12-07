@@ -12,7 +12,7 @@ public class RoomTrigger : MonoBehaviour
 
     void OnTriggerExit2D(Collider2D other){
         if (other.TryGetComponent(out Player player)){
-            GameManager.Instance.map.roomTriggerExit(this);
+            GameManager.Instance.map.roomTriggerExit(this, player);
         }
     }
 }

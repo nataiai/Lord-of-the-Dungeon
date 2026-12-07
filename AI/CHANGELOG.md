@@ -89,6 +89,11 @@ Players    every active Player in the scene plays. GameManager > Player is playe
 
 Camera     alone: follows you, as before. 2+: stays on the room (rooms should fit the screen).
 
+Doors      2+: a door holds you until all the others stand on it. The one who walks through then takes everyone along:
+           all move by the vector from this door's RoomTrigger to the other room's.
+           The room's doors close (trap) when the last one steps off the door into the room.
+[SETUP]    RoomTriggers big enough for every player at once. A door's two: the same size, each on open floor.
+
 Icons      every player's hand can have its own weapon icons (e.g. at its feet), none by default. The HUD's are player 1's.
 [SETUP]    Player > L Weapon / R Weapon > Icon (the weapon), Icon Fill (reload), Icon Charge: UI Images, e.g. on a world-space
              Canvas under the player. Fill and Charge: Image Type Filled. Empty: not shown.
