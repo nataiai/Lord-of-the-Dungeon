@@ -55,7 +55,8 @@ public class SimpleSummonDB : ChatLine, UnityEngine.ISerializationCallbackReceiv
     public Invincible invincible = new();
     public MagicShield magicShield = new();
     public PhysicalShield physicalShield = new();
-    public ChatSkill[] skills => new ChatSkill[]{berserk, invincible, magicShield, physicalShield}; // in this order: test keys 1, 2...
+    public Earthquake earthquake = new();
+    public ChatSkill[] skills => new ChatSkill[]{berserk, invincible, magicShield, physicalShield, earthquake}; // in this order: test keys 1, 2...
 
     public Enemy GetToSpawn(){
         if(!spawnSkill.isReady)return null;
