@@ -85,3 +85,8 @@ public class Berserk : ChatSkill{
         Object.Destroy(red.gameObject);
     }
 }
+// no damage, no knockback (Player.TakeHit)
+[System.Serializable]
+public class Invincible : ChatSkill{
+    public Invincible(){Set(ChatType.invincible, BuffType.invincible, 3);} //test: 10
+}
