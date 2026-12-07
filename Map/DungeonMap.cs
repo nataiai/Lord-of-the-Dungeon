@@ -45,7 +45,8 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
         int on = othersOn(door, player);
         Vector2 back = door.ClosestPoint(player.center)-player.center;
         bool farSide = Vector2.Dot(toPartner,back)<-.01f; // it left by the side facing the other room
-        if(player.isStunned && farSide){ // a knockback stops on the door, like at a wall
+        bool lifted = player.Has(BuffType.floating) && Vector2.Dot(player.rb.velocity.normalized,back.normalized)>-.5f; // a float took it off, not a walk
+        if((player.isStunned || lifted) && farSide){ // a knockback stops on the door, like at a wall
             player.rb.position += back;
             player.rb.velocity = Vector2.zero;
             return;
