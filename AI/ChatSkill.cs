@@ -64,9 +64,35 @@ public class Berserk : ChatSkill{
     public float fullHPDamage = 2;
     [Tooltip("Attack x this at 0 HP; in between, by HP")]
     public float noHPDamage = 4;
+    [Tooltip("The copy on top of the player, for now (AI/SpriteCopy.cs: the Animator keeps the sprite's own color)")]
+    public Color color = new(1,0,0,.5f);
     public Berserk(){chatType = ChatType.berserk; buff = new(){type = BuffType.berserk, duration = 15};}
     public static float Damage(Character by){
         var b = GameManager.Instance.summondb.berserk;
         return by.Has(BuffType.berserk) ? Mathf.Lerp(b.noHPDamage, b.fullHPDamage, (float)by.HP/by.maxHP) : 1;
     }
+    public override void Cast(Player p){
+        var body = p.Has(BuffType.berserk) ? null : SpriteCopy.Body(p); // cast again: still one copy
+        base.Cast(p);
+        if(body)p.StartCoroutine(Red(SpriteCopy.Make("berserk", body, body.transform.parent, color, body.sortingOrder+1), p));
+    }
+    IEnumerator Red(SpriteCopy red, Player p){ // on top while it lasts
+        yield return new WaitWhile(()=>p.Has(BuffType.berserk));
+        Object.Destroy(red.gameObject);
+    }
+}
+// no damage, no knockback (Player.TakeHit)
+[System.Serializable]
+public class Invincible : ChatSkill{
+    public Invincible(){chatType = ChatType.invincible; buff = new(){type = BuffType.invincible, duration = 10};}
+}
+// blocks magic damage (Player.recieveDamage). Enemy data > isMagical: its touch is magic
+[System.Serializable]
+public class MagicShield : ChatSkill{
+    public MagicShield(){chatType = ChatType.magicShield; buff = new(){type = BuffType.magicShield, duration = 15};}
+}
+// blocks physical damage (Player.recieveDamage)
+[System.Serializable]
+public class PhysicalShield : ChatSkill{
+    public PhysicalShield(){chatType = ChatType.physicalShield; buff = new(){type = BuffType.physicalShield, duration = 15};}
 }
