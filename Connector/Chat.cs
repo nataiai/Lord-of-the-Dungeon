@@ -23,6 +23,7 @@ public abstract class Chat : MonoBehaviour
         return ChatType.invalid;
     }
     public void addToDB(string username,string msg){
+        msg = msg.Replace("\U000E0000",""); // Chatterino adds that to a repeat
         string[] words = msg.Split(' ', System.StringSplitOptions.RemoveEmptyEntries);
         switch(Categorize(msg)){
             case ChatType.summon: summondb.Add(username,new SummonCommand(words[1],username)); break;
