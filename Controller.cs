@@ -35,6 +35,7 @@ public class Controller : MonoBehaviour
         movement = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
         looking = Vector2.zero;
         UpdateInput();
+        TouchControls.Read(this);
         Cursor.visible = mouseActive;
     }
     void UpdateInput(){

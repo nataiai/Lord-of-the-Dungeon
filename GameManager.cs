@@ -40,7 +40,7 @@ public class GameManager: MonoBehaviour{
         ui = FindFirstObjectByType<UI>();
         if(ui==null)ui = Instantiate(uiPrefab, new Vector2(0,0), Quaternion.identity);
         QualitySettings.vSyncCount = 0;
-        Application.targetFrameRate = FPS;
+        Application.targetFrameRate = Application.platform==RuntimePlatform.WebGLPlayer ? -1 : FPS;
     }
     void Start(){
         ui.UpdateMaxHP(player.maxHP);

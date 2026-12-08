@@ -48,6 +48,7 @@ public class UI : MonoBehaviour
         canvas.renderMode = RenderMode.ScreenSpaceCamera;
         canvas.worldCamera = GameManager.Instance.uiCam;
         gameObject.AddComponent<MiniMap>();
+        gameObject.AddComponent<TouchControls>();
         UpdateWeap();
     }
     void Update(){
