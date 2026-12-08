@@ -97,15 +97,19 @@ public class PhysicalShield : ChatSkill{
     public PhysicalShield(){chatType = ChatType.physicalShield; buff = new(){type = BuffType.physicalShield, duration = 15};}
 }
 // holes don't take the player (Map/Hole.cs); if it ends over a hole, the player falls. Earthquakes don't shake it
-// The player floats up, a shadow stays below (like a thrown weapon's)
+// The player floats up, a shadow stays below (like a thrown weapon's). Knockback slides further (friction)
 [System.Serializable]
 public class Floating : ChatSkill{
     [Tooltip("How high the player floats above its shadow")]
     public float height = 1;
     [Tooltip("Seconds to float up, and to come down before it ends")]
     public float riseTime = 1;
+    [Tooltip("How fast knockback slows down while floating, x the ground's: 1 = like the ground, 0 = no friction (slides until the stun ends)")]
+    public float friction = .2f;
     HashSet<Player> up = new(); float ends; // the players lifted now; when it ends (one cast lifts them all)
     public Floating(){chatType = ChatType.floating; cooldown = 30; buff = new(){type = BuffType.floating, duration = 10};}
+    // Player.Update: knockback slows down less in the air
+    public static float Friction(Character c)=>c.Has(BuffType.floating) ? GameManager.Instance.summondb.floating.friction : 1;
     public override void Cast(Player p){
         if(!p.bodyCollider.enabled)return; // it falls (Hole): its Respawn would undo the lift
         base.Cast(p);
