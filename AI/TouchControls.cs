@@ -51,7 +51,10 @@ public class TouchControls : MonoBehaviour
         bool stickHeld = false;
         foreach(var t in ts.touches){
             if(!t.press.isPressed)continue;
-            if(!used){used = true; canvasObj.SetActive(true);}
+            if(!used){
+                used = true; canvasObj.SetActive(true);
+                if(Application.platform==RuntimePlatform.WebGLPlayer)Screen.fullScreen = true; // Android hides the address bar
+            }
             var p = t.position.ReadValue();
             int id = t.touchId.ReadValue();
             if(id==stickId){stickHeld = true; Drag(p); continue;}
