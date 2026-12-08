@@ -2,7 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum ChatType{summon=0,teleport=1,vote,work,invalid,potion,berserk,invincible} // new ones at the end (saved as numbers)
+public enum ChatType{summon=0,teleport=1,vote,work,invalid,potion,berserk,invincible,magicShield,physicalShield} // new ones at the end (saved as numbers)
 
 public abstract class Chat : MonoBehaviour
 {
@@ -16,6 +16,8 @@ public abstract class Chat : MonoBehaviour
         ("potion",1,3,ChatType.potion), // potion (healthbone)
         ("berserk",1,1,ChatType.berserk),
         ("invincible",1,1,ChatType.invincible),
+        ("magicshield",1,1,ChatType.magicShield),
+        ("physicalshield",1,1,ChatType.physicalShield),
     };
 
     public ChatType Categorize(string message){

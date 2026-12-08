@@ -86,3 +86,13 @@ public class Berserk : ChatSkill{
 public class Invincible : ChatSkill{
     public Invincible(){chatType = ChatType.invincible; buff = new(){type = BuffType.invincible, duration = 10};}
 }
+// blocks magic damage (Player.recieveDamage). Enemy data > isMagical: its touch is magic
+[System.Serializable]
+public class MagicShield : ChatSkill{
+    public MagicShield(){chatType = ChatType.magicShield; buff = new(){type = BuffType.magicShield, duration = 15};}
+}
+// blocks physical damage (Player.recieveDamage)
+[System.Serializable]
+public class PhysicalShield : ChatSkill{
+    public PhysicalShield(){chatType = ChatType.physicalShield; buff = new(){type = BuffType.physicalShield, duration = 15};}
+}
