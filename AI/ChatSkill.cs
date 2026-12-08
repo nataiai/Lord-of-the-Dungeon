@@ -96,3 +96,28 @@ public class MagicShield : ChatSkill{
 public class PhysicalShield : ChatSkill{
     public PhysicalShield(){chatType = ChatType.physicalShield; buff = new(){type = BuffType.physicalShield, duration = 15};}
 }
+// earthquake / quake: shakes push every enemy (chat's and chests too) and every player at once, each a random way;
+// its first shake stuns it. Not a player while invincible (buff or the frames after a hit).
+[System.Serializable]
+public class Earthquake : ChatSkill{
+    [Tooltip("How hard each shake pushes the enemies and the players, each a random way")]
+    public float knockback = 6;
+    [Tooltip("How many shakes: all pushed at once, the first right away")]
+    public int shakes = 30;
+    [Tooltip("Seconds the shakes are spread over")]
+    public float shakeTime = 1.5f;
+    public Earthquake(){chatType = ChatType.earthquake; cooldown = 45; buff = new(){type = BuffType.stun, duration = 3};}
+    public override bool CanCast()=>!Experimental.I.quakeNeedsEnemies || Object.FindObjectsByType<Enemy>(FindObjectsSortMode.None).Length>0;
+    public override void Cast()=>GameManager.Instance.StartCoroutine(Shake()); // once for all, not per player
+    IEnumerator Shake(){
+        for(int i=0;i<shakes;i++){
+            var shaken = new List<Character>(Object.FindObjectsByType<Enemy>(FindObjectsSortMode.None)); // only the room you're in is on
+            foreach(var p in GameManager.Instance.players)if(!p.immune)shaken.Add(p);
+            foreach(var c in shaken){
+                if(!c.Has(buff.type))buff.CopyTo(c.gameObject); // stunned from its first shake (one that spawns now too)
+                c.receiveKnockback((Vector2)c.transform.position-Random.insideUnitCircle.normalized, knockback);
+            }
+            yield return new WaitForSeconds(shakeTime/shakes);
+        }
+    }
+}
