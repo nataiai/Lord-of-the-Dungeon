@@ -7,7 +7,7 @@ public partial class Experimental : MonoBehaviour{ // Weapons switches: AI/Field
     [Header("Player")]
     [Tooltip("Attacking stops player movement until the attack animation ends")]
     public bool stopMoveOnAttack = true;
-    [Tooltip("On: player always faces where it walks. Off: faces the look input (arrows, mouse, right stick) and keeps it when there is none")]
+    [Tooltip("On: player always faces where it walks. Off: faces the look input (move keys, mouse, right stick) and keeps it when there is none")]
     public bool lookFollowMovement = true;
     [Tooltip("On: attacks fly up, right, down or left only (the way the sprite faces), never diagonal")]
     public bool fourWayAttack = true;
@@ -37,7 +37,7 @@ public partial class Experimental : MonoBehaviour{ // Weapons switches: AI/Field
     [Header("Chat")]
     [Tooltip("On: AI/UnifiedChat.cs reads chat. Off: Lexone TwitchChat reads chat")]
     public bool unifiedChat = true;
-    [Tooltip("No chat: spawn mockEnemy every testWithoutChatSpawnCooldown seconds (hold L to pause)")]
+    [Tooltip("No chat: spawn a random unlocked enemy every testWithoutChatSpawnCooldown seconds, when Spawn Skill is ready (hold L to pause)")]
     public bool testWithoutChat = false;
     [ShowIf("testWithoutChat", true)]
     public float testWithoutChatSpawnCooldown = 5f;
