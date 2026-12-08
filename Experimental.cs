@@ -64,6 +64,9 @@ public partial class Experimental : MonoBehaviour{ // Weapons switches: AI/Field
     [Tooltip("Off: chat skill words (berserk...) do nothing (AI/ChatSkill.cs)")]
     public bool chatSkills = true;
     [ShowIf("chatSkills", true)]
+    [Tooltip("Test: number keys vote, like one chatter named keys: 1 = Summondb's first skill (berserk), 2 the next...")]
+    public bool skillKeys = true;
+    [ShowIf("chatSkills", true)]
     [Tooltip("Votes a skill needs. 0: by crowdNeed and how many chatters are active")]
     public int voteNeed = 0;
     [ShowIf("chatSkills", true)]
