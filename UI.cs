@@ -17,6 +17,14 @@ public class UI : MonoBehaviour
     [UnityEngine.Serialization.FormerlySerializedAs("d_textBox")]
     public GameObject enemyNameTextbox; 
     public GameObject dialogueTextbox;
+    [Tooltip("What chat cast and its open votes (chat can't be answered in chat): \"Bob +1: berserk!\" \"berserk 1/2 +Bob 9s\"")]
+    public TMP_Text chatText;
+    [Tooltip("An open vote: {0} the skill, {1} votes, {2} needed, {3} the last voter, {4} seconds left")]
+    public string voteText = "{0} {1}/{2} +{3} {4:0}s";
+    [Tooltip("A cast: {0} who opened the vote, {1} how many joined, {2} the skill")]
+    public string castText = "{0} +{1}: {2}!";
+    [Tooltip("Seconds a cast stays on Chat Text")]
+    public float castTextTime = 4;
     TMP_Text dialogueTextLabel;
     string[] dialogueTextToShow;
     public float dialogueSpeed = 30; // typewriter: letters per second
@@ -52,6 +60,7 @@ public class UI : MonoBehaviour
         UpdateWeap();
         UpdateMaxHP(player.maxHP); UpdateHP(player.HP);
         UpdateSkill();
+        if(chatText)chatText.text = ChatText();
         UpdateDialogue();
     }
 
@@ -75,6 +84,15 @@ public class UI : MonoBehaviour
         var db = GameManager.Instance.summondb;
         Skill[] skill = {db.spawnSkill, Experimental.I.potionSamePool?db.spawnSkill:db.potion.spawnSkill}; // summon, potion
         for(int i=0;i<skillsReload.Count && i<skill.Length;i++)skillsReload[i].fillAmount=skill[i].getReloadPercent();
+    }
+    string ChatText(){ // the open votes and what chat cast lately
+        string t = "";
+        foreach(var s in GameManager.Instance.summondb.skills){
+            var v = s.votes;
+            if(s.castBy.Count>0 && Time.time<s.castAt+castTextTime)t += string.Format(castText, s.castBy[0], s.castBy.Count-1, s.chatType)+"\n";
+            if(s.isVoting)t += string.Format(voteText, s.chatType, v.Count, s.need, v[v.Count-1], s.until-Time.time)+"\n";
+        }
+        return t.Trim();
     }
     public void UpdateWeap(){
         UpdateWeap(player.lWeapon, wepImages[0], leftFill, leftCharge);
