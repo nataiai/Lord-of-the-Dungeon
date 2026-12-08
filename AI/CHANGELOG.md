@@ -81,6 +81,7 @@ Chat skills chat types a skill's word (3+ letters: "ber" works). A crowd vote ca
              floating    holes don't take the player (10 s, cooldown 30); if it ends over a hole, the player falls. Earthquakes don't shake it.
                          The player floats up (Summondb > Floating > Height, Rise Time), a shadow stays below like a
                          thrown weapon's, and lands as it ends.
+                         Friction: how fast knockback slows down in the air (1 = like the ground, 0 = slides on until the stun ends)
            A vote: it casts when need chatters typed the word within voteTime (20 s) of the first one. Typing it again does nothing.
              need = voteNeed, or (0) crowdNeed x sqrt(chatters with a command in the last activeTime: 2 min), at least 1 (1-2: 1, 3-6: 2, 7-12: 3, 100: 10)
              Time up: nothing, no cooldown used. On cooldown: no votes. Several skills can be voted at once
