@@ -8,13 +8,18 @@ using UnityEngine;
 [System.Serializable]
 public class ChatSkill : Skill{
     public BuffEffect.Buff buff = new();
-    List<string> votes = new(); float until; int need; // the open vote: one per chatter, [0] opened it
+    public List<string> votes {get;} = new(); // the open vote: one per chatter, [0] opened it
+    public float until {get; private set;}
+    public int need {get; private set;}
+    public List<string> castBy {get; private set;} = new(); // the votes of its last cast (UI.chatText)
+    public float castAt {get; private set;}
     static Dictionary<string,float> seen = new(); // chatter: their last command
     public ChatSkill(){cooldown = 60; lastUse = Mathf.NegativeInfinity;} // ready at start (Skill.Start never runs)
     // what it does: Cast(p) on every player. A skill can change either
     public virtual void Cast(){foreach(var p in GameManager.Instance.players)Cast(p);}
     public virtual void Cast(Player p){buff.CopyTo(p.gameObject);} // its buff on one player
     public virtual bool CanCast()=>true; // false: no votes
+    public bool isVoting => votes.Count>0 && Time.time<until;
 
     // Chat.addToDB: a command makes the chatter active; a skill word is a vote
     public static void Read(ChatSkill[] skills, string username, ChatType type, string msg){
@@ -33,6 +38,7 @@ public class ChatSkill : Skill{
         if(votes.Count<need)return;
         Call();
         Cast();
+        castBy = new(votes); castAt = Time.time;
         votes.Clear();
     }
     // Experimental.voteNeed, or crowdNeed x sqrt(chatters with a command in the last activeTime), at least 1

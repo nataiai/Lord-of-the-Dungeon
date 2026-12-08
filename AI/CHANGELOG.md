@@ -76,6 +76,8 @@ Chat skills chat types a skill's word (3+ letters: "ber" works). A crowd vote ca
 [TWEAK]    Summondb > each skill: Cooldown (60 unless its line says), Buff (duration as its line says, effect prefab). To test: short ones there
 [TWEAK]    Experimental > Chat > chatSkills (off: the words do nothing), voteNeed (0: by crowdNeed), crowdNeed (1; 0 = one chatter is enough), voteTime,
              activeTime, skillMinLetters (3)
+[SETUP]    UI > Chat Text: a TMP text. It shows the votes ("berserk 1/2 +Ann 9s") and what chat cast ("Ann +1: berserk!")
+[TWEAK]    UI > Vote Text, Cast Text: what it says ({0}, {1}... as their tooltips say). Cast Text Time: how long a cast stays
 
 Summon     each cooldown, the chatter with the fewest turns goes first, then the oldest request (ChatLine in Connector/SummonDB.cs).
            e.g. A A . A B . A B . A B  (. = cooldown done)  spawns  A A B B A ...  One spammer can't make the others wait.
