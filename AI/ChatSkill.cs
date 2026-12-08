@@ -96,3 +96,69 @@ public class MagicShield : ChatSkill{
 public class PhysicalShield : ChatSkill{
     public PhysicalShield(){chatType = ChatType.physicalShield; buff = new(){type = BuffType.physicalShield, duration = 15};}
 }
+// holes don't take the player (Map/Hole.cs); if it ends over a hole, the player falls. Earthquakes don't shake it
+// The player floats up, a shadow stays below (like a thrown weapon's). Knockback slides further (friction)
+[System.Serializable]
+public class Floating : ChatSkill{
+    [Tooltip("How high the player floats above its shadow")]
+    public float height = 1;
+    [Tooltip("Seconds to float up, and to come down before it ends")]
+    public float riseTime = 1;
+    [Tooltip("How fast knockback slows down while floating, x the ground's: 1 = like the ground, 0 = no friction (slides until the stun ends)")]
+    public float friction = .2f;
+    HashSet<Player> up = new(); float ends; // the players lifted now; when it ends (one cast lifts them all)
+    public Floating(){chatType = ChatType.floating; cooldown = 30; buff = new(){type = BuffType.floating, duration = 10};}
+    // Player.Update: knockback slows down less in the air
+    public static float Friction(Character c)=>c.Has(BuffType.floating) ? GameManager.Instance.summondb.floating.friction : 1;
+    public override void Cast(Player p){
+        if(!p.bodyCollider.enabled)return; // it falls (Hole): its Respawn would undo the lift
+        base.Cast(p);
+        ends = Time.time+buff.duration;
+        p.rb.sleepMode = RigidbodySleepMode2D.NeverSleep; // so it falls when the float ends over a hole
+        if(!up.Contains(p))p.StartCoroutine(Lift(p));
+    }
+    IEnumerator Lift(Player p){
+        var body = SpriteCopy.Body(p);
+        if(body==null)yield break;
+        up.Add(p);
+        var shadow = SpriteCopy.Shadow(body, body.transform.parent, true);
+        float rise = Mathf.Max(riseTime,.01f), t = 0, h = 0, left = 1; // t: 0 = on the ground, 1 = up
+        while(left>0){
+            left = p.Has(BuffType.floating) ? ends-Time.time : 0;
+            if(left==0 && ends>Time.time)break; // taken off early (Player.Died moved it): no landing
+            t = Mathf.Min(Mathf.MoveTowards(t, 1, Time.deltaTime/rise), left/rise); // up at the start, lands as it ends
+            float was = h;
+            h = height*Mathf.SmoothStep(0, 1, t);
+            p.rb.position += Vector2.up*(h-was); // the player, not its sprite: the Animator moves that
+            shadow.offset = Vector3.down*h;
+            yield return null;
+        }
+        Object.Destroy(shadow.gameObject);
+        up.Remove(p);
+    }
+}
+// earthquake / quake: shakes push every enemy (chat's and chests too) and every player at once, each a random way;
+// stunned until Buff > Duration after the last shake. Not a player while invincible (buff or the frames after a hit) or floating.
+[System.Serializable]
+public class Earthquake : ChatSkill{
+    [Tooltip("How hard each shake pushes the enemies and the players, each a random way")]
+    public float knockback = 6;
+    [Tooltip("How many shakes: all pushed at once, the first right away")]
+    public int shakes = 30;
+    [Tooltip("Seconds the shakes are spread over")]
+    public float shakeTime = 1.5f;
+    public Earthquake(){chatType = ChatType.earthquake; cooldown = 45; buff = new(){type = BuffType.stun, duration = 3};}
+    public override bool CanCast()=>!Experimental.I.quakeNeedsEnemies || Object.FindObjectsByType<Enemy>(FindObjectsSortMode.None).Length>0;
+    public override void Cast()=>GameManager.Instance.StartCoroutine(Shakes()); // once for all, not per player
+    IEnumerator Shakes(){
+        for(int i=0;i<shakes;i++){
+            foreach(var e in Object.FindObjectsByType<Enemy>(FindObjectsSortMode.None))Shake(e); // only the room you're in is on
+            foreach(var p in GameManager.Instance.players)if(!p.immune && !p.Has(BuffType.floating))Shake(p);
+            yield return new WaitForSeconds(shakeTime/shakes);
+        }
+    }
+    void Shake(Character c){ // a push a random way, and its stun (Buff)
+        buff.CopyTo(c.gameObject);
+        c.receiveKnockback((Vector2)c.transform.position-Random.insideUnitCircle.normalized, knockback);
+    }
+}
