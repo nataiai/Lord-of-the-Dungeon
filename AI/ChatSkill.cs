@@ -96,8 +96,17 @@ public class MagicShield : ChatSkill{
 public class PhysicalShield : ChatSkill{
     public PhysicalShield(){chatType = ChatType.physicalShield; buff = new(){type = BuffType.physicalShield, duration = 15};}
 }
+// holes don't take the player (Map/Hole.cs); if it ends over a hole, the player falls. Earthquakes don't shake it
+[System.Serializable]
+public class Floating : ChatSkill{
+    public Floating(){chatType = ChatType.floating; cooldown = 30; buff = new(){type = BuffType.floating, duration = 10};}
+    public override void Cast(Player p){
+        base.Cast(p);
+        p.rb.sleepMode = RigidbodySleepMode2D.NeverSleep; // so it falls when the float ends over a hole
+    }
+}
 // earthquake / quake: shakes push every enemy (chat's and chests too) and every player at once, each a random way;
-// its first shake stuns it. Not a player while invincible (buff or the frames after a hit).
+// its first shake stuns it. Not a player while invincible (buff or the frames after a hit) or floating.
 [System.Serializable]
 public class Earthquake : ChatSkill{
     [Tooltip("How hard each shake pushes the enemies and the players, each a random way")]
@@ -112,7 +121,7 @@ public class Earthquake : ChatSkill{
     IEnumerator Shake(){
         for(int i=0;i<shakes;i++){
             var shaken = new List<Character>(Object.FindObjectsByType<Enemy>(FindObjectsSortMode.None)); // only the room you're in is on
-            foreach(var p in GameManager.Instance.players)if(!p.immune)shaken.Add(p);
+            foreach(var p in GameManager.Instance.players)if(!p.immune && !p.Has(BuffType.floating))shaken.Add(p);
             foreach(var c in shaken){
                 if(!c.Has(buff.type))buff.CopyTo(c.gameObject); // stunned from its first shake (one that spawns now too)
                 c.receiveKnockback((Vector2)c.transform.position-Random.insideUnitCircle.normalized, knockback);
