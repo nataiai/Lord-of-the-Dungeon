@@ -77,6 +77,7 @@ Chat skills chat types a skill's word (3+ letters: "ber" works). A crowd vote ca
                          each a random way (Summondb > Earthquake > Knockback; Shakes in Shake Time: 30 in 1.5 s). Its first shake stuns it (3 s).
                          Not a player while invincible (buff, or the frames after a hit).
                          Experimental > Chat > quakeNeedsEnemies: on = no enemies, no votes (it would only stun the players)
+                         An enemy that hasn't seen you walks back to where it was (after it's shaken off its spot; Experimental > resetPosition on)
            A vote: it casts when need chatters typed the word within voteTime (20 s) of the first one. Typing it again does nothing.
              need = voteNeed, or (0) crowdNeed x sqrt(chatters with a command in the last activeTime: 2 min), at least 1 (1-2: 1, 3-6: 2, 7-12: 3, 100: 10)
              Time up: nothing, no cooldown used. On cooldown: no votes. Several skills can be voted at once

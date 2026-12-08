@@ -56,6 +56,11 @@ public class Enemy : Character
         Physics2D.SyncTransforms(); // its collider (center) moves now, not at the next physics step
         if(Experimental.I.forgetPlayer)notice = false; // it saw you at the door the frame before it got here
     }
+    Vector2 ToHome(){ // its velocity back to where it started; 0 there
+        Vector2 to = home-(Vector2)transform.position;
+        if(to.magnitude<.1f)return Vector2.zero;
+        return (enemyData.ignoreCollide ? to.normalized : PathFinding.Direction(center,center+to,GameManager.Instance.currentRoom.bounds,col))*enemyData.initSpeed; // ghosts go straight
+    }
 
     protected virtual void Start(){
         HP = enemyData.maxHP;
@@ -87,6 +92,7 @@ public class Enemy : Character
             way = enemyData.ignoreCollide ? movement.normalized : PathFinding.Direction(center,target,GameManager.Instance.currentRoom.bounds,col); // ghosts go straight
             rb.velocity = Vector2.ClampMagnitude(way + PathFinding.Separation(col, LayerMask.GetMask("Enemy")), 1) * enemyData.initSpeed;
         }
+        else if(Experimental.I.resetPosition)rb.velocity = ToHome(); // not seen you: walks home (after an earthquake)
         setAnimFacing(movement.normalized);
     }
 
