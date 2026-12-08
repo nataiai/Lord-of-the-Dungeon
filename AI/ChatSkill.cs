@@ -97,12 +97,40 @@ public class PhysicalShield : ChatSkill{
     public PhysicalShield(){chatType = ChatType.physicalShield; buff = new(){type = BuffType.physicalShield, duration = 15};}
 }
 // holes don't take the player (Map/Hole.cs); if it ends over a hole, the player falls. Earthquakes don't shake it
+// The player floats up, a shadow stays below (like a thrown weapon's)
 [System.Serializable]
 public class Floating : ChatSkill{
+    [Tooltip("How high the player floats above its shadow")]
+    public float height = 1;
+    [Tooltip("Seconds to float up, and to come down before it ends")]
+    public float riseTime = 1;
+    HashSet<Player> up = new(); float ends; // the players lifted now; when it ends (one cast lifts them all)
     public Floating(){chatType = ChatType.floating; cooldown = 30; buff = new(){type = BuffType.floating, duration = 10};}
     public override void Cast(Player p){
+        if(!p.bodyCollider.enabled)return; // it falls (Hole): its Respawn would undo the lift
         base.Cast(p);
+        ends = Time.time+buff.duration;
         p.rb.sleepMode = RigidbodySleepMode2D.NeverSleep; // so it falls when the float ends over a hole
+        if(!up.Contains(p))p.StartCoroutine(Lift(p));
+    }
+    IEnumerator Lift(Player p){
+        var body = SpriteCopy.Body(p);
+        if(body==null)yield break;
+        up.Add(p);
+        var shadow = SpriteCopy.Shadow(body, body.transform.parent, true);
+        float rise = Mathf.Max(riseTime,.01f), t = 0, h = 0, left = 1; // t: 0 = on the ground, 1 = up
+        while(left>0){
+            left = p.Has(BuffType.floating) ? ends-Time.time : 0;
+            if(left==0 && ends>Time.time)break; // taken off early (Player.Died moved it): no landing
+            t = Mathf.Min(Mathf.MoveTowards(t, 1, Time.deltaTime/rise), left/rise); // up at the start, lands as it ends
+            float was = h;
+            h = height*Mathf.SmoothStep(0, 1, t);
+            p.rb.position += Vector2.up*(h-was); // the player, not its sprite: the Animator moves that
+            shadow.offset = Vector3.down*h;
+            yield return null;
+        }
+        Object.Destroy(shadow.gameObject);
+        up.Remove(p);
     }
 }
 // earthquake / quake: shakes push every enemy (chat's and chests too) and every player at once, each a random way;
