@@ -140,6 +140,7 @@ public class Player : Character
     protected override void Died(){
         HP = maxHP; //test
         foreach(var p in GameManager.Instance.players)p.transform.position = p.roomEntryPos = new Vector2(0,0);
+        foreach(var p in GameManager.Instance.players)p.ClearBuffs(); // chat buffs end at death too
         base.Died();
     }
 

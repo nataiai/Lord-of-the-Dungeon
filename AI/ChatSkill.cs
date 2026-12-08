@@ -1,0 +1,59 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+// Chat skills: chat types a skill's word ("ber" works: Experimental.skillMinLetters). One class per skill below, a Summondb field each.
+// A crowd vote: it casts when need chatters typed it within Experimental.voteTime (crowdNeed), on every player.
+// On/off: Experimental.chatSkills
+[System.Serializable]
+public class ChatSkill : Skill{
+    public BuffEffect.Buff buff = new();
+    List<string> votes = new(); float until; int need; // the open vote: one per chatter, [0] opened it
+    static Dictionary<string,float> seen = new(); // chatter: their last command
+    public ChatSkill(){cooldown = 60; lastUse = Mathf.NegativeInfinity;} // ready at start (Skill.Start never runs)
+    // what it does: Cast(p) on every player. A skill can change either
+    public virtual void Cast(){foreach(var p in GameManager.Instance.players)Cast(p);}
+    public virtual void Cast(Player p){buff.CopyTo(p.gameObject);} // its buff on one player
+    public virtual bool CanCast()=>true; // false: no votes
+
+    // Chat.addToDB: a command makes the chatter active; a skill word is a vote
+    public static void Read(ChatSkill[] skills, string username, ChatType type, string msg){
+        var s = System.Array.Find(skills, x=>x.chatType==type);
+        if(s!=null && msg.Trim().Length<Experimental.I.skillMinLetters)return; // "b" or "i" alone: no vote, no command
+        if(type!=ChatType.invalid)seen[username] = Time.time;
+        if(s!=null)s.Vote(username);
+    }
+    // one chatter's vote (Read). On cooldown: no votes
+    public void Vote(string username){
+        if(!Experimental.I.chatSkills || !isReady || !CanCast())return;
+        if(Time.time>until)votes.Clear(); // time up: no cast, no cooldown used
+        if(votes.Contains(username))return;
+        if(votes.Count==0){until = Time.time+Experimental.I.voteTime; need = Need();}
+        votes.Add(username);
+        if(votes.Count<need)return;
+        Call();
+        Cast();
+        votes.Clear();
+    }
+    // Experimental.voteNeed, or crowdNeed x sqrt(chatters with a command in the last activeTime), at least 1
+    static int Need(){
+        if(Experimental.I.voteNeed>0)return Experimental.I.voteNeed; // set by hand
+        int active = 0;
+        foreach(var t in seen.Values)if(t>Time.time-Experimental.I.activeTime)active++;
+        return Mathf.Max(1, Mathf.RoundToInt(Experimental.I.crowdNeed*Mathf.Sqrt(active)));
+    }
+}
+
+// attack x fullHPDamage at full HP up to x noHPDamage at 0 HP (Weapon.Damage), no healing (Character.Heal)
+[System.Serializable]
+public class Berserk : ChatSkill{
+    [Tooltip("Attack x this at full HP")]
+    public float fullHPDamage = 2;
+    [Tooltip("Attack x this at 0 HP; in between, by HP")]
+    public float noHPDamage = 4;
+    public Berserk(){chatType = ChatType.berserk; buff = new(){type = BuffType.berserk, duration = 15};}
+    public static float Damage(Character by){
+        var b = GameManager.Instance.summondb.berserk;
+        return by.Has(BuffType.berserk) ? Mathf.Lerp(b.noHPDamage, b.fullHPDamage, (float)by.HP/by.maxHP) : 1;
+    }
+}
