@@ -1,0 +1,85 @@
+# Every push to main: put these scripts into the full Unity project, build WebGL, deploy to GitHub Pages + itch.io
+# Secrets: UNITY_LICENSE UNITY_EMAIL UNITY_PASSWORD GAME_REPO_TOKEN BUTLER_API_KEY
+# Variables: GAME_REPO (owner/name) SCRIPTS_PATH (default Assets/Scripts) ITCH_TARGET (no itch if empty)
+# Settings > Pages > Source: GitHub Actions
+name: webgl
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: webgl
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: scripts
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.GAME_REPO }}
+          token: ${{ secrets.GAME_REPO_TOKEN }}
+          path: game
+          lfs: true
+      - name: Copy scripts into the game
+        run: rsync -a --delete --exclude .git --exclude .github --exclude .claude scripts/ "game/${{ vars.SCRIPTS_PATH || 'Assets/Scripts' }}/"
+      - uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          large-packages: false
+      - uses: actions/cache@v4
+        with:
+          path: game/Library
+          key: Library-WebGL-${{ hashFiles('game/Assets/**', 'game/Packages/**', 'game/ProjectSettings/**') }}
+          restore-keys: Library-WebGL-
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: game
+          targetPlatform: WebGL
+          versioning: None
+          allowDirtyBuild: true # the copied scripts make the game repo dirty
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/WebGL/WebGL
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WebGL
+          path: build/WebGL/WebGL
+
+  pages:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+  itch:
+    needs: build
+    if: vars.ITCH_TARGET != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: WebGL
+          path: build
+      - name: Push to itch.io
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          curl -sSL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q butler.zip -d butler && chmod +x butler/butler
+          butler/butler push build "${{ vars.ITCH_TARGET }}" --userversion "${{ github.sha }}"
