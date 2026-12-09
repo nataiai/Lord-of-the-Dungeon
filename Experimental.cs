@@ -33,6 +33,8 @@ public partial class Experimental : MonoBehaviour{ // Weapons switches: AI/Field
     [ShowIf("separation", true)]
     [Tooltip("Space enemies keep from each other, times their own size (1 = half their diagonal: 0.71 for a 1x1 enemy)")]
     public float enemySpacing = 1f;
+    [Tooltip("Co-op: an enemy keeps chasing its player and now and then (about every this many seconds) picks the nearest again. 0: always the nearest")]
+    public float switchTime = 3;
 
     [Header("Enemy reset: while you're out of its room")]
     [Tooltip("Enemies go back to where they started")]
@@ -61,6 +63,8 @@ public partial class Experimental : MonoBehaviour{ // Weapons switches: AI/Field
     public float testWithoutChatSpawnCooldown = 5f;
     [Tooltip("On: chat potions wait in the summon line with the enemies and use its cooldown. Off: their own line and cooldown (AI/ChatPotion.cs)")]
     public bool potionSamePool = true;
+    [Tooltip("Co-op: chat spawns come this much faster per extra player. 1: 2 players 2x, 3 players 3x. 0: as alone")]
+    [Min(0)] public float spawnSpeedPerPlayer = 1;
     [Tooltip("Off: chat skill words (berserk...) do nothing (AI/ChatSkill.cs)")]
     public bool chatSkills = true;
     [ShowIf("chatSkills", true)]
