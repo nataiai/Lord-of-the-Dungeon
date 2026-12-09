@@ -12,6 +12,12 @@ The owner reads code outside `AI/`; inside `AI/` they barely look.
   No comment on every line, no header essays.
 - Inspector help: `[Tooltip("...")]` on its own line above the field.
 - New singletons: `X.Instance`.
+- One-way calls: a helper returns what happened, the caller acts on it. No calling back
+  and forth (`Player` -> `WeaponCharge` -> `Player`), no flags set now for someone to check
+  later (`hand.fired`). E.g. `WeaponCharge.Check` returns `Charge.Fired`, `Player` plays the anim.
+- Check the case you mean: `==Charge.Held`, not `!=Charge.None`.
+- Shared behaviour lives in the base class as `virtual`, children `override` and call `base`
+  (`Character.Died()` -> `diedFunc`), not a copy or a static per class.
 
 ## Changes
 - Many diffs annoy the owner. Change as few lines as possible; never reformat working code.

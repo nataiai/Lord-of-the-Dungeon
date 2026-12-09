@@ -115,8 +115,9 @@ public class Player : Character
         UpdateAnim();
     }
     void TryAttack(HoldingWeapons hand, ControllerButton button){
-        if(hand.fired){hand.fired = false; ForceAnim(hand);}
-        if(WeaponCharge.Blocks(this, hand, button))return; // charge skills (AI/WeaponCharge.cs)
+        var charge = WeaponCharge.Check(this, hand, button); // charge skills (AI/WeaponCharge.cs)
+        if(charge==Charge.Fired){ForceAnim(hand);return;}
+        if(charge==Charge.Held)return;
         if(!hand.isUsable || !button.isPressed)return;
         ForceAttack(hand);
     }
@@ -133,9 +134,10 @@ public class Player : Character
         transform.position = roomEntryPos;
         currentAnim = null;
     }
-    void Died(){
+    protected override void Died(){
         HP = maxHP; //test
         transform.position = roomEntryPos = new Vector2(0,0);
+        base.Died();
     }
 
     void UpdateAnim(){
@@ -186,10 +188,13 @@ public class Player : Character
         SoundPlayer.PlaySound(SoundPlayer.instance.sd_player_hit);
         if(enableInvincible && isInvincible)return;
         HP-=dmg;
+    }
+    public override void TakeHit(Weapon w, GameObject effect, int dmg, Vector2 from, float knockback){
+        if(enableInvincible && isInvincible)return;
+        base.TakeHit(w, effect, dmg, from, knockback);
         invincibleTime = invincibleCooldownTime+Time.time;
     }
     public override void receiveKnockback(Vector2 pos,float force){
-        if(enableInvincible && isInvincible)return;
         receiveKnockback(pos,force,knockbackResistance);
     }
 }

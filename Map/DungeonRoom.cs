@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public enum RoomType{rest,enemies,traps,boss}
@@ -8,6 +9,13 @@ public class DungeonRoom : MonoBehaviour
     public RoomType roomType=RoomType.enemies; // picks the music
     [PlayModeOnly] public int potionsSpawned;
     public Bounds bounds => spawner.bounds;
+    [Tooltip("Player died: this room comes back as it was at the start (enemies, doors, loot)")]
+    public bool resetOnDeath;
+    DungeonRoom original; // a hidden copy from the start
+    readonly List<Door> trapped = new();
+    bool d_; // shown since the copy
+
+    void OnEnable()=>d_ = true;
 
     public void Spawn(Enemy enemy, Vector2 oriPos,float range){
         var enemies = transform.Find("Enemies");
@@ -21,5 +29,32 @@ public class DungeonRoom : MonoBehaviour
         p.transform.parent = transform;
         LootYoink.OnDrop(p, transform); // slides like dropped loot
         potionsSpawned++;
+    }
+    public void Copy(Transform hidden){if(resetOnDeath)original = Instantiate(this, transform.position, transform.rotation, hidden);} // DungeonMap.Start
+    public void Trap(){ // walked in: its open doors close till its enemies are gone
+        var e = GetComponentInChildren<EventAllEnemiesDefeated>();
+        if(!isActiveAndEnabled || e==null || e.IsConditionTrue())return;
+        foreach(var d in GetComponentsInChildren<Door>(true))if(d.isOpen){d.CloseDoor(); trapped.Add(d);}
+    }
+    public void ResetRoom(){ // the player died, the room is hidden
+        foreach(var d in trapped)if(d)d.OpenNow();
+        trapped.Clear();
+        if(original==null || !d_)return;
+        var nu = Instantiate(original, original.transform.parent); // stays hidden: no Awake
+        Swap(transform, true);
+        Swap(nu.transform, false);
+        spawner = nu.spawner;
+        potionsSpawned = 0;
+        Destroy(nu.gameObject);
+        d_ = false;
+    }
+    void Swap(Transform from, bool old){ // old: its things go. copy: its things come in. RoomTriggers stay
+        for(int i=from.childCount-1;i>=0;i--){
+            var c = from.GetChild(i);
+            bool trigger = c.GetComponent<RoomTrigger>();
+            if(old && trigger)continue;
+            if(old || trigger){c.gameObject.SetActive(false); Destroy(c.gameObject);}
+            else{c.SetParent(transform, true); c.SetAsFirstSibling();}
+        }
     }
 }

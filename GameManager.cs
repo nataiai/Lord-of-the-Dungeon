@@ -44,11 +44,15 @@ public class GameManager: MonoBehaviour{
     }
     void Start(){
         soundPlayer = FindFirstObjectByType<SoundPlayer>();
-        Player.died = _re; // the player died: back to the first room
+        player.diedFunc = _re; // the player died: back to the first room
         _Connect(); // chat connects once, when the game starts
     }
     void Update(){
-        if(testWithoutChat && !Input.GetKeyDown(KeyCode.L) && tmp<Time.time){Spawn(mockEnemy);tmp = Time.time+testWithoutChatSpawnCooldown;}
+        if(testWithoutChat && !Input.GetKey(KeyCode.L) && tmp<Time.time
+            && summondb.RandomUnlocked() is Enemy e && summondb.spawnSkill.Call()){
+            Spawn(e);
+            tmp = Time.time+testWithoutChatSpawnCooldown;
+        }
         var potion = summondb.GetPotionToSpawn(); // before GetToSpawn
         if(potion!=null)currentRoom.SpawnPotion(potion,playerPos,spawnRangeFromPlayer);
         var summon = summondb.GetToSpawn();
@@ -64,6 +68,7 @@ public class GameManager: MonoBehaviour{
     }
     public void _re(){ // back to the first room
         map.currentRoom.gameObject.SetActive(false);
+        map.ResetRooms(); // trapped doors open, resetOnDeath rooms as at the start
         initRoom.gameObject.SetActive(true);
         map.currentRoom = initRoom;
         summondb.NewRoom();

@@ -128,5 +128,4 @@ public partial class HoldingWeapons{
     [System.NonSerialized] public Vector3 lootScale; // size of the loot it was picked up from: a throw keeps that size (zero = 1)
     [System.NonSerialized] public bool charging;
     [System.NonSerialized] public float chargeStart;
-    [System.NonSerialized] public bool fired; // a charge skill attacked: Player plays the attack anim (AI/WeaponCharge.cs)
 }
