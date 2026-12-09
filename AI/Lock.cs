@@ -41,9 +41,8 @@ public class Lock : MonoBehaviour, ILock
     public static bool Swing(HitBox hitBox, HoldingWeapons hand){
         if(hitBox==null || hitBox.weapon==null || !hitBox.weapon.isKey || !hitBox.TryGetComponent(out Collider2D col))return false;
         int n = col.OverlapCollider(new ContactFilter2D().NoFilter(), touching);
-        bool gone = false;
         for(int i=0;i<n;i++)
-            if(TryOpen(touching[i], hitBox.weapon, out bool usedUp) && usedUp && hand.weapon==hitBox.weapon)gone = true; // the key leaves the hand
-        return gone;
+            if(TryOpen(touching[i], hitBox.weapon, out bool usedUp) && usedUp && hand.weapon==hitBox.weapon)return true; // the key leaves the hand
+        return false;
     }
 }

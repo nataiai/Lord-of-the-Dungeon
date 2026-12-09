@@ -12,7 +12,7 @@ public partial class Experimental : MonoBehaviour{ // Weapons switches: AI/Field
     [Tooltip("On: attacks fly up, right, down or left only (the way the sprite faces), never diagonal")]
     public bool fourWayAttack = true;
     [Tooltip("Player is invincible for invincibleCooldownTime after a hit")]
-    public bool enableInvincible = false;
+    public bool enableInvincible = true;
     [Tooltip("Turn the mouse off: no mouse aim or clicks")]
     public bool disableMouse = true;
     [Tooltip("On: hold a weapon button to charge its skill, let go to use it (AI/WeaponCharge.cs)")]

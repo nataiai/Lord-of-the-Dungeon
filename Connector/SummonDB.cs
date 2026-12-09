@@ -41,4 +41,8 @@ public partial class SimpleSummonDB{ // summon order, potions: AI/ChatPotion.cs
         foreach(Enemy e in summonableEnemy)if(unlocked.Contains(e.enemyData) && e.enemyData.enemyName.ToLowerInvariant().Trim()==n)return e;
         return null;
     }
+    public Enemy RandomUnlocked(){
+        var l = summonableEnemy.FindAll(e=>unlocked.Contains(e.enemyData));
+        return l.Count>0 ? l[UnityEngine.Random.Range(0,l.Count)] : null;
+    }
 }
