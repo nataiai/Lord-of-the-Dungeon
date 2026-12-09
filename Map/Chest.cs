@@ -11,6 +11,12 @@ public class Chest : Destructable, ILock
     public bool Fits(Weapon key) => Lock.KeyFits(keyId, key);
     public void Unlock() => keyId = "";
     public bool ConsumesKey => consumeKey;
+    [HideInInspector][SerializeField] Sprite openSprite, closedSprite; // the old place of Sprites
+    [HideInInspector][SerializeField] AudioClip sd_open_chest; // the old place of Sounds
 
+    void Awake(){ // set at the old place: moved
+        if(sprites.Length==0 && closedSprite)sprites = new[]{closedSprite, openSprite};
+        if(sounds.Length==0 && sd_open_chest)sounds = new[]{sd_open_chest};
+    }
     public override void recieveDamage(int dmg,bool isMagical){if(Lock.IsLocked(keyId) && Experimental.I.locks)return; base.recieveDamage(dmg,isMagical);}
 }

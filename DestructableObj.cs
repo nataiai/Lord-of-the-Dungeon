@@ -4,8 +4,8 @@ using UnityEngine;
 
 public class Destructable : MonoBehaviour
 {
-    [SerializeField] Sprite[] sprites; // one per hit
-    [SerializeField] AudioClip[] sounds; // one per hit
+    [SerializeField] protected Sprite[] sprites; // one per hit
+    [SerializeField] protected AudioClip[] sounds; // one per hit
     int index;
     int HP;
     [SerializeField] SpriteRenderer myRender;
