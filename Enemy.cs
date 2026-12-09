@@ -14,7 +14,7 @@ public class Enemy : Character
     public Loot loot;
     [Tooltip("Optional. Weapon to drop, no Loot prefab needed")]
     public Weapon weaponLoot;
-    protected SpriteRenderer sr;
+    SpriteRenderer sr;
     Collider2D col;
     Color originalSRcolor;
     float deathBreathTime;
@@ -23,12 +23,12 @@ public class Enemy : Character
     float born;
     float cooldownTimer;
     bool justSpawn;
-    [PlayModeOnly] public bool notice;
+    bool notice;
     [Tooltip("Tick if the sprite art faces left. It is flipped to face the player")]
     [SerializeField] bool spriteFacesLeft;
     protected virtual bool facesPlayer => true; // false: never flipped (Chest)
     Vector2 way;
-    protected Vector2 home; // where it started (Experimental: Enemy reset)
+    Vector2 home; // where it started (Experimental: Enemy reset)
     Player chased; float switchAt; // co-op: the player it follows; when it picks again
     float leftAt = -1;
 

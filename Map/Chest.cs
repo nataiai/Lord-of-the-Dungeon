@@ -2,7 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class Chest : Destructable, ILock
+public class Chest : Enemy, ILock
 {
     [Tooltip("Not empty: locked, opens with the key weapon of the same keyId")]
     public string keyId;
@@ -11,14 +11,21 @@ public class Chest : Destructable, ILock
     public bool Fits(Weapon key) => Lock.KeyFits(keyId, key);
     public void Unlock() => keyId = "";
     public bool ConsumesKey => consumeKey;
-    [HideInInspector][SerializeField] Sprite openSprite, closedSprite; // the old place of Sprites
-    [HideInInspector][SerializeField] AudioClip sd_open_chest; // the old place of Sounds
+    [SerializeField] Sprite openSprite, closedSprite;
+    [SerializeField] SpriteRenderer myRender;
+    [SerializeField] AudioClip sd_open_chest;
 
-    void Awake()=>OnValidate(); // a build has no OnValidate
-    void OnValidate(){ // set at the old place: moved (editor: shows in the Inspector, saved with the prefab / scene)
-        if(sprites.Length==0 && closedSprite)sprites = new[]{closedSprite, openSprite};
-        if(sounds.Length==0 && sd_open_chest)sounds = new[]{sd_open_chest};
-        if(TryGetComponent(out Rigidbody2D rb))rb.constraints = RigidbodyConstraints2D.FreezeAll; // was an enemy's: can't be pushed
+    bool opened;
+    protected override void Died(){
+        if(opened || !isDead)return;
+        opened = true;
+        if(sd_open_chest!=null)SoundPlayer.PlaySound(sd_open_chest);
+        Loot.Drop(loot, weaponLoot, transform);
+        loot = null; weaponLoot = null;
+        myRender.sprite = openSprite;
     }
-    public override void recieveDamage(int dmg,bool isMagical){if(Lock.IsLocked(keyId) && Experimental.I.locks)return; base.recieveDamage(dmg,isMagical);}
+    public override void recieveDamage(int dmg,bool isMagical){if(Lock.IsLocked(keyId) && Experimental.I.locks)return; HP=0;}
+    protected override void HurtColor(){}
+    protected override bool facesPlayer => false;
+    public override void OnTriggerStay2D(Collider2D other){}
 }

@@ -4,8 +4,7 @@ using UnityEngine;
 
 public class Destructable : MonoBehaviour
 {
-    [SerializeField] protected Sprite[] sprites; // one per hit
-    [SerializeField] protected AudioClip[] sounds; // one per hit
+    [SerializeField] Sprite[] sprites; // one per hit
     int index;
     int HP;
     [SerializeField] SpriteRenderer myRender;
@@ -24,7 +23,6 @@ public class Destructable : MonoBehaviour
     public virtual void recieveDamage(int dmg,bool isMagical){
         if(isMagical)return;
         HP-=1;
-        if(index<sounds.Length && sounds[index]!=null)SoundPlayer.PlaySound(sounds[index]);
         if(++index<sprites.Length)myRender.sprite=sprites[index];
         if(HP==0)Died();
     }
