@@ -47,8 +47,7 @@ public class ThrownWeapon : MonoBehaviour
         var t = go.AddComponent<ThrownWeapon>();
         if(weapon.throwSettings.shadowHeight>0)t.shadow = SpriteCopy.Shadow(sr, go.transform).transform;
         t.radius = Mathf.Max(weapon.throwSettings.size,0.05f);
-        var col = go.AddComponent<CircleCollider2D>();
-        col.radius = t.radius/Mathf.Max(go.transform.lossyScale.x,0.01f); col.isTrigger = true; // throwSettings.size stays its real size
+        Slide.Circle(go, t.radius); // throwSettings.size stays its real size
         t.rb = Slide.Body(go);
         t.weapon = weapon; t.thrower = by;
         t.damage = weapon.Damage(by, weapon.throwSettings.damage);

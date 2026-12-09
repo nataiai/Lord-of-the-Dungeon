@@ -120,9 +120,17 @@ public static class WeaponCharge
         }
     }
     static void Smash(HoldingWeapons hand, Player p, ChargeSettings cs){ // a circle round the player, pushing all from its center
+        if(cs.effect!=null)PlayOnce.Spawn(cs.effect, p.center);
+        if(cs.smashHitBox){ // a hitbox: breaks crates too, no falloff
+            var hb = hand.SpawnHitBox(p, Vector2.zero, Vector2.zero, cs.damage);
+            foreach(var col in hb.GetComponents<Collider2D>())col.enabled = false;
+            Slide.Circle(hb.gameObject, cs.radius);
+            hb.transform.position = hb.playerPos = p.center;
+            hb.knockback *= cs.knockback;
+            return;
+        }
         foreach(var col in Physics2D.OverlapCircleAll(p.center, cs.radius))
             if(col.TryGetComponent(out Character c) && p.IsEnemyOf(c) && !(c is Enemy e && !e.fights))Hit(hand, p, c, cs, p.center, cs.radius);
-        if(cs.effect!=null)PlayOnce.Spawn(cs.effect, p.center);
     }
     static void Hit(HoldingWeapons hand, Player p, Character c, ChargeSettings cs, Vector2 from, float reach){ // falloff: less the further from the player
         var w = hand.weapon; float k = 1-cs.falloff*Mathf.Clamp01(Vector2.Distance(p.center, c.center)/reach);
