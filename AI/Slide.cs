@@ -15,6 +15,8 @@ public static class Slide
         rb = go.AddComponent<Rigidbody2D>(); rb.bodyType = RigidbodyType2D.Kinematic; rb.useFullKinematicContacts = true;
         return rb;
     }
+    // a trigger circle of radius in world units, whatever go's scale
+    public static void Circle(GameObject go, float radius){var c = go.AddComponent<CircleCollider2D>(); c.radius = radius/Mathf.Max(go.transform.lossyScale.x,0.01f); c.isTrigger = true;}
     // a slide radius from its sprite
     public static float Radius(GameObject go){
         var sr = go.GetComponentInChildren<SpriteRenderer>();

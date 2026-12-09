@@ -111,6 +111,10 @@ public class ChargeSettings{ // Weapon.chargeSettings
     [Tooltip("Damage and knockback lost with distance from the player: 0 = none, 1 = nothing at the far edge")]
     public float falloff = 0;
     [ShowIf("autoAttack", false)]
+    [ShowIf("skill", WeaponSkill.Smash)]
+    [Tooltip("Smash: a circle hitbox (breaks crates, no falloff). Off: hits each enemy in the circle")]
+    public bool smashHitBox = true;
+    [ShowIf("autoAttack", false)]
     [ShowIf("skill", WeaponSkill.Chain)]
     [Tooltip("Chain: most enemies it hits")]
     public int maxTargets = 4;
