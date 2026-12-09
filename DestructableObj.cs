@@ -7,7 +7,7 @@ public class Destructable : MonoBehaviour
     [SerializeField] Sprite[] sprites; // one per hit
     int index;
     int HP;
-    [SerializeField] protected SpriteRenderer myRender;
+    [SerializeField] SpriteRenderer myRender;
     [SerializeField] int hitUntillBreak=1;
     [SerializeField] bool destroyAfterDead;
     [SerializeField] Loot loot;
