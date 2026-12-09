@@ -29,6 +29,7 @@ public abstract class Character : MonoBehaviour // remove abstract and fix comba
     public abstract CombatStat combatStat{get;set;}
     public abstract int maxHP{get;set;}
     [PlayModeOnly] public Vector2 movement;
+    [PlayModeOnly] public Vector2 push; // knockback, a dash: slows down each frame, the walk on top (StuntMech)
     Vector2 _looking;
     public Vector2 looking{get => _looking;set => _looking = value.normalized;}
     [PlayModeOnly] public int animFacing; //up = 0, right = 1, down = 2, left = 3
@@ -55,16 +56,17 @@ public abstract class Character : MonoBehaviour // remove abstract and fix comba
     public bool isStunned => stunTime>Time.time; // knocked back or frozen
     public void stopFacing(){stopFacingTime=Time.time+.1f;} // keeps its facing a moment, call it every frame
     public bool canFace => stopFacingTime<Time.time;
-    protected bool StuntMech(float recover, Vector2 walk=default){ // walk: the push slows down to that (walking in a knockback)
+    protected bool StuntMech(float recover, Vector2 walk=default){ // walk: walking in a knockback
         if(stunTime<=Time.time)return false;
-        rb.velocity = walk+(rb.velocity-walk)*Mathf.Exp(-recover*Time.deltaTime);
-        if((rb.velocity-walk).magnitude<0.5f)stunTime=0;
+        push*=Mathf.Exp(-recover*Time.deltaTime);
+        rb.velocity = walk+push;
+        if(push.magnitude<0.5f)stunTime=0;
         return true;
     }
     public virtual void receiveKnockback(Vector2 pos,float force)=>receiveKnockback(pos,force,0);
     public void receiveKnockback(Vector2 pos,float force,float resistance){
         Vector2 dir = Quaternion.Euler(0,0,Random.Range(-10f,10f)) * ((Vector2)transform.position-pos);
-        rb.velocity = force * dir.normalized * (1-resistance);
+        rb.velocity = push = force * dir.normalized * (1-resistance);
         stunTime = Time.time + 1;
     }
 

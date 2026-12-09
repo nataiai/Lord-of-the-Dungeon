@@ -139,6 +139,7 @@ public class Player : Character
     }
     public void Respawn(){
         transform.position = roomEntryPos;
+        push = Vector2.zero; // no slide out of a hole
         currentAnim = null;
     }
     protected override void Died(){

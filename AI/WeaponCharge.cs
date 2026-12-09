@@ -100,7 +100,7 @@ public static class WeaponCharge
         if(multi.stun)new BuffEffect.Buff{type = BuffType.stun, duration = Gap(hb.weapon, multi)+.1f, isStackable = true}.CopyTo(hb.gameObject);
     }
     static IEnumerator Lunge(HoldingWeapons hand, Player p, Vector2 dir, ChargeSettings cs){
-        p.rb.velocity = dir*cs.dashSpeed;
+        p.push = dir*cs.dashSpeed;
         p.froze(); // no walking while it dashes
         yield return new WaitForSeconds(.15f);
         Spawn(hand, p, dir, cs.damage, 1);
