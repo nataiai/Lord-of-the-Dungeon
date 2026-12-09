@@ -192,9 +192,9 @@ public class Player : Character
         if(enableInvincible && isInvincible)return;
         HP-=dmg;
     }
-    public override void TakeHit(Weapon w, GameObject effect, int dmg, Vector2 from, float knockback){
+    public override void TakeHit(Weapon w, GameObject effect, int dmg, Vector2 from, float knockback, bool isMagical=false){
         if(enableInvincible && isInvincible)return;
-        base.TakeHit(w, effect, dmg, from, knockback);
+        base.TakeHit(w, effect, dmg, from, knockback, isMagical);
         invincibleTime = invincibleCooldownTime+Time.time;
     }
     public override void receiveKnockback(Vector2 pos,float force){
