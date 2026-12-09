@@ -112,7 +112,9 @@ public class Player : Character
         if(Experimental.I.lookFollowMovement){if(isMoving)looking = movement;}
         else if(controller.looking.magnitude>0)looking = controller.looking;
         else if(!isLooking)looking = movement;
-        if(!StuntMech(8*Floating.Friction(this)))rb.velocity = movement * initSpeed;
+        float recover = 8*Floating.Friction(this);
+        if(!StuntMech(recover))rb.velocity = movement * initSpeed;
+        else if(Experimental.I.walkInKnockback && !isFrozen)rb.velocity += movement*initSpeed*recover*Time.deltaTime; // up to its walk speed
         if(ThrownWeapon.TryThrow(this)){UpdateAnim(); return;}
         TryAttack(lWeapon, controller.attackLeft);
         TryAttack(rWeapon, controller.attackRight);
@@ -199,7 +201,6 @@ public class Player : Character
         base.TakeHit(w, effect, dmg, from, knockback, isMagical);
         invincibleTime = invincibleCooldownTime+Time.time;
     }
-    public override bool IsEnemyOf(Character c)=>base.IsEnemyOf(c) || Experimental.I.friendlyFire && c is Player && c!=this; // co-op
     public override void receiveKnockback(Vector2 pos,float force){
         receiveKnockback(pos,force,knockbackResistance);
     }

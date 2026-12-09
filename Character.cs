@@ -38,18 +38,19 @@ public abstract class Character : MonoBehaviour // remove abstract and fix comba
     public bool isMoving => movement.magnitude > 0;
     public bool isLooking => looking.magnitude > 0;
     public Rigidbody2D rb;
-    float stunTime, stopFacingTime;
+    float stunTime, stopFacingTime, frozeTime;
     Collider2D _col;
     public Collider2D bodyCollider{get{if(!_col)_col = GetComponent<Collider2D>(); return _col;}}
     public Vector2 center => bodyCollider?(Vector2)bodyCollider.bounds.center:(Vector2)transform.position;
     public virtual Team team => Team.Neutral;
-    public virtual bool IsEnemyOf(Character c) => c!=null && c.team!=team;
+    public bool IsEnemyOf(Character c) => c!=null && c!=this && (c.team!=team || Experimental.I.friendlyFire.HasFlag(team));
     public System.Action diedFunc; // GameManager._re
     protected virtual void Died()=>diedFunc?.Invoke();
 
     protected void setAnimFacing(Vector2 v){if(canFace)animFacing = _setAnimFacing(v);}
     protected virtual int _setAnimFacing(Vector2 looking)=>Direction.facing(looking);
-    public void froze(){stunTime=Time.time+1;}
+    public void froze(){stunTime=frozeTime=Time.time+1;}
+    public bool isFrozen => frozeTime>Time.time; // stunned by froze (a stun buff, dialogue, a dash), not by a knockback
     public bool isStunned => stunTime>Time.time; // knocked back or frozen
     public void stopFacing(){stopFacingTime=Time.time+.1f;} // keeps its facing a moment, call it every frame
     public bool canFace => stopFacingTime<Time.time;
