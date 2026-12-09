@@ -44,6 +44,7 @@ public abstract class Character : MonoBehaviour // remove abstract and fix comba
     public Vector2 center => bodyCollider?(Vector2)bodyCollider.bounds.center:(Vector2)transform.position;
     public virtual Team team => Team.Neutral;
     public bool IsEnemyOf(Character c) => c!=null && c.team!=team;
+    public System.Action diedFunc; // GameManager._re
 
     protected void setAnimFacing(Vector2 v){if(canFace)animFacing = _setAnimFacing(v);}
     protected virtual int _setAnimFacing(Vector2 looking)=>Direction.facing(looking);
@@ -69,6 +70,16 @@ public abstract class Character : MonoBehaviour // remove abstract and fix comba
         Heal(amount);
         var healEffect = GameManager.Instance.healEffect;
         if(healEffect!=null)PlayOnce.Spawn(healEffect, transform.position, transform);
+    }
+    public void InstantItemUse(InstantItem item){
+        if(item==null)return;
+        if(item.usableItemType==ItemType.Heal)HealWithEffect(item.healAmount);
+    }
+    public void TakeHit(Weapon w, GameObject effect, int dmg, Vector2 from, float knockback){ // a weapon's hit: HitBox, thrown, boomerang. w null: an enemy's touch
+        if(w!=null)SoundPlayer.PlaySound(w.hitSound);
+        if(effect!=null)PlayOnce.Spawn(effect, center, transform);
+        recieveDamage(dmg, w!=null && w.isMagical);
+        receiveKnockback(from, knockback);
     }
 
     public virtual void recieveDamage(int dmg,bool isMagical=false){

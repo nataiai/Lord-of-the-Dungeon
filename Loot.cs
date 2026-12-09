@@ -34,7 +34,6 @@ public class Loot : MonoBehaviour
             if(lootType==LootType.weapon)PickWeaponHandle(player);
             if(lootType==LootType.chatSkill)PickChatSkillHandle(player);
             if(lootType==LootType.instantItem)InstantItemUse(player);
-            GameManager.Instance.ui.UpdateWeap();
         }
     }
     void InstantItemUse(Player player)
@@ -43,7 +42,7 @@ public class Loot : MonoBehaviour
         Destroy(gameObject);
     }
     void PickWeaponHandle(Player player){
-        if(TryFill(player.lWeapon)){GameManager.Instance._Connect();return;}
+        if(TryFill(player.lWeapon))return;
         if(TryFill(player.rWeapon))return;
         var c = GameManager.Instance.controller;
         if(c.attackLeft.isPressed)Swap(player.lWeapon);
@@ -63,7 +62,7 @@ public class Loot : MonoBehaviour
     }
 
     public static void Drop(Loot prefab, Weapon weapon, Transform from){
-        if(prefab!=null){var p = Instantiate(prefab, from.position, Quaternion.identity); p.transform.parent = from.parent; AIHooks.OnDrop(p, from);}
+        if(prefab!=null){var p = Instantiate(prefab, from.position, Quaternion.identity); p.transform.parent = from.parent; LootYoink.OnDrop(p, from);}
         if(weapon==null)return;
         var go = new GameObject(weapon.name+" loot");
         go.transform.position = from.position;
@@ -76,6 +75,6 @@ public class Loot : MonoBehaviour
         var loot = go.AddComponent<Loot>();
         loot.lootType = LootType.weapon;
         loot.weaponLoot = weapon;
-        AIHooks.OnDrop(loot, from);
+        LootYoink.OnDrop(loot, from);
     }
 }

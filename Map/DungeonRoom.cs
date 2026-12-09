@@ -19,7 +19,7 @@ public class DungeonRoom : MonoBehaviour
     public void SpawnPotion(Loot potion, Vector2 oriPos,float range){
         var p = spawner.Spawn(potion,oriPos,range);
         p.transform.parent = transform;
-        AIHooks.OnDrop(p, transform); // slides like dropped loot
+        LootYoink.OnDrop(p, transform); // slides like dropped loot
         potionsSpawned++;
     }
 }
