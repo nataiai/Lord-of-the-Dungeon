@@ -54,10 +54,10 @@ public abstract class Character : MonoBehaviour // remove abstract and fix comba
     public bool isStunned => stunTime>Time.time; // knocked back or frozen
     public void stopFacing(){stopFacingTime=Time.time+.1f;} // keeps its facing a moment, call it every frame
     public bool canFace => stopFacingTime<Time.time;
-    protected bool StuntMech(float recover){
+    protected bool StuntMech(float recover, Vector2 walk=default){ // walk: the push slows down to that (walking in a knockback)
         if(stunTime<=Time.time)return false;
-        rb.velocity*=Mathf.Exp(-recover*Time.deltaTime);
-        if(rb.velocity.magnitude<0.5f)stunTime=0;
+        rb.velocity = walk+(rb.velocity-walk)*Mathf.Exp(-recover*Time.deltaTime);
+        if((rb.velocity-walk).magnitude<0.5f)stunTime=0;
         return true;
     }
     public virtual void receiveKnockback(Vector2 pos,float force)=>receiveKnockback(pos,force,0);

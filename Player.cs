@@ -114,8 +114,8 @@ public class Player : Character
         else if(controller.looking.magnitude>0)looking = controller.looking;
         else if(!isLooking)looking = movement;
         float recover = 8*Floating.Friction(this);
-        if(!StuntMech(recover))rb.velocity = movement * initSpeed;
-        else if(Experimental.I.walkInKnockback && !isFrozen)rb.velocity += movement*initSpeed*recover*Time.deltaTime; // up to its walk speed
+        bool steer = Experimental.I.walkInKnockback && !isFrozen;
+        if(!StuntMech(recover, steer ? movement*initSpeed : Vector2.zero))rb.velocity = movement * initSpeed;
         if(ThrownWeapon.TryThrow(this)){UpdateAnim(); return;}
         TryAttack(lWeapon, controller.attackLeft);
         TryAttack(rWeapon, controller.attackRight);
