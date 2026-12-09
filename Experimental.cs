@@ -15,6 +15,8 @@ public partial class Experimental : MonoBehaviour{ // Weapons switches: AI/Field
     public bool enableInvincible = true;
     [Tooltip("Friendly fire, who hits their own side: Player = players hit players (co-op), Enemy = enemies hit enemies, Everything = both")]
     public Team friendlyFire;
+    [Tooltip("Damage of a player's hit on another player (friendlyFire Player). 0: the weapon's damage")]
+    public int teamDamage = 1;
     [Tooltip("On: the player can walk while knocked back (it steers the push, up to its walk speed). Off: it waits until the push slows down")]
     public bool walkInKnockback = false;
     [Tooltip("Turn the mouse off: no mouse aim or clicks")]

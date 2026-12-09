@@ -44,6 +44,7 @@ public abstract class Character : MonoBehaviour // remove abstract and fix comba
     public Vector2 center => bodyCollider?(Vector2)bodyCollider.bounds.center:(Vector2)transform.position;
     public virtual Team team => Team.Neutral;
     public bool IsEnemyOf(Character c) => c!=null && c!=this && (c.team!=team || Experimental.I.friendlyFire.HasFlag(team));
+    public virtual int DamageTo(Character c, int dmg)=>dmg; // Player: less to the other players
     public System.Action diedFunc; // GameManager._re
     protected virtual void Died()=>diedFunc?.Invoke();
 
