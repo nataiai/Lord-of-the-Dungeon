@@ -96,6 +96,7 @@ public class Player : Character
     [Tooltip("Fall down animation when it falls in a hole (a state with this clip's name in its Animator). Empty: it shrinks away")]
     public AnimationClip fallClip;
     [PlayModeOnly] public Vector2 roomEntryPos;
+    Vector2 startPos;
 
     public override int HP{get=>GameManager.Instance.player._HP;set=>GameManager.Instance.player._HP=value;}
 
@@ -103,7 +104,7 @@ public class Player : Character
         HP = maxHP;
         controller = GameManager.Instance.controller;
         if(TryGetComponent(out Controller own))controller = own;
-        roomEntryPos = transform.position;
+        roomEntryPos = startPos = transform.position;
         invincibleTime = Time.time;
     }
     void Update(){
@@ -144,7 +145,8 @@ public class Player : Character
     }
     protected override void Died(){
         HP = maxHP; //test
-        foreach(var p in GameManager.Instance.players)p.transform.position = p.roomEntryPos = new Vector2(0,0);
+        var p1 = GameManager.Instance.player.startPos;
+        foreach(var p in GameManager.Instance.players)p.transform.position = p.roomEntryPos = new Vector2(0,0)+p.startPos-p1; // co-op: apart, as they started
         foreach(var p in GameManager.Instance.players)p.ClearBuffs(); // chat buffs end at death too
         base.Died();
     }
