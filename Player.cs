@@ -67,6 +67,7 @@ public class Player : Character
     public float _initSpeed=1;
     public float initSpeed=>_initSpeed;
     public override Team team=>Team.Player;
+    protected override bool walksInKnockback => Experimental.I.walkInKnockback;
     public int _maxHP = 4;
     public override int maxHP{get=>GameManager.Instance.player._maxHP;set=>GameManager.Instance.player._maxHP=value;}
     bool enableInvincible => Experimental.I.enableInvincible;
@@ -112,7 +113,9 @@ public class Player : Character
         if(Experimental.I.lookFollowMovement){if(isMoving)looking = movement;}
         else if(controller.looking.magnitude>0)looking = controller.looking;
         else if(!isLooking)looking = movement;
-        if(!StuntMech(8*Floating.Friction(this)))rb.velocity = movement * initSpeed;
+        float recover = 8*Floating.Friction(this);
+        rb.velocity = movement * initSpeed;
+        StuntMech(recover);
         if(ThrownWeapon.TryThrow(this)){UpdateAnim(); return;}
         TryAttack(lWeapon, controller.attackLeft);
         TryAttack(rWeapon, controller.attackRight);
@@ -136,6 +139,7 @@ public class Player : Character
     }
     public void Respawn(){
         transform.position = roomEntryPos;
+        push = Vector2.zero; // no slide out of a hole
         currentAnim = null;
     }
     protected override void Died(){

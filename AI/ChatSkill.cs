@@ -138,7 +138,7 @@ public class Floating : ChatSkill{
     }
 }
 // earthquake / quake: shakes push every enemy (chat's and chests too) and every player at once, each a random way;
-// stunned until Buff > Duration after the last shake. Not a player while invincible (buff or the frames after a hit) or floating.
+// stunned while pushed, like any knockback. Not a player while invincible (buff or the frames after a hit) or floating.
 [System.Serializable]
 public class Earthquake : ChatSkill{
     [Tooltip("How hard each shake pushes the enemies and the players, each a random way")]
@@ -147,7 +147,7 @@ public class Earthquake : ChatSkill{
     public int shakes = 30;
     [Tooltip("Seconds the shakes are spread over")]
     public float shakeTime = 1.5f;
-    public Earthquake(){chatType = ChatType.earthquake; cooldown = 45; buff = new(){type = BuffType.stun, duration = 3};}
+    public Earthquake(){chatType = ChatType.earthquake; cooldown = 45;}
     public override bool CanCast()=>!Experimental.I.quakeNeedsEnemies || Object.FindObjectsByType<Enemy>(FindObjectsSortMode.None).Length>0;
     public override void Cast()=>GameManager.Instance.StartCoroutine(Shakes()); // once for all, not per player
     IEnumerator Shakes(){
@@ -157,8 +157,5 @@ public class Earthquake : ChatSkill{
             yield return new WaitForSeconds(shakeTime/shakes);
         }
     }
-    void Shake(Character c){ // a push a random way, and its stun (Buff)
-        buff.CopyTo(c.gameObject);
-        c.receiveKnockback((Vector2)c.transform.position-Random.insideUnitCircle.normalized, knockback);
-    }
+    void Shake(Character c)=>c.receiveKnockback((Vector2)c.transform.position-Random.insideUnitCircle.normalized, knockback); // a push a random way
 }
