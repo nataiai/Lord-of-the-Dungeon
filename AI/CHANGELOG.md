@@ -48,6 +48,12 @@ Keys       >> a weapon with a keyId is a key. A Door / Chest / Lock with a keyId
            The key with the same keyId opens it, swung or thrown.
 [TWEAK]    keyId on the weapon and on the Door / Chest;  consumeKey = key is used up (default off)
 
+Chests     not counted as enemies (Enemy.fights / Enemy.FindFighting): rooms with chests clear, Needs Enemies skips them.
+Mimic      Chest > mimic: a chest that wakes when you come close (its Enemy Data > noticeRange) or hit it:
+           then it bites, turns to you, takes damage and dies like an enemy (counts as one). Asleep in its place
+           (Experimental > forgetPlayer, resetPosition: after you leave) it's a closed chest again, facing as at the start.
+[SETUP]    a mimic chest: its own Enemy Data (speed, HP, noticeRange; Chest's has speed 0, noticeRange 9999), an Animator for awake.
+
 Loot       dropped loot slides and bounces (placed loot stays put; still falls in Holes).
 [TWEAK]    in code: LootYoink.speed / deceleration / bounciness (AI/Yoink.cs)
 
@@ -73,7 +79,7 @@ Chat skills chat types a skill's word (3+ letters: "ber" works). A crowd vote ca
                          The player looks red (Berserk > Color: a copy on top, AI/SpriteCopy.cs, for now; nicer: an aura prefab in Berserk > Buff > Effect)
              invincible  no damage, no knockback (10 s)
              shields     magicshield / physicalshield: block magic / physical damage (15 s). Enemy data > isMagical: its touch is magic (Ghost)
-             earthquake  or quake (cooldown 45): shakes push every enemy (chat's and chests too) and every player at once,
+             earthquake  or quake (cooldown 45): shakes push every enemy (chat's too; not chests, sleeping mimics) and every player at once,
                          each a random way (Summondb > Earthquake > Knockback; Shakes in Shake Time: 30 in 1.5 s), stunned until the push slows down.
                          Not a player while invincible (buff, or the frames after a hit).
                          Summondb > Earthquake > Needs Enemies: on = no enemies, no votes (it would only stun the players)

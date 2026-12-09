@@ -11,8 +11,7 @@ public class Skill
     public bool needsEnemies;
     protected float lastUse;
     float speed=>chatType==ChatType.summon?GameManager.Instance.spawnSpeed:1; // co-op: summons come faster
-    public bool isReady=>lastUse+cooldown/speed<Time.time && (!needsEnemies || anyEnemy);
-    static bool anyEnemy=>System.Array.Exists(Object.FindObjectsByType<Enemy>(FindObjectsSortMode.None), e=>e is not Chest); // chests don't count
+    public bool isReady=>lastUse+cooldown/speed<Time.time && (!needsEnemies || Enemy.FindFighting()!=null);
     public float precReady=>Mathf.Min((Time.time-lastUse)*speed/cooldown,1);
     public float getReloadPercent()=>precReady;
     void Start(){lastUse = Time.time;}

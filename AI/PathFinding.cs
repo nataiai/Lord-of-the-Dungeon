@@ -138,7 +138,7 @@ public static class PathFinding
     }
     static bool IsWall(Collider2D col){
         if(col.isTrigger)return col.GetComponent<Hole>(); // walkers go around holes; other triggers (doors, loot, hitboxes) are open. Flyers don't pathfind
-        var ch = col.GetComponentInParent<Character>(); return ch==null || ch is Chest;
+        var ch = col.GetComponentInParent<Character>(); return ch==null || ch is Enemy e && !e.fights;
     }
 
     public static void DrawGizmos(Collider2D walker){ // Scene view: cells blocked for this walker's size (with the margin) in red

@@ -23,12 +23,14 @@ public class Enemy : Character
     float born;
     float cooldownTimer;
     bool justSpawn;
-    bool notice;
+    protected bool notice;
     [Tooltip("Tick if the sprite art faces left. It is flipped to face the player")]
     [SerializeField] bool spriteFacesLeft;
     protected virtual bool facesPlayer => true; // false: never flipped (Chest)
+    public virtual bool fights => true; // false: a chest, a sleeping mimic
+    public static Enemy FindFighting()=>System.Array.Find(FindObjectsByType<Enemy>(FindObjectsSortMode.None), e=>e.fights); // in the room, or null
     Vector2 way;
-    Vector2 home; // where it started (Experimental: Enemy reset)
+    protected Vector2 home; // where it started (Experimental: Enemy reset)
     Player chased; float switchAt; // co-op: the player it follows; when it picks again
     float leftAt = -1;
 
