@@ -90,6 +90,7 @@ public class Player : Character
     public float invincibleCooldownTime;
     [PlayModeOnly] public float invincibleTime;
     public bool isInvincible => invincibleTime>Time.time;
+    public bool immune => enableInvincible && isInvincible || Has(BuffType.invincible); // no damage, no knockback
     [PlayModeOnly] public bool forceAnim;
     [Tooltip("Fall down animation when it falls in a hole (a state with this clip's name in its Animator). Empty: it shrinks away")]
     public AnimationClip fallClip;
@@ -111,7 +112,7 @@ public class Player : Character
         if(Experimental.I.lookFollowMovement){if(isMoving)looking = movement;}
         else if(controller.looking.magnitude>0)looking = controller.looking;
         else if(!isLooking)looking = movement;
-        if(!StuntMech(8))rb.velocity = movement * initSpeed;
+        if(!StuntMech(8*Floating.Friction(this)))rb.velocity = movement * initSpeed;
         if(ThrownWeapon.TryThrow(this)){UpdateAnim(); return;}
         TryAttack(lWeapon, controller.attackLeft);
         TryAttack(rWeapon, controller.attackRight);
@@ -140,6 +141,7 @@ public class Player : Character
     protected override void Died(){
         HP = maxHP; //test
         foreach(var p in GameManager.Instance.players)p.transform.position = p.roomEntryPos = new Vector2(0,0);
+        foreach(var p in GameManager.Instance.players)p.ClearBuffs(); // chat buffs end at death too
         base.Died();
     }
 
@@ -189,11 +191,11 @@ public class Player : Character
     public override void recieveDamage(int dmg, bool isMagical=false){
         base.recieveDamage(dmg,isMagical);
         SoundPlayer.PlaySound(SoundPlayer.instance.sd_player_hit);
-        if(enableInvincible && isInvincible)return;
+        if(immune || Has(isMagical?BuffType.magicShield:BuffType.physicalShield))return;
         HP-=dmg;
     }
     public override void TakeHit(Weapon w, GameObject effect, int dmg, Vector2 from, float knockback, bool isMagical=false){
-        if(enableInvincible && isInvincible)return;
+        if(immune)return;
         base.TakeHit(w, effect, dmg, from, knockback, isMagical);
         invincibleTime = invincibleCooldownTime+Time.time;
     }

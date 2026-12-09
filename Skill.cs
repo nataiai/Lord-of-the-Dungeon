@@ -7,7 +7,7 @@ public class Skill
 {
     public ChatType chatType;
     public float cooldown;
-    float lastUse;
+    protected float lastUse;
     public bool isReady=>lastUse+cooldown<Time.time;
     public float precReady=>Mathf.Min((Time.time-lastUse)/cooldown,1);
     public float getReloadPercent()=>precReady;

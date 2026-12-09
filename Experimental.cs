@@ -61,6 +61,29 @@ public partial class Experimental : MonoBehaviour{ // Weapons switches: AI/Field
     public float testWithoutChatSpawnCooldown = 5f;
     [Tooltip("On: chat potions wait in the summon line with the enemies and use its cooldown. Off: their own line and cooldown (AI/ChatPotion.cs)")]
     public bool potionSamePool = true;
+    [Tooltip("Off: chat skill words (berserk...) do nothing (AI/ChatSkill.cs)")]
+    public bool chatSkills = true;
+    [ShowIf("chatSkills", true)]
+    [Tooltip("Test: number keys vote, like one chatter named keys: 1 = Summondb's first skill (berserk), 2 the next...")]
+    public bool skillKeys = true;
+    [ShowIf("chatSkills", true)]
+    [Tooltip("Votes a skill needs. 0: by crowdNeed and how many chatters are active")]
+    public int voteNeed = 0;
+    [ShowIf("chatSkills", true)]
+    [Tooltip("Skill votes need this x sqrt(chatters with a command in the last activeTime), at least 1. 0 = one is enough")]
+    public float crowdNeed = 1;
+    [ShowIf("chatSkills", true)]
+    [Tooltip("Seconds a vote stays open after its first voter")]
+    public float voteTime = 20;
+    [ShowIf("chatSkills", true)]
+    [Tooltip("Seconds a chatter counts as active after a command (for crowdNeed)")]
+    public float activeTime = 120;
+    [ShowIf("chatSkills", true)]
+    [Tooltip("Letters a skill word needs: 3 = \"ber\" votes berserk, \"b\" doesn't")]
+    public int skillMinLetters = 3;
+    [ShowIf("chatSkills", true)]
+    [Tooltip("On: no earthquake votes while there are no enemies (it would only stun the players)")]
+    public bool quakeNeedsEnemies = false;
 
     [Header("Inspector")]
     [Tooltip("On: [PlayModeOnly] fields show (and can be edited) while playing. Off: always hidden")]
