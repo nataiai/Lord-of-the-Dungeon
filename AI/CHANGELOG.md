@@ -169,3 +169,5 @@ Chat skill a new one: a ChatType at the END of the enum (saved as numbers), a ro
            a case in Chat.addToDB. Queued ones: a ChatLine child, like AI/ChatPotion.cs.
            Voted ones: a ChatSkill child (AI/ChatSkill.cs: its word and buff in its constructor; override Cast(p) for more than its buff
            on each player, or Cast() for one cast for all), a Summondb field, in Summondb.skills. No case in addToDB: ChatSkill.Read votes.
+Charge     shots + spread on any skill (Big, Flurry, Lunge, Multi); knockback x per skill; Spin can turn over spinTime with a spinClip anim;
+           Smash: hits all in radius, pushed from the player; Chain: nearest enemy, then the nearest to it, up to maxTargets; falloff by distance; effect anim sprite
