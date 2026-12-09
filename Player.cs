@@ -194,7 +194,7 @@ public class Player : Character
         anim.speed = cooldown!=0?Mathf.Max(toAnim.length / cooldown, 1):1;
     }
 
-    public override int DamageTo(Character c, int dmg)=>c is Player && Experimental.I.teamDamage>0 ? Experimental.I.teamDamage : dmg;
+    public override int DamageTo(Character c, int dmg)=>c is Player && Experimental.I.teamDamage>-1 ? Experimental.I.teamDamage : dmg;
     public override void recieveDamage(int dmg, bool isMagical=false){
         base.recieveDamage(dmg,isMagical);
         SoundPlayer.PlaySound(SoundPlayer.instance.sd_player_hit);
