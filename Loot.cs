@@ -44,7 +44,7 @@ public class Loot : MonoBehaviour
     void PickWeaponHandle(Player player){
         if(TryFill(player.lWeapon))return;
         if(TryFill(player.rWeapon))return;
-        var c = GameManager.Instance.controller;
+        var c = player.controller;
         if(c.attackLeft.isPressed)Swap(player.lWeapon);
         else if(c.attackRight.isPressed)Swap(player.rWeapon);
     }
