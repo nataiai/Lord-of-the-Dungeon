@@ -53,7 +53,9 @@ Chest      a Destructable now, not an enemy: rooms with chests clear, chat spawn
 [SETUP]    the Chest prefab: Destructable fields (Hit Untill Break 1) on Chest; its Rigidbody2D Static (or remove it).
            Loot, Weapon Loot, My Render keep their values; Enemy Data and the Enemy ones go.
 Mimic      Mimic.cs: an enemy that sits still until you come close (its Enemy Data > noticeRange) or hit it,
-           no bite, no turning till then. Make it like an enemy: a Mimic Enemy Data, an idle animation that looks like a chest.
+           no bite, no turning till then. Make it like an enemy: a Mimic Enemy Data, Mimic > Closed Sprite (a closed chest).
+           Asleep in its place it shows Closed Sprite (its Animator paused), facing as at the start; back there after you leave
+           (Experimental > forgetPlayer, resetPosition).
 
 Loot       dropped loot slides and bounces (placed loot stays put; still falls in Holes).
 [TWEAK]    in code: LootYoink.speed / deceleration / bounciness (AI/Yoink.cs)

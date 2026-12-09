@@ -14,7 +14,7 @@ public class Enemy : Character
     public Loot loot;
     [Tooltip("Optional. Weapon to drop, no Loot prefab needed")]
     public Weapon weaponLoot;
-    SpriteRenderer sr;
+    protected SpriteRenderer sr;
     Collider2D col;
     Color originalSRcolor;
     float deathBreathTime;
@@ -28,7 +28,7 @@ public class Enemy : Character
     [SerializeField] bool spriteFacesLeft;
     protected virtual bool facesPlayer => true; // false: never flipped (Chest)
     Vector2 way;
-    Vector2 home; // where it started (Experimental: Enemy reset)
+    protected Vector2 home; // where it started (Experimental: Enemy reset)
     Player chased; float switchAt; // co-op: the player it follows; when it picks again
     float leftAt = -1;
 
