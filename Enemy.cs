@@ -9,12 +9,12 @@ public class Enemy : Character
     public override Team team=>Team.Enemy;
     public override CombatStat combatStat{get=>enemyData.combatStat;set{}}
     public override int maxHP{get=>enemyData.maxHP;set{}}
-    [SerializeField] Animator anim;
+    [SerializeField] protected Animator anim;
     [SerializeField] AnimationClip[] enemyIdle, enemyWalk, enemyAttack;
     public Loot loot;
     [Tooltip("Optional. Weapon to drop, no Loot prefab needed")]
     public Weapon weaponLoot;
-    SpriteRenderer sr;
+    protected SpriteRenderer sr;
     Collider2D col;
     Color originalSRcolor;
     float deathBreathTime;

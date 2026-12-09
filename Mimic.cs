@@ -7,15 +7,19 @@ public class Mimic : Chest
 {
     bool woke;
     public override bool fights => woke;
-    Animator animator;
     bool flip; // its facing at the start
 
-    protected override void Start(){base.Start(); animator = GetComponentInChildren<Animator>(); flip = myRender.flipX;}
+    protected override void Start(){
+        base.Start();
+        if(!anim)anim = GetComponentInChildren<Animator>();
+        if(!myRender)myRender = sr; // the one Enemy picked
+        flip = myRender.flipX;
+    }
     public override void recieveDamage(int dmg,bool isMagical){woke = notice = true; base.recieveDamage(dmg,isMagical);}
     void LateUpdate(){
         if(woke && !notice && (!Experimental.I.resetPosition || ((Vector2)transform.position-home).magnitude<.1f)){
             woke = false; myRender.sprite = closedSprite; myRender.flipX = flip; // forgot you, home: asleep
         }
-        if(animator)animator.enabled = woke;
+        if(anim)anim.enabled = woke;
     }
 }
