@@ -37,7 +37,7 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
         currentRoom.gameObject.SetActive(true);
         trigger.transform.parent.gameObject.SetActive(false);
         foreach(var p in FindObjectsByType<Player>(FindObjectsSortMode.None))p.roomEntryPos = p.transform.position;
-        GameManager.Instance.UpdateMusic();
+        SoundPlayer.instance.UpdateMusic();
         PathFinding.Invalidate();
         GameManager.Instance.summondb.NewRoom();
     }

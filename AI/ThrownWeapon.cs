@@ -31,7 +31,6 @@ public class ThrownWeapon : MonoBehaviour
         Throw(w, p, p.isLooking ? p.looking : Direction.vec2MoveDict[p.animFacing], hand.lootScale);
         hand.Unequip(); // an empty hand is a fist
         hand.lastUse = Time.time; // no swing straight after
-        GameManager.Instance.ui.UpdateWeap();
     }
 
     // scale: the size it had as loot (zero = 1), so it looks the same flying and landed
@@ -82,8 +81,8 @@ public class ThrownWeapon : MonoBehaviour
 
     bool Touch(Collider2D other){ // what it does to `other`. false = stop right here
         if(weapon.isKey && Lock.TryOpen(other, weapon, out bool usedUp) && usedUp){done = true; Destroy(gameObject); return false;} // key used up
-        var touched = AIHooks.Hit(other, thrower, weapon, damage, weapon.throwSettings.knockback, rb.position, hit);
-        if(touched==AIHooks.Touched.Crate || touched==AIHooks.Touched.Enemy && weapon.throwSettings.maxHits>0 && weapon.throwSettings.maxHits<=++hitCount){Land(); return false;}
+        var touched = Boomerang.Hit(other, thrower, weapon, damage, weapon.throwSettings.knockback, rb.position, hit);
+        if(touched==Boomerang.Touched.Crate || touched==Boomerang.Touched.Enemy && weapon.throwSettings.maxHits>0 && weapon.throwSettings.maxHits<=++hitCount){Land(); return false;}
         return true;
     }
     void Land(){

@@ -42,6 +42,20 @@ public class Boomerang : MonoBehaviour
         var ts = weapon.throwSettings; // spins like its throw
         if(ts.spinSpeed!=0)Slide.Turn(rb, velocity, ts.spinSpeed, weapon.velocity, ts.spriteAngle);
     }
-    void OnTriggerEnter2D(Collider2D other)=>AIHooks.Hit(other, owner, weapon, damage, knockback, from, hit);
+    void OnTriggerEnter2D(Collider2D other)=>Hit(other, owner, weapon, damage, knockback, from, hit);
     void OnDestroy(){if(hand!=null && hand.weapon!=null)hand.lastUse = Time.time - hand.cooldown;} // back (or gone some other way): ready again
+
+    // a flying weapon (thrown or boomerang) touches `other`: hurts it if it's an enemy of `by` not hit yet (a chest too: opens it),
+    // damages a crate if it's not magic. Returns what it hit, so the caller can stop
+    public enum Touched{Nothing, Enemy, Crate}
+    public static Touched Hit(Collider2D other, Character by, Weapon w, int damage, float knockback, Vector2 from, HashSet<Character> already){
+        if(by!=null && other.TryGetComponent(out Character c) && by.IsEnemyOf(c)){
+            if(!already.Add(c))return Touched.Nothing; // each once
+            c.TakeHit(w, w.hitEffect, damage, from, knockback); // thrown, boomerang
+            if(w.buff!=null)w.buff.CopyTo(c.gameObject);
+            return Touched.Enemy;
+        }
+        if(!w.isMagical && other.TryGetComponent(out Destructable d)){d.recieveDamage(damage, w.isMagical); return Touched.Crate;}
+        return Touched.Nothing;
+    }
 }

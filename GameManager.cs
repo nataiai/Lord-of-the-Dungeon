@@ -43,9 +43,9 @@ public class GameManager: MonoBehaviour{
         Application.targetFrameRate = FPS;
     }
     void Start(){
-        ui.UpdateMaxHP(player.maxHP);
-        ui.UpdateHP(player.HP);
         soundPlayer = FindFirstObjectByType<SoundPlayer>();
+        Player.died = _re; // the player died: back to the first room
+        _Connect(); // chat connects once, when the game starts
     }
     void Update(){
         if(testWithoutChat && !Input.GetKeyDown(KeyCode.L) && tmp<Time.time){Spawn(mockEnemy);tmp = Time.time+testWithoutChatSpawnCooldown;}
