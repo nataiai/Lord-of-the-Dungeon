@@ -2,7 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class Chest : Enemy, ILock
+public class Chest : Destructable, ILock
 {
     [Tooltip("Not empty: locked, opens with the key weapon of the same keyId")]
     public string keyId;
@@ -12,20 +12,12 @@ public class Chest : Enemy, ILock
     public void Unlock() => keyId = "";
     public bool ConsumesKey => consumeKey;
     [SerializeField] Sprite openSprite, closedSprite;
-    [SerializeField] SpriteRenderer myRender;
     [SerializeField] AudioClip sd_open_chest;
 
-    bool opened;
     protected override void Died(){
-        if(opened || !isDead)return;
-        opened = true;
         if(sd_open_chest!=null)SoundPlayer.PlaySound(sd_open_chest);
-        Loot.Drop(loot, weaponLoot, transform);
-        loot = null; weaponLoot = null;
+        base.Died();
         myRender.sprite = openSprite;
     }
-    public override void recieveDamage(int dmg,bool isMagical){if(Lock.IsLocked(keyId) && Experimental.I.locks)return; HP=0;}
-    protected override void HurtColor(){}
-    protected override bool facesPlayer => false;
-    public override void OnTriggerStay2D(Collider2D other){}
+    public override void recieveDamage(int dmg,bool isMagical){if(Lock.IsLocked(keyId) && Experimental.I.locks)return; base.recieveDamage(dmg,isMagical);}
 }

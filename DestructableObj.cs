@@ -7,7 +7,7 @@ public class Destructable : MonoBehaviour
     [SerializeField] Sprite[] sprites; // one per hit
     int index;
     int HP;
-    [SerializeField] SpriteRenderer myRender;
+    [SerializeField] protected SpriteRenderer myRender;
     [SerializeField] int hitUntillBreak=1;
     [SerializeField] bool destroyAfterDead;
     [SerializeField] Loot loot;
@@ -15,7 +15,7 @@ public class Destructable : MonoBehaviour
     [SerializeField] Weapon weaponLoot;
 
     void Start(){HP = hitUntillBreak;}
-    void Died(){
+    protected virtual void Died(){
         PathFinding.Invalidate();
         if(destroyAfterDead)Destroy(gameObject);
         Loot.Drop(loot, weaponLoot, transform);
