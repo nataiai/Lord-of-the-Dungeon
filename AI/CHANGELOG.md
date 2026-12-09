@@ -130,6 +130,8 @@ Doors      2+: a door holds you until all the others stand on it. The one who wa
            A door's two: the same size, lined up across the doorway, on open floor with open floor right behind (you come out there).
 
 Health     one for everyone (the hearts, player 1's Max HP). At 0 everyone goes back to the first room.
+[TWEAK]    Experimental > Player > friendlyFire: Player = players hit players, Enemy = enemies hit enemies, Everything = both
+[TWEAK]    Experimental > Player > teamDamage: a player hits another player for this (1). -1: the weapon's damage
 
 Icons      every player's hand can have its own weapon icons (e.g. at its feet), none by default. The HUD's are player 1's.
 [SETUP]    Player > L Weapon / R Weapon > Icon (the weapon), Icon Fill (reload), Icon Charge: UI Images, e.g. on a world-space
