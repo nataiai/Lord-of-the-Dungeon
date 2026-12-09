@@ -18,6 +18,11 @@ The owner reads code outside `AI/`; inside `AI/` they barely look.
 - Check the case you mean: `==Charge.Held`, not `!=Charge.None`.
 - Shared behaviour lives in the base class as `virtual`, children `override` and call `base`
   (`Character.Died()` -> `diedFunc`), not a copy or a static per class.
+- No magic numbers/strings: an Inspector field with a Tooltip (texts: format strings in `UI.cs`).
+- A rule the owner may want off (a limit, a guard) is an `Experimental` bool, not hard-coded.
+- A helper two features share gets its own class (`AI/SpriteCopy.cs`), not a home in the first one.
+- No static wrapper for one member's check: call the member (`p.immune`).
+- Don't guard a case the game can't have (no hole in a room trigger).
 
 ## Changes
 - Many diffs annoy the owner. Change as few lines as possible; never reformat working code.
