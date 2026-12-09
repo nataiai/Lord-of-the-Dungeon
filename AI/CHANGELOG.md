@@ -49,10 +49,9 @@ Keys       >> a weapon with a keyId is a key. A Door / Chest / Lock with a keyId
 [TWEAK]    keyId on the weapon and on the Door / Chest;  consumeKey = key is used up (default off)
 
 Chests     not counted as enemies (Enemy.fights / Enemy.FindFighting): rooms with chests clear, Needs Enemies skips them.
-Mimic      Chest > mimic: a chest that wakes when you come close (its Enemy Data > noticeRange) or hit it:
-           then it bites, turns to you, takes damage and dies like an enemy (counts as one). Asleep in its place
-           (Experimental > forgetPlayer, resetPosition: after you leave) it's a closed chest again, facing as at the start.
-[SETUP]    a mimic chest: its own Enemy Data (speed, HP, noticeRange; Chest's has speed 0, noticeRange 9999), an Animator for awake.
+Mimic      Mimic.cs, a Chest: a chest until it's hit, then an enemy: bites, turns to you, takes damage, dies (counts as one).
+           Back in its place after you leave (Experimental > forgetPlayer, resetPosition): a closed chest again, facing as at the start.
+[SETUP]    a chest prefab with Mimic instead of Chest, its own Enemy Data (speed, HP; Chest's has speed 0), an Animator for awake.
 
 Loot       dropped loot slides and bounces (placed loot stays put; still falls in Holes).
 [TWEAK]    in code: LootYoink.speed / deceleration / bounciness (AI/Yoink.cs)

@@ -11,25 +11,14 @@ public class Chest : Enemy, ILock
     public bool Fits(Weapon key) => Lock.KeyFits(keyId, key);
     public void Unlock() => keyId = "";
     public bool ConsumesKey => consumeKey;
-    [SerializeField] Sprite openSprite, closedSprite;
-    [SerializeField] SpriteRenderer myRender;
+    [SerializeField] protected Sprite openSprite, closedSprite;
+    [SerializeField] protected SpriteRenderer myRender;
     [SerializeField] AudioClip sd_open_chest;
-    [Tooltip("On: a mimic. Wakes when you come close (its Enemy Data > noticeRange) or hit it: bites, takes damage, dies like an enemy")]
-    public bool mimic;
-    bool awake => mimic && notice;
-    public override bool fights => awake;
-    Animator animator;
-    bool flip; // its facing at the start
 
     bool opened;
-    protected override void Start(){base.Start(); animator = GetComponentInChildren<Animator>(); flip = myRender.flipX;}
-    void LateUpdate(){ // a mimic asleep in its place: a closed chest, facing as at the start
-        bool sleeps = mimic && !notice && (!Experimental.I.resetPosition || ((Vector2)transform.position-home).magnitude<.1f);
-        if(mimic && animator)animator.enabled = !sleeps;
-        if(sleeps){myRender.sprite = closedSprite; myRender.flipX = flip;}
-    }
+    public override bool fights => false; // Mimic: once it's hit, an enemy (each override below: base)
     protected override void Died(){
-        if(mimic){base.Died(); return;}
+        if(fights){base.Died(); return;}
         if(opened || !isDead)return;
         opened = true;
         if(sd_open_chest!=null)SoundPlayer.PlaySound(sd_open_chest);
@@ -39,10 +28,10 @@ public class Chest : Enemy, ILock
     }
     public override void recieveDamage(int dmg,bool isMagical){
         if(Lock.IsLocked(keyId) && Experimental.I.locks)return;
-        if(mimic){notice = true; base.recieveDamage(dmg,isMagical);}
+        if(fights)base.recieveDamage(dmg,isMagical);
         else HP=0;
     }
-    protected override void HurtColor(){if(mimic)base.HurtColor();}
-    protected override bool facesPlayer => awake;
-    public override void OnTriggerStay2D(Collider2D other){if(awake)base.OnTriggerStay2D(other);}
+    protected override void HurtColor(){if(fights)base.HurtColor();}
+    protected override bool facesPlayer => fights;
+    public override void OnTriggerStay2D(Collider2D other){if(fights)base.OnTriggerStay2D(other);}
 }
