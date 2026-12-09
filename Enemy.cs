@@ -23,7 +23,7 @@ public class Enemy : Character
     float born;
     float cooldownTimer;
     bool justSpawn;
-    protected bool notice;
+    [PlayModeOnly] public bool notice;
     [Tooltip("Tick if the sprite art faces left. It is flipped to face the player")]
     [SerializeField] bool spriteFacesLeft;
     protected virtual bool facesPlayer => true; // false: never flipped (Chest)
