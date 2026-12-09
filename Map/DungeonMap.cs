@@ -48,7 +48,7 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
         bool lifted = player.Has(BuffType.floating) && Vector2.Dot(player.rb.velocity.normalized,back.normalized)>-.5f; // a float took it off, not a walk
         if((player.isStunned || lifted) && farSide){ // a knockback stops on the door, like at a wall
             player.rb.position += back;
-            player.rb.velocity = Vector2.zero;
+            player.push = Vector2.zero;
             return;
         }
         if(Vector2.Dot(toPartner,player.rb.velocity)>0 && farSide){

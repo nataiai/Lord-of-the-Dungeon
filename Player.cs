@@ -67,6 +67,7 @@ public class Player : Character
     public float _initSpeed=1;
     public float initSpeed=>_initSpeed;
     public override Team team=>Team.Player;
+    protected override bool walksInKnockback => Experimental.I.walkInKnockback;
     public int _maxHP = 4;
     public override int maxHP{get=>GameManager.Instance.player._maxHP;set=>GameManager.Instance.player._maxHP=value;}
     bool enableInvincible => Experimental.I.enableInvincible;
@@ -95,6 +96,7 @@ public class Player : Character
     [Tooltip("Fall down animation when it falls in a hole (a state with this clip's name in its Animator). Empty: it shrinks away")]
     public AnimationClip fallClip;
     [PlayModeOnly] public Vector2 roomEntryPos;
+    Vector2 startPos;
 
     public override int HP{get=>GameManager.Instance.player._HP;set=>GameManager.Instance.player._HP=value;}
 
@@ -102,7 +104,7 @@ public class Player : Character
         HP = maxHP;
         controller = GameManager.Instance.controller;
         if(TryGetComponent(out Controller own))controller = own;
-        roomEntryPos = transform.position;
+        roomEntryPos = startPos = transform.position;
         invincibleTime = Time.time;
     }
     void Update(){
@@ -112,7 +114,9 @@ public class Player : Character
         if(Experimental.I.lookFollowMovement){if(isMoving)looking = movement;}
         else if(controller.looking.magnitude>0)looking = controller.looking;
         else if(!isLooking)looking = movement;
-        if(!StuntMech(8*Floating.Friction(this)))rb.velocity = movement * initSpeed;
+        float recover = 8*Floating.Friction(this);
+        rb.velocity = movement * initSpeed;
+        StuntMech(recover);
         if(ThrownWeapon.TryThrow(this)){UpdateAnim(); return;}
         TryAttack(lWeapon, controller.attackLeft);
         TryAttack(rWeapon, controller.attackRight);
@@ -136,11 +140,13 @@ public class Player : Character
     }
     public void Respawn(){
         transform.position = roomEntryPos;
+        push = Vector2.zero; // no slide out of a hole
         currentAnim = null;
     }
     protected override void Died(){
         HP = maxHP; //test
-        foreach(var p in GameManager.Instance.players)p.transform.position = p.roomEntryPos = new Vector2(0,0);
+        var p1 = GameManager.Instance.player.startPos;
+        foreach(var p in GameManager.Instance.players)p.transform.position = p.roomEntryPos = new Vector2(0,0)+p.startPos-p1; // co-op: apart, as they started
         foreach(var p in GameManager.Instance.players)p.ClearBuffs(); // chat buffs end at death too
         base.Died();
     }
@@ -188,6 +194,7 @@ public class Player : Character
         anim.speed = cooldown!=0?Mathf.Max(toAnim.length / cooldown, 1):1;
     }
 
+    public override int DamageTo(Character c, int dmg)=>c is Player && Experimental.I.teamDamage>-1 ? Experimental.I.teamDamage : dmg;
     public override void recieveDamage(int dmg, bool isMagical=false){
         base.recieveDamage(dmg,isMagical);
         SoundPlayer.PlaySound(SoundPlayer.instance.sd_player_hit);

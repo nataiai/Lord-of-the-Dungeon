@@ -74,7 +74,7 @@ Chat skills chat types a skill's word (3+ letters: "ber" works). A crowd vote ca
              invincible  no damage, no knockback (10 s)
              shields     magicshield / physicalshield: block magic / physical damage (15 s). Enemy data > isMagical: its touch is magic (Ghost)
              earthquake  or quake (cooldown 45): shakes push every enemy (chat's and chests too) and every player at once,
-                         each a random way (Summondb > Earthquake > Knockback; Shakes in Shake Time: 30 in 1.5 s), stunned until 3 s after the last.
+                         each a random way (Summondb > Earthquake > Knockback; Shakes in Shake Time: 30 in 1.5 s), stunned until the push slows down.
                          Not a player while invincible (buff, or the frames after a hit).
                          Experimental > Chat > quakeNeedsEnemies: on = no enemies, no votes (it would only stun the players)
                          An enemy that hasn't seen you walks back to where it was (after it's shaken off its spot; Experimental > resetPosition on)
@@ -120,6 +120,8 @@ Players    every active Player in the scene plays. GameManager > Player is playe
              Gamepad  Pad: which one, by plug order (0 = the first). Not plugged in: stands still
            Moving aims (arrow keys don't aim any more). A gamepad no longer takes over WASD: alone with one, pick Gamepad.
 
+Death      HP is shared. Everyone goes back to the start, each where it started (not all on one spot).
+
 Off        a Player turned off (or falling in a Hole) does nothing at doors, doesn't hold one for the others, isn't chased.
 
 Camera     alone: follows you, as before. 2+: stays on the room (rooms should fit the screen).
@@ -132,6 +134,9 @@ Doors      2+: a door holds you until all the others stand on it. The one who wa
            A door's two: the same size, lined up across the doorway, on open floor with open floor right behind (you come out there).
 
 Health     one for everyone (the hearts, player 1's Max HP). At 0 everyone goes back to the first room.
+[TWEAK]    Experimental > Player > friendlyFire: Player = players hit players, Enemy = enemies hit enemies, Everything = both
+[TWEAK]    Experimental > Player > teamDamage: a player hits another player for this (1). -1: the weapon's damage
+[TWEAK]    Experimental > Player > walkInKnockback: walk while knocked back (steers the push). Off: wait until it slows down
 
 Icons      every player's hand can have its own weapon icons (e.g. at its feet), none by default. The HUD's are player 1's.
 [SETUP]    Player > L Weapon / R Weapon > Icon (the weapon), Icon Fill (reload), Icon Charge: UI Images, e.g. on a world-space
