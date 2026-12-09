@@ -6,6 +6,7 @@ using UnityEngine;
 // A door's way out is where its partner stands in the scene. A room is moved so one of its doors stands
 // where a placed door's way out leads, and the two are paired. Rooms may overlap: only one is shown at a time.
 // Rooms paired by hand (pairRoomTriger) move together and keep that pair. A door left over shows its "Wall" child.
+// procGenRooms: then copies of the rooms alone (not paired by hand, not the start) until that many.
 public static class DungeonGen
 {
     static readonly Dictionary<RoomTrigger,Vector2> way = new(); // to where its partner stands in the scene
@@ -29,11 +30,23 @@ public static class DungeonGen
         var start = groups.Find(g=>g.Contains(GameManager.Instance.initRoom));
         groups.Remove(start);
         Add(start, free);
+        int count = start.Count;
+        var copyable = groups.FindAll(g=>g.Count==1);
         for(int i=groups.Count-1;i>0;i--){int j = rnd.Next(i+1); (groups[i],groups[j]) = (groups[j],groups[i]);}
         for(bool more=true;more;){ // a room that fits nowhere yet may fit one placed after it
             more = false;
-            for(int i=0;i<groups.Count;i++)if(Join(groups[i], free, rnd)){groups.RemoveAt(i--); more = true;}
+            for(int i=0;i<groups.Count;i++)if(Join(groups[i], free, rnd)){count += groups[i].Count; groups.RemoveAt(i--); more = true;}
         }
+        var all = new List<DungeonRoom>(map.allRooms);
+        while(count<Experimental.I.procGenRooms && copyable.Count>0){
+            int i = rnd.Next(copyable.Count);
+            var c = Copy(copyable[i][0]);
+            if(Join(new List<DungeonRoom>{c}, free, rnd)){all.Add(c); count++; continue;}
+            Object.DestroyImmediate(c.gameObject);
+            copyable.RemoveAt(i); // fits nowhere
+        }
+        map.allRooms = all.ToArray();
+        map.roomTrigger = Object.FindObjectsByType<RoomTrigger>(FindObjectsInactive.Include,FindObjectsSortMode.None);
         foreach(var t in map.roomTrigger){
             var wall = t.transform.Find("Wall");
             if(wall && !t.pairRoomTriger)wall.gameObject.SetActive(true);
@@ -52,6 +65,16 @@ public static class DungeonGen
         free.Remove(f[0]);
         Add(g, free);
         return true;
+    }
+    static DungeonRoom Copy(DungeonRoom r){ // hidden like r; its doors keep their way out, not their pair
+        var c = Object.Instantiate(r, r.transform.parent);
+        var from = new List<RoomTrigger>(Doors(r));
+        int i = 0;
+        foreach(var t in Doors(c)){
+            if(way.TryGetValue(from[i++], out var w))way[t] = w;
+            t.pairRoomTriger = null;
+        }
+        return c;
     }
     static void Add(List<DungeonRoom> g, List<RoomTrigger> free){
         foreach(var r in g)foreach(var t in Doors(r))if(!t.pairRoomTriger && way.ContainsKey(t))free.Add(t);

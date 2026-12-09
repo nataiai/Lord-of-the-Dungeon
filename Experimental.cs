@@ -28,6 +28,9 @@ public partial class Experimental : MonoBehaviour{ // Weapons switches: AI/Field
     [ShowIf("procGen", true)]
     [Tooltip("Same seed, same map. 0 = a new map each run (its seed is in the Console)")]
     public int procGenSeed = 0;
+    [ShowIf("procGen", true)]
+    [Tooltip("Rooms in the map: the scene's rooms, then copies of them until this many. 0 = no copies")]
+    public int procGenRooms = 0;
 
     [Header("Enemy AI")]
     [Tooltip("Off: no pathfinding, enemies walk straight at the player")]
