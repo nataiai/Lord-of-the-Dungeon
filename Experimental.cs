@@ -22,6 +22,13 @@ public partial class Experimental : MonoBehaviour{ // Weapons switches: AI/Field
     [Tooltip("On: the big map (M / gamepad Select) pauses the game (AI/MiniMap.cs)")]
     public bool bigMapPauses = true;
 
+    [Header("Map")]
+    [Tooltip("On: a new map each run, the scene's rooms joined door to door at random (AI/DungeonGen.cs). Off: the hand-made map")]
+    public bool procGen = false;
+    [ShowIf("procGen", true)]
+    [Tooltip("Same seed, same map. 0 = a new map each run (its seed is in the Console)")]
+    public int procGenSeed = 0;
+
     [Header("Enemy AI")]
     [Tooltip("Off: no pathfinding, enemies walk straight at the player")]
     public bool pathFinding = true;

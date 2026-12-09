@@ -67,6 +67,9 @@ Mini map   top right all the time. M (gamepad Select): the big map, moved with t
            a ? just past each door to a room you haven't entered, and you (red). AI/MiniMap.cs, made by UI.Start.
            The room you're in is filmed live (enemies, you); a room you left keeps its last picture.
 [TWEAK]    Experimental > miniMap (off: no corner map, M still works), bigMapPauses (on: the big map pauses the game). In Play mode: UI > MiniMap scales, colors, panSpeed
+Map        Experimental > Map > procGen: a new map each run from the scene's rooms, joined door to door at random
+           (a door's way out is where its partner is in the scene). procGenSeed 0 = new each run, the seed is in the Console.
+[SETUP]    each RoomTrigger: a child "Wall" (off), shown when its door leads nowhere.
 
 Chat skills chat types a skill's word (3+ letters: "ber" works). A crowd vote casts it; its buff goes on every player.
              berserk     attack x2 at full HP up to x4 (Summondb > Berserk > Full / No HP Damage), no healing (15 s)

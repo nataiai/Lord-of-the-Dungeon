@@ -1,0 +1,73 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+// Experimental.procGen: a new map each run from the scene's rooms (the starter map).
+// A door's way out is where its partner stands in the scene. A room is moved so one of its doors stands
+// where a placed door's way out leads, and the two are paired. Rooms may overlap: only one is shown at a time.
+// Rooms paired by hand (pairRoomTriger) move together and keep that pair. A door left over shows its "Wall" child.
+public static class DungeonGen
+{
+    static readonly Dictionary<RoomTrigger,Vector2> way = new(); // to where its partner stands in the scene
+
+    // DungeonMap.Start, instead of fillTriggerMap
+    public static void Make(DungeonMap map){
+        int seed = Experimental.I.procGenSeed!=0 ? Experimental.I.procGenSeed : System.Environment.TickCount;
+        Debug.Log("DungeonGen seed: "+seed);
+        var rnd = new System.Random(seed);
+        var hand = new HashSet<RoomTrigger>();
+        foreach(var t in map.roomTrigger)if(t.pairRoomTriger){hand.Add(t); hand.Add(t.pairRoomTriger);}
+        map.fillTriggerMap(); // the scene's pairs give each door its way out
+        way.Clear();
+        foreach(var t in map.roomTrigger){
+            if(hand.Contains(t))continue;
+            if(t.pairRoomTriger)way[t] = t.pairRoomTriger.transform.position - t.transform.position;
+            t.pairRoomTriger = null;
+        }
+        var groups = Groups(map.allRooms);
+        var free = new List<RoomTrigger>(); // doors of placed rooms that lead nowhere yet
+        var start = groups.Find(g=>g.Contains(GameManager.Instance.initRoom));
+        groups.Remove(start);
+        Add(start, free);
+        for(int i=groups.Count-1;i>0;i--){int j = rnd.Next(i+1); (groups[i],groups[j]) = (groups[j],groups[i]);}
+        for(bool more=true;more;){ // a room that fits nowhere yet may fit one placed after it
+            more = false;
+            for(int i=0;i<groups.Count;i++)if(Join(groups[i], free, rnd)){groups.RemoveAt(i--); more = true;}
+        }
+        foreach(var t in map.roomTrigger){
+            var wall = t.transform.Find("Wall");
+            if(wall && !t.pairRoomTriger)wall.gameObject.SetActive(true);
+        }
+    }
+    // moves g so one of its doors meets a free one and pairs them. false: none of its doors faces a free one
+    static bool Join(List<DungeonRoom> g, List<RoomTrigger> free, System.Random rnd){
+        var fits = new List<RoomTrigger[]>();
+        foreach(var a in free)foreach(var r in g)foreach(var b in Doors(r))
+            if(!b.pairRoomTriger && way.TryGetValue(b, out var back) && Vector2.Dot(way[a].normalized, back.normalized)<-.9f)fits.Add(new[]{a,b}); // b faces a
+        if(fits.Count==0)return false;
+        var f = fits[rnd.Next(fits.Count)];
+        Vector3 move = f[0].transform.position + (Vector3)way[f[0]] - f[1].transform.position;
+        foreach(var r in g)r.transform.position += move;
+        RoomTrigger.Connect(f[0], f[1]);
+        free.Remove(f[0]);
+        Add(g, free);
+        return true;
+    }
+    static void Add(List<DungeonRoom> g, List<RoomTrigger> free){
+        foreach(var r in g)foreach(var t in Doors(r))if(!t.pairRoomTriger && way.ContainsKey(t))free.Add(t);
+    }
+    static List<List<DungeonRoom>> Groups(DungeonRoom[] rooms){ // rooms paired by hand go together
+        var all = new List<List<DungeonRoom>>();
+        var seen = new HashSet<DungeonRoom>();
+        foreach(var r in rooms){
+            if(!seen.Add(r))continue;
+            var g = new List<DungeonRoom>{r};
+            for(int i=0;i<g.Count;i++)foreach(var t in Doors(g[i]))if(t.pairRoomTriger && seen.Add(t.pairRoomTriger.room))g.Add(t.pairRoomTriger.room);
+            all.Add(g);
+        }
+        return all;
+    }
+    static IEnumerable<RoomTrigger> Doors(DungeonRoom r){ // its own, not those of a room inside it
+        foreach(Transform c in r.transform)if(c.TryGetComponent(out RoomTrigger t))yield return t;
+    }
+}

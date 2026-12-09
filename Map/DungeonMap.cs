@@ -13,13 +13,13 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
 
     void Start(){
         roomTrigger = FindObjectsByType<RoomTrigger>(FindObjectsInactive.Include,FindObjectsSortMode.None);
-        fillTriggerMap();
+        if(Experimental.I.procGen)DungeonGen.Make(this); else fillTriggerMap();
         foreach(var r in allRooms)if(r.bounds.Contains(GameManager.Instance.playerPos)&&r.gameObject.activeInHierarchy)currentRoom = r;
         var copies = new GameObject("Room copies (resetOnDeath)");
         copies.SetActive(false);
         foreach(var r in allRooms)r.Copy(copies.transform);
     }
-    void fillTriggerMap(){
+    public void fillTriggerMap(){
         foreach(var a in roomTrigger)if(a.pairRoomTriger)RoomTrigger.Connect(a, a.pairRoomTriger); // set by hand
         foreach(var a in roomTrigger){
             if(a.pairRoomTriger)continue; // set by hand
