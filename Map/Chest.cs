@@ -11,11 +11,6 @@ public class Chest : Destructable, ILock
     public bool Fits(Weapon key) => Lock.KeyFits(keyId, key);
     public void Unlock() => keyId = "";
     public bool ConsumesKey => consumeKey;
-    [SerializeField] AudioClip sd_open_chest;
 
-    protected override void Died(){
-        if(sd_open_chest!=null)SoundPlayer.PlaySound(sd_open_chest);
-        base.Died();
-    }
     public override void recieveDamage(int dmg,bool isMagical){if(Lock.IsLocked(keyId) && Experimental.I.locks)return; base.recieveDamage(dmg,isMagical);}
 }
