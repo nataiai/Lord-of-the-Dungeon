@@ -54,24 +54,32 @@ Loot       dropped loot slides and bounces (placed loot stays put; still falls i
 PlayOnce   AI/PlayOnce.cs: play an animation once, then hide / destroy. Use it anywhere.
            Door opens with it (plays once, then gone); the heal effect lasts as long as its animation.
 
+Enemies    Experimental > Enemy reset, while you're out of their room (worked out when you come back):
+             resetPosition  back to where they started: walkBack (along the path, as far as their speed gets them) or straight there
+             resetHealth    heal enemyRegen HP per second (0 = back to full)
+             forgetPlayer, clearBuffs, pauseLifeSpan (their 24 hour life span stops)
+[TWEAK]    Enemy data > Buff Resistance: buffs that don't work on it (tick several). An enemy now lives 24 h (was 6 min).
+
+Doors      a knockback can't push a player on a door through it: it stops there, like at a wall.
+
 Mini map   top right all the time. M (gamepad Select): the big map, moved with the move keys / stick (player can't move or attack).
            Shows rooms you've been in (the one you're in brighter), doors (yellow = leads to a room you haven't been in),
            a ? just past each door to a room you haven't entered, and you (red). AI/MiniMap.cs, made by UI.Start.
            The room you're in is filmed live (enemies, you); a room you left keeps its last picture.
 [TWEAK]    Experimental > miniMap (off: no corner map, M still works), bigMapPauses (on: the big map pauses the game). In Play mode: UI > MiniMap scales, colors, panSpeed
 
-Summon     each cooldown, the chatter with the fewest turns goes first, then the oldest request (AI/ChatPotion.cs).
+Summon     each cooldown, the chatter with the fewest turns goes first, then the oldest request (ChatLine in Connector/SummonDB.cs).
            e.g. A A . A B . A B . A B  (. = cooldown done)  spawns  A A B B A ...  One spammer can't make the others wait.
            A new room clears the summon and potion lines (the spawn counts stay).
 
 Potions    chat types "potion" (the first one) or "potion health" (how its name starts): it appears near the player.
            A room gets a few, ever (coming back doesn't refill). Full: the request is dropped.
-[SETUP]    TwitchChat > Summondb > Potions: Loot prefabs (Loot Type = Instant Item, Instant Item = HealthBone, a sprite).
+[SETUP]    TwitchChat > Summondb > Potion > Potions: Loot prefabs (Loot Type = Instant Item, Instant Item = HealthBone, a sprite).
            It slides out like dropped loot
-[TWEAK]    Summondb > Potions Per Room (3)
+[TWEAK]    Summondb > Potion > Potions Per Room (3)
            UI: skill slot 2 (the 2nd child of Skill Slot) shows the potion cooldown, like slot 1 shows summon
 [TWEAK]    Experimental > Chat > potionSamePool
-             off  own line, Summondb > Potion Skill > Cooldown (10)
+             off  own line, Summondb > Potion > Spawn Skill > Cooldown (10)
              on   waits in the summon line with the enemies, uses Spawn Skill's cooldown
 
 
@@ -113,4 +121,4 @@ ShowIf     AI/ShowIf.cs: [ShowIf("skill", WeaponSkill.Big)] on a field = Inspect
            Several on one field: all must match. Experimental > Inspector > useShowIf off: every field shows.
 
 Chat skill a new one: a ChatType at the END of the enum (saved as numbers), a row in Chat.commands,
-           a case in Chat.addToDB. Queued ones: like potions (AI/ChatPotion.cs AddPotion / GetPotionToSpawn).
+           a case in Chat.addToDB. Queued ones: a ChatLine child, like AI/ChatPotion.cs.
