@@ -13,6 +13,12 @@ public partial class Experimental : MonoBehaviour{ // Weapons switches: AI/Field
     public bool fourWayAttack = true;
     [Tooltip("Player is invincible for invincibleCooldownTime after a hit")]
     public bool enableInvincible = true;
+    [Tooltip("Friendly fire, who hits their own side: Player = players hit players (co-op), Enemy = enemies hit enemies, Everything = both")]
+    public Team friendlyFire;
+    [Tooltip("Damage of a player's hit on another player (friendlyFire Player). -1: the weapon's damage")]
+    public int teamDamage = 1;
+    [Tooltip("On: the player can walk while knocked back (it steers the push, up to its walk speed). Off: it waits until the push slows down")]
+    public bool walkInKnockback = false;
     [Tooltip("Turn the mouse off: no mouse aim or clicks")]
     public bool disableMouse = true;
     [Tooltip("On: hold a weapon button to charge its skill, let go to use it (AI/WeaponCharge.cs)")]
