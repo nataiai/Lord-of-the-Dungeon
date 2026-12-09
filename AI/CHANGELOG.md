@@ -75,7 +75,39 @@ Potions    chat types "potion" (the first one) or "potion health" (how its name 
              on   waits in the summon line with the enemies, uses Spawn Skill's cooldown
 
 
+# Co-op: 2, 3 or more players
+
+Players    every active Player in the scene plays. GameManager > Player is player 1: enemies chase player 1,
+           the HUD's weapon icons, map, dialogue and chat spawns are player 1's.
+[SETUP]    an extra Player: copy player 1 (drop its camera / AudioListener if it has them), give it a Controller
+           (Add Component > Controller, unless it has one) and pick its Control.
+[TWEAK]    Controller > Control
+             WASD     WASD moves, O / P attack, Q throw, M map. The mouse: only alone, with Experimental > disableMouse off
+             Arrows   arrow keys move, Numpad 1 / 2 attack, Numpad 0 throw, Numpad . map
+             Gamepad  Pad: which one, by plug order (0 = the first). Not plugged in: stands still
+           Moving aims (arrow keys don't aim any more). A gamepad no longer takes over WASD: alone with one, pick Gamepad.
+
+Off        a Player turned off (or falling in a Hole) does nothing at doors, doesn't hold one for the others.
+
+Camera     alone: follows you, as before. 2+: stays on the room (rooms should fit the screen).
+
+Doors      2+: a door holds you until all the others stand on it. The one who walks through then takes everyone along:
+           all move by the vector from this door's RoomTrigger to the other room's.
+           The room's doors close (trap) when the last one steps off the door into the room.
+           Through = out the door's far side, toward the other room (1 player too). Out a side: still in this room.
+[SETUP]    RoomTriggers: each one the doorway's full width, its far side at the doorway, deep enough for every player at once.
+           A door's two: the same size, lined up across the doorway, on open floor with open floor right behind (you come out there).
+
+Health     one for everyone (the hearts, player 1's Max HP). At 0 everyone goes back to the first room.
+
+Icons      every player's hand can have its own weapon icons (e.g. at its feet), none by default. The HUD's are player 1's.
+[SETUP]    Player > L Weapon / R Weapon > Icon (the weapon), Icon Fill (reload), Icon Charge: UI Images, e.g. on a world-space
+             Canvas under the player. Fill and Charge: Image Type Filled. Empty: not shown.
+
+
 # Dev (code only)
+
+Players    GameManager.players: every Player (player 1 too), found in Awake. A Player uses the Controller on it, else GameManager's.
 
 ShowIf     AI/ShowIf.cs: [ShowIf("skill", WeaponSkill.Big)] on a field = Inspector shows it only for those values. Use it anywhere.
            Several on one field: all must match. Experimental > Inspector > useShowIf off: every field shows.

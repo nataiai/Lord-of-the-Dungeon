@@ -36,11 +36,29 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
         }
         return mr;
     }
-    public void roomTriggerExit(RoomTrigger trigger){
-        if(!trigger.pairRoomTriger)return;
+    public void roomTriggerExit(RoomTrigger trigger, Player player){
+        if(!trigger.pairRoomTriger || !trigger.gameObject.activeInHierarchy)return; // inactive: its room was just turned off
+        if(!player.isActiveAndEnabled)return; // it falls (Hole) or is turned off
         Vector2 toPartner = trigger.pairRoomTriger.transform.position - trigger.transform.position;
-        if(Vector2.Dot(toPartner,GameManager.Instance.player.rb.velocity)>0)switchRoom(trigger);
-        else trigger.transform.parent.GetComponent<DungeonRoom>().Trap(); // doors close behind
+        var players = GameManager.Instance.players;
+        var door = trigger.GetComponent<Collider2D>();
+        int on = othersOn(door, player);
+        Vector2 back = door.ClosestPoint(player.center)-player.center;
+        bool farSide = Vector2.Dot(toPartner,back)<-.01f; // it left by the side facing the other room
+        if(Vector2.Dot(toPartner,player.rb.velocity)>0 && farSide){
+            if(on<players.Length-1){ // waits on the door for the others
+                player.rb.position += back;
+                return;
+            }
+            if(players.Length>1)foreach(var p in players)p.transform.position = p.rb.position + toPartner; // rb: where a hold put it
+            switchRoom(trigger);
+        }
+        else if(on==0)trigger.transform.parent.GetComponent<DungeonRoom>().Trap(); // doors close behind
+    }
+    int othersOn(Collider2D door, Player player){ // now, not at the last physics step
+        int n = 0;
+        foreach(var p in GameManager.Instance.players)if(p!=player && (!p.isActiveAndEnabled || door.Distance(p.bodyCollider).isOverlapped))n++; // one turned off doesn't hold the door
+        return n;
     }
     public void switchRoom(RoomTrigger trigger){
         currentRoom = trigger.pairRoomTriger.transform.parent.GetComponent<DungeonRoom>();
