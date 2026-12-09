@@ -148,7 +148,6 @@ public class Earthquake : ChatSkill{
     [Tooltip("Seconds the shakes are spread over")]
     public float shakeTime = 1.5f;
     public Earthquake(){chatType = ChatType.earthquake; cooldown = 45;}
-    public override bool CanCast()=>!Experimental.I.quakeNeedsEnemies || Object.FindObjectsByType<Enemy>(FindObjectsSortMode.None).Length>0;
     public override void Cast()=>GameManager.Instance.StartCoroutine(Shakes()); // once for all, not per player
     IEnumerator Shakes(){
         for(int i=0;i<shakes;i++){

@@ -91,9 +91,6 @@ public partial class Experimental : MonoBehaviour{ // Weapons switches: AI/Field
     [ShowIf("chatSkills", true)]
     [Tooltip("Letters a skill word needs: 3 = \"ber\" votes berserk, \"b\" doesn't")]
     public int skillMinLetters = 3;
-    [ShowIf("chatSkills", true)]
-    [Tooltip("On: no earthquake votes while there are no enemies (it would only stun the players)")]
-    public bool quakeNeedsEnemies = false;
 
     [Header("Inspector")]
     [Tooltip("On: [PlayModeOnly] fields show (and can be edited) while playing. Off: always hidden")]
