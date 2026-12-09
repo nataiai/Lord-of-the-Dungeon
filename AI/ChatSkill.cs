@@ -148,11 +148,10 @@ public class Earthquake : ChatSkill{
     [Tooltip("Seconds the shakes are spread over")]
     public float shakeTime = 1.5f;
     public Earthquake(){chatType = ChatType.earthquake; cooldown = 45;}
-    public override bool CanCast()=>!Experimental.I.quakeNeedsEnemies || Object.FindObjectsByType<Enemy>(FindObjectsSortMode.None).Length>0;
     public override void Cast()=>GameManager.Instance.StartCoroutine(Shakes()); // once for all, not per player
     IEnumerator Shakes(){
         for(int i=0;i<shakes;i++){
-            foreach(var e in Object.FindObjectsByType<Enemy>(FindObjectsSortMode.None))Shake(e); // only the room you're in is on
+            foreach(var e in Object.FindObjectsByType<Enemy>(FindObjectsSortMode.None))if(e.fights)Shake(e); // only the room you're in is on
             foreach(var p in GameManager.Instance.players)if(!p.immune && !p.Has(BuffType.floating))Shake(p);
             yield return new WaitForSeconds(shakeTime/shakes);
         }

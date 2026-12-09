@@ -16,6 +16,7 @@ public class Chest : Enemy, ILock
     [SerializeField] AudioClip sd_open_chest;
 
     bool opened;
+    public override bool fights => false;
     protected override void Died(){
         if(opened || !isDead)return;
         opened = true;
