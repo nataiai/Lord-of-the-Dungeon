@@ -43,7 +43,7 @@ public abstract class Character : MonoBehaviour // remove abstract and fix comba
     public Collider2D bodyCollider{get{if(!_col)_col = GetComponent<Collider2D>(); return _col;}}
     public Vector2 center => bodyCollider?(Vector2)bodyCollider.bounds.center:(Vector2)transform.position;
     public virtual Team team => Team.Neutral;
-    public bool IsEnemyOf(Character c) => c!=null && c.team!=team;
+    public virtual bool IsEnemyOf(Character c) => c!=null && c.team!=team;
     public System.Action diedFunc; // GameManager._re
     protected virtual void Died()=>diedFunc?.Invoke();
 

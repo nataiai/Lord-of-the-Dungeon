@@ -13,6 +13,8 @@ public partial class Experimental : MonoBehaviour{ // Weapons switches: AI/Field
     public bool fourWayAttack = true;
     [Tooltip("Player is invincible for invincibleCooldownTime after a hit")]
     public bool enableInvincible = true;
+    [Tooltip("Co-op: players' attacks hit the other players too (one HP for everyone)")]
+    public bool friendlyFire = false;
     [Tooltip("Turn the mouse off: no mouse aim or clicks")]
     public bool disableMouse = true;
     [Tooltip("On: hold a weapon button to charge its skill, let go to use it (AI/WeaponCharge.cs)")]
