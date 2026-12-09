@@ -11,12 +11,14 @@ public class Chest : Enemy, ILock
     public bool Fits(Weapon key) => Lock.KeyFits(keyId, key);
     public void Unlock() => keyId = "";
     public bool ConsumesKey => consumeKey;
-    [SerializeField] Sprite openSprite, closedSprite;
-    [SerializeField] SpriteRenderer myRender;
+    [SerializeField] protected Sprite openSprite, closedSprite;
+    [SerializeField] protected SpriteRenderer myRender;
     [SerializeField] AudioClip sd_open_chest;
 
     bool opened;
+    public override bool fights => false; // Mimic: once it's hit, an enemy (each override below: base)
     protected override void Died(){
+        if(fights){base.Died(); return;}
         if(opened || !isDead)return;
         opened = true;
         if(sd_open_chest!=null)SoundPlayer.PlaySound(sd_open_chest);
@@ -24,8 +26,12 @@ public class Chest : Enemy, ILock
         loot = null; weaponLoot = null;
         myRender.sprite = openSprite;
     }
-    public override void recieveDamage(int dmg,bool isMagical){if(Lock.IsLocked(keyId) && Experimental.I.locks)return; HP=0;}
-    protected override void HurtColor(){}
-    protected override bool facesPlayer => false;
-    public override void OnTriggerStay2D(Collider2D other){}
+    public override void recieveDamage(int dmg,bool isMagical){
+        if(Lock.IsLocked(keyId) && Experimental.I.locks)return;
+        if(fights)base.recieveDamage(dmg,isMagical);
+        else HP=0;
+    }
+    protected override void HurtColor(){if(fights)base.HurtColor();}
+    protected override bool facesPlayer => fights;
+    public override void OnTriggerStay2D(Collider2D other){if(fights)base.OnTriggerStay2D(other);}
 }
