@@ -68,6 +68,31 @@ Mini map   top right all the time. M (gamepad Select): the big map, moved with t
            The room you're in is filmed live (enemies, you); a room you left keeps its last picture.
 [TWEAK]    Experimental > miniMap (off: no corner map, M still works), bigMapPauses (on: the big map pauses the game). In Play mode: UI > MiniMap scales, colors, panSpeed
 
+Chat skills chat types a skill's word (3+ letters: "ber" works). A crowd vote casts it; its buff goes on every player.
+             berserk     attack x2 at full HP up to x4 (Summondb > Berserk > Full / No HP Damage), no healing (15 s)
+                         The player looks red (Berserk > Color: a copy on top, AI/SpriteCopy.cs, for now; nicer: an aura prefab in Berserk > Buff > Effect)
+             invincible  no damage, no knockback (10 s)
+             shields     magicshield / physicalshield: block magic / physical damage (15 s). Enemy data > isMagical: its touch is magic (Ghost)
+             earthquake  or quake (cooldown 45): shakes push every enemy (chat's and chests too) and every player at once,
+                         each a random way (Summondb > Earthquake > Knockback; Shakes in Shake Time: 30 in 1.5 s), stunned until 3 s after the last.
+                         Not a player while invincible (buff, or the frames after a hit).
+                         Experimental > Chat > quakeNeedsEnemies: on = no enemies, no votes (it would only stun the players)
+                         An enemy that hasn't seen you walks back to where it was (after it's shaken off its spot; Experimental > resetPosition on)
+             floating    holes don't take the player (10 s, cooldown 30); if it ends over a hole, the player falls. Earthquakes don't shake it.
+                         The player floats up (Summondb > Floating > Height, Rise Time), a shadow stays below like a
+                         thrown weapon's, and lands as it ends.
+                         Friction: how fast knockback slows down in the air (1 = like the ground, 0 = slides on until the stun ends)
+           A vote: it casts when need chatters typed the word within voteTime (20 s) of the first one. Typing it again does nothing.
+             need = voteNeed, or (0) crowdNeed x sqrt(chatters with a command in the last activeTime: 2 min), at least 1 (1-2: 1, 3-6: 2, 7-12: 3, 100: 10)
+             Time up: nothing, no cooldown used. On cooldown: no votes. Several skills can be voted at once
+[TWEAK]    Summondb > each skill: Cooldown (60 unless its line says), Buff (duration as its line says, effect prefab). To test: short ones there
+[TWEAK]    Experimental > Chat > chatSkills (off: the words do nothing), voteNeed (0: by crowdNeed), crowdNeed (1; 0 = one chatter is enough), voteTime,
+             activeTime, skillMinLetters (3)
+[TWEAK]    Experimental > Chat > skillKeys: number keys vote, like one chatter named keys, in Summondb's order (1 berserk, 2 the next...).
+             The Arrows player attacks on the numpad, not these
+[SETUP]    UI > Chat Text: a TMP text. It shows the votes ("berserk 1/2 +Ann 9s") and what chat cast ("Ann +1: berserk!")
+[TWEAK]    UI > Vote Text, Cast Text: what it says ({0}, {1}... as their tooltips say). Cast Text Time: how long a cast stays
+
 Summon     each cooldown, the chatter with the fewest turns goes first, then the oldest request (ChatLine in Connector/SummonDB.cs).
            e.g. A A . A B . A B . A B  (. = cooldown done)  spawns  A A B B A ...  One spammer can't make the others wait.
            A new room clears the summon and potion lines (the spawn counts stay).
@@ -79,7 +104,7 @@ Potions    chat types "potion" (the first one) or "potion health" (how its name 
 [TWEAK]    Summondb > Potion > Potions Per Room (3)
            UI: skill slot 2 (the 2nd child of Skill Slot) shows the potion cooldown, like slot 1 shows summon
 [TWEAK]    Experimental > Chat > potionSamePool
-             off  own line, Summondb > Potion > Spawn Skill > Cooldown (10)
+             off  own line, Summondb > Potion > Spawn Skill > Cooldown (5 for testing, then 10)
              on   waits in the summon line with the enemies, uses Spawn Skill's cooldown
 
 
@@ -122,3 +147,5 @@ ShowIf     AI/ShowIf.cs: [ShowIf("skill", WeaponSkill.Big)] on a field = Inspect
 
 Chat skill a new one: a ChatType at the END of the enum (saved as numbers), a row in Chat.commands,
            a case in Chat.addToDB. Queued ones: a ChatLine child, like AI/ChatPotion.cs.
+           Voted ones: a ChatSkill child (AI/ChatSkill.cs: its word and buff in its constructor; override Cast(p) for more than its buff
+           on each player, or Cast() for one cast for all), a Summondb field, in Summondb.skills. No case in addToDB: ChatSkill.Read votes.
