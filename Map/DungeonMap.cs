@@ -38,6 +38,7 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
     }
     public void roomTriggerExit(RoomTrigger trigger, Player player){
         if(!trigger.pairRoomTriger || !trigger.gameObject.activeInHierarchy)return; // inactive: its room was just turned off
+        if(!player.isActiveAndEnabled)return; // it falls (Hole) or is turned off
         Vector2 toPartner = trigger.pairRoomTriger.transform.position - trigger.transform.position;
         var players = GameManager.Instance.players;
         var door = trigger.GetComponent<Collider2D>();
@@ -62,7 +63,7 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
     }
     int othersOn(Collider2D door, Player player){ // now, not at the last physics step
         int n = 0;
-        foreach(var p in GameManager.Instance.players)if(p!=player && door.Distance(p.bodyCollider).isOverlapped)n++;
+        foreach(var p in GameManager.Instance.players)if(p!=player && (!p.isActiveAndEnabled || door.Distance(p.bodyCollider).isOverlapped))n++; // one turned off doesn't hold the door
         return n;
     }
     public void switchRoom(RoomTrigger trigger){

@@ -127,6 +127,8 @@ Players    every active Player in the scene plays. GameManager > Player is playe
 
 Death      HP is shared. Everyone goes back to the start, each where it started (not all on one spot).
 
+Off        a Player turned off (or falling in a Hole) does nothing at doors, doesn't hold one for the others, isn't chased.
+
 Camera     alone: follows you, as before. 2+: stays on the room (rooms should fit the screen).
 
 Doors      2+: a door holds you until all the others stand on it. The one who walks through then takes everyone along:

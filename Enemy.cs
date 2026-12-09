@@ -87,7 +87,7 @@ public class Enemy : Character
         if(Time.time>lifeSpan+born)Died();
         if(isDead)Died();
         if(StuntMech(enemyData.knocbackRecovery))return;
-        if(chased==null || !chased.bodyCollider.enabled || Time.time>switchAt){ // co-op: keeps its player, now and then the nearest again
+        if(chased==null || !chased.isActiveAndEnabled || Time.time>switchAt){ // co-op: keeps its player, now and then the nearest again
             chased = Nearest();
             switchAt = Time.time+Random.Range(0, 2*Experimental.I.switchTime);
         }
@@ -106,7 +106,7 @@ public class Enemy : Character
     Player Nearest(){ // not one that falls
         var near = GameManager.Instance.player;
         foreach(var p in GameManager.Instance.players)
-            if(p.bodyCollider.enabled && Vector2.Distance(p.center,center)<Vector2.Distance(near.center,center))near = p;
+            if(p.isActiveAndEnabled && Vector2.Distance(p.center,center)<Vector2.Distance(near.center,center))near = p;
         return near;
     }
 
