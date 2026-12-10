@@ -41,4 +41,16 @@ The owner reads code outside `AI/`; inside `AI/` they barely look.
 - Don't generate non-code files like `.meta`: Unity makes them.
 - Keep names and typos (`recieveDamage`, `knocback`, `d_` = dirty). Rename only if misleading,
   with `[FormerlySerializedAs]`.
-- Push to `main` only when asked. Few commits, short messages, tl;dr reports.
+- Never push or merge to `main`: the owner merges. Few commits, short messages, tl;dr reports.
+
+## Workflow
+The owner maintains the code outside `AI/`: it stays theirs to read, change and merge.
+`.claude/hooks/ai-lock.sh` holds the rules below and says why when it stops you.
+- One idea, one branch off `main`.
+- The owner's files only gain lines (a hook, a field with its Tooltip; at most 10 a file).
+  The rest goes in `AI/`.
+- The idea is about the owner's code (how it works, a bug in it), or "keep it there" needs more
+  than added lines: a `core/<name>` branch, where the owner's files can be edited.
+- Done: run the `core-review` agent, fix what it finds, push the branch.
+- Report: the branch (say first if it's `core/`), the owner's files touched (`Player.cs +1`),
+  what to set in Unity.
