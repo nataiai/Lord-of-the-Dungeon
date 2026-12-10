@@ -206,3 +206,9 @@ PvP        a PvP Room on a room (the village, probably): while 2+ players are in
            the lower of the two. One player: nothing changes. AI/PvpRoom.cs
 [SETUP]    the room: Room Type = village, Add Component > PvP Room. UI > Health UI 2: a copy of Health UI (as many
            hearts as Max HP), for player 2. Player 2's weapons: its hands' own icons (Player > R/L Weapon > Icon).
+
+Door vote  a Door Vote on a room: coming in, its doors shut and chat votes which one opens ("vote 2", "vote left"
+           = how the Door's name starts). The others stay shut till the player leaves. Once per room. AI/DoorVote.cs
+           Leaving before time up (death): the doors open again and the vote starts again next visit.
+[SETUP]    the room: Add Component > Door Vote, Doors: 2+ of its Doors, named so chat can say them (left, right...).
+[TWEAK]    Door Vote > Vote Time (15).

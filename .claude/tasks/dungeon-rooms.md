@@ -43,7 +43,7 @@ So: the map makes itself (Experimental > procGen) from rooms of many kinds, and 
 2. `room-weapon`
 3. `room-trap`
 4. `core/room-village`: the village, with the PvP in it
-5. An idea from the list at the end, when the owner picks one.
+5. An idea from the list at the end, when the owner picks one. Owner: "Chat votes next door": `room-door-vote` (AI/DoorVote.cs).
 
 A piece's branch starts from `main` if the piece before it is merged there, else from that piece's branch (the
 guard then counts only the new branch's own lines). `core/` in front only when it must edit the owner's lines:
