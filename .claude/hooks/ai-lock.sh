@@ -4,7 +4,8 @@
 #   2. work on a branch, not on main
 #   3. outside AI/ files only gain lines (a hook, a field): at most MAX a file. No edits, no deletes, no new files
 #   4. a core/<name> branch may edit the owner's files: the idea is about that code
-#   5. never a .meta file (Unity makes them), never a change to this lock
+#   5. never a .meta file (Unity makes them), never a change to this lock (.claude/, but CLAUDE.md and tasks/)
+# A branch made on another pushed branch is judged from that one: only its own lines count
 MAX=10
 
 IN=$(cat)
@@ -20,7 +21,7 @@ bad(){ # what breaks rule 3 or 5. $1 = HEAD: what's committed. Empty: the files 
   } | while IFS=$'\t' read -r -d '' a d p; do
     case "$p" in
       *.meta) echo "  $p: .meta files are Unity's";;
-      AI/*|.claude/CLAUDE.md) ;;
+      AI/*|.claude/CLAUDE.md|.claude/tasks/*) ;;
       .claude/*) echo "  $p: the lock is the owner's";;
       *) if [ "$a" = new ] || ! git cat-file -e "$BASE:$p" 2>/dev/null; then echo "  $p: a new file outside AI/"
          elif [ "$a" = - ]; then echo "  $p: a binary file changed"
@@ -30,23 +31,36 @@ bad(){ # what breaks rule 3 or 5. $1 = HEAD: what's committed. Empty: the files 
   done
 }
 
+judge(){ # BAD = what this branch itself breaks. $1 as in bad()
+  BAD=; BASE=$(git merge-base origin/main HEAD 2>/dev/null); [ -z "$BASE" ] && return
+  UNDER=$(git for-each-ref --merged HEAD --no-merged "$BASE" --format='%(refname)' refs/remotes/origin 2>/dev/null |
+    grep -vxF "refs/remotes/origin/$BRANCH" | while read -r r; do echo "$(git rev-list --count "$r"..HEAD) $r"; done | sort -n | head -1)
+  [ -n "$UNDER" ] && BASE=$(git rev-parse "${UNDER#* }") # the nearest pushed branch under this one
+  WAS=origin/$BRANCH; git rev-parse -q --verify "$WAS" >/dev/null || WAS=$BASE
+  BAD=$(bad "$1" | grep -vxFf <(bad "$WAS")) # what's pushed already stays as it is
+}
+
+fresh(){ # origin as it is now. A cloud clone knows only main and its last commits
+  local deep=; [ "$(git rev-parse --is-shallow-repository 2>/dev/null)" = true ] && deep=--unshallow
+  timeout 30 git fetch -q $deep origin '+refs/heads/*:refs/remotes/origin/*' 2>/dev/null
+}
+
 gate(){ # $1 as in bad()
   case "$BRANCH" in core/*) return;; esac
-  git rev-parse -q --verify origin/main >/dev/null || timeout 30 git fetch -q origin main 2>/dev/null
-  BASE=$(git merge-base origin/main HEAD 2>/dev/null)
+  judge "$1"
+  if [ -z "$BASE" ] || [ -n "$BAD" ]; then fresh; judge "$1"; fi # look again before saying no
   if [ -z "$BASE" ]; then
-    [ -n "$1" ] && no "can't tell what this branch changed since main. Run: git fetch origin main"
+    [ -n "$1" ] && no "can't tell what this branch changed since main. Run: git fetch origin '+refs/heads/*:refs/remotes/origin/*'"
     return
   fi
   [ "$BRANCH" = main ] && [ -n "$(git status --porcelain; git rev-list -1 origin/main..HEAD)" ] &&
     no "you're on main. Work on a branch: git switch -c <name>"
-  WAS=origin/$BRANCH; git rev-parse -q --verify "$WAS" >/dev/null || WAS=$BASE
-  BAD=$(bad "$1" | grep -vxFf <(bad "$WAS")) # what's pushed already stays as it is
   [ -z "$BAD" ] && return
   no "outside AI/ the owner's files only gain lines (a hook, a field with its Tooltip)
 $BAD
 Yours: move the logic into AI/ and undo them (git restore --source=$WAS <file>)
-Not yours (the branch came with them): leave them and tell the owner
+Not yours (they came with the branch under this one): merge that branch in again, or main once it's there.
+  Still listed: leave them and tell the owner
 About the owner's code on purpose: that's a core/<name> branch, CLAUDE.md > Workflow"
 }
 

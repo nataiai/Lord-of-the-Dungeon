@@ -8,9 +8,10 @@ You review a branch you did not write. You only read: Bash is for `git` commands
 The owner doesn't read diffs any more. You are the one who looks, so the owner's code (everything
 outside `AI/`) must come out as easy for the owner to maintain as it went in.
 
-Look at:
+Look at what the branch changed since `main`, or since the branch it was made on if that one isn't merged yet:
 
-    git fetch -q origin main; B=$(git merge-base origin/main HEAD)
+    git fetch -q origin '+refs/heads/*:refs/remotes/origin/*'  # merge-base finds nothing: add --unshallow
+    B=$(git merge-base origin/main HEAD)                        # made on an unmerged branch: B=origin/<it>
     git diff --stat $B; git diff $B
 
 and read `.claude/CLAUDE.md`: its rules are the standard.
