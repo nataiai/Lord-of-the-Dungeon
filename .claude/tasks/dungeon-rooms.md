@@ -84,13 +84,15 @@ Last, at the door most doors from the start, a rest room just before it.
 A dead end: joined after the boss at a door left over, nothing behind it. What's in it is the scene's.
 - Owner: "That's what kind of thing i want to tweak after. Eg, a junction after a room with many enemy which one
   can lead to trap. But I will tweak after you finish coding so make it support customize". Read as: where each kind
-  goes is set in the Inspector, not in `DungeonGen.kinds`. Not built yet.
+  goes is set in the Inspector, not in `DungeonGen.kinds`. Owner: "Inspector list" on DungeonMap: Room Type, place,
+  copied or not. Not built yet.
 
 ### Versus: player vs chat (piece 1)
 While the player is in it chat's summons come faster (Summon Speed) and chat can summon the room's Specials.
 - Owner, the way out: "When time up and chat rave bar reach zero, i expect chat to throw their rage in streamer.
   And spawn cooldown are differ too, from rage probably". Built so far: Seconds (0 = no timer), time up: doors open.
-  Not built: a rage bar. Open: what fills and empties it.
+  Owner, rage: "Start after it measure player summon rate compare to normal. If it reach normal×.8 rate, that mean
+  rate=0"; "Rage spent = doors open". Built: rage on VersusRoom. Open: the rage bar's UI.
 - Owner: a special the player killed stays this room's.
 - Owner: a special's loot is its prefab's: "it'll be separate prefab from normal enemy anyway".
 

@@ -83,8 +83,10 @@ Versus     player vs chat: while you're in a versus room chat's summons come fas
 room       ("summon <name>", the name is the special's Enemy data > Enemy Name). Leaving puts both back. AI/VersusRoom.cs
            A special the player killed stays this room's; its loot is its prefab's (a summon made from a kill drops none).
 [SETUP]    the room: Room Type = versus (by hand), Add Component > Versus Room, its Specials: enemy prefabs.
-[TWEAK]    Versus Room > Summon Speed (2 = twice as fast, testWithoutChat too), Seconds: the doors open after this long,
-           enemies or not (0 = no timer: with All Enemies Defeated they stay shut while chat summons).
+[TWEAK]    Versus Room > Summon Speed (2 = twice as fast, testWithoutChat too). Rage: starts full, then every Rage Window
+           seconds it's chat's summon rate: Calm Rate x normal (1 / Spawn Skill cooldown) or slower = 0, Summon Speed x = full.
+           Summons come 1x (rage 0) to Summon Speed x (full). Seconds: then the doors open once rage is 0, enemies or not
+           (0 = no timer: with All Enemies Defeated they stay shut while chat summons).
 
 Chat skills chat types a skill's word (3+ letters: "ber" works). A crowd vote casts it; its buff goes on every player.
              berserk     attack x2 at full HP up to x4 (Summondb > Berserk > Full / No HP Damage), no healing (15 s)
