@@ -82,14 +82,17 @@ Last, at the door most doors from the start, a rest room just before it.
 
 ### Treasure (piece 1)
 A dead end: joined after the boss at a door left over, nothing behind it. What's in it is the scene's.
-- Open: may it sit behind the boss room? Default: yes (it can now).
+- Owner: "That's what kind of thing i want to tweak after. Eg, a junction after a room with many enemy which one
+  can lead to trap. But I will tweak after you finish coding so make it support customize". Read as: where each kind
+  goes is set in the Inspector, not in `DungeonGen.kinds`. Not built yet.
 
 ### Versus: player vs chat (piece 1)
 While the player is in it chat's summons come faster (Summon Speed) and chat can summon the room's Specials.
-- Open: the way out. With an All Enemies Defeated event the doors stay shut while chat keeps summoning, maybe
-  for good. Default: Seconds on the component (0 = no timer). Time up: the doors open, enemies or not.
-- Open: a special the player killed. Default: it stays this room's (as now).
-- Open: a special's loot. Default: its prefab's (as now; a summon made from a kill drops none).
+- Owner, the way out: "When time up and chat rave bar reach zero, i expect chat to throw their rage in streamer.
+  And spawn cooldown are differ too, from rage probably". Built so far: Seconds (0 = no timer), time up: doors open.
+  Not built: a rage bar. Open: what fills and empties it.
+- Owner: a special the player killed stays this room's.
+- Owner: a special's loot is its prefab's: "it'll be separate prefab from normal enemy anyway".
 
 ### Weapon room: chat votes the weapon (piece 2)
 The room offers weapons, chat votes, the player gets the winner.
