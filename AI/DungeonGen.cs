@@ -2,13 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-// Experimental.procGen: a new map each run from the scene's rooms (the starter map).
-// A door's way out is where its partner stands in the scene. A room is moved so one of its doors stands
-// where a placed door's way out leads, and the two are paired. Rooms may overlap: only one is shown at a time.
-// Rooms paired by hand (pairRoomTriger) move together and keep that pair. A door left over shows its "Wall" child.
-// procGenRooms: then copies of the rooms alone (not paired by hand, not the start) until that many.
-// Last a rest room, then the boss rooms, each at the room farthest from the start (most doors away).
-// Each kind of room (Room Type) by its row in kinds: a treasure room is a dead end, only plain rooms are copied.
+// Experimental.procGen: a new map each run from the scene's rooms (AI/CHANGELOG.md > Map)
 public static class DungeonGen
 {
     static readonly Dictionary<RoomTrigger,Vector2> way = new(); // to where its partner stands in the scene
@@ -68,8 +62,8 @@ public static class DungeonGen
             Object.DestroyImmediate(c.gameObject);
             copyable.RemoveAt(i); // fits nowhere
         }
-        foreach(var g in last)Join(g, free, rnd, true);
-        foreach(var g in ends)Join(g, free, rnd, false, true); // after the boss: it takes no door the boss needs
+        foreach(var g in last)if(!Join(g, free, rnd, far:true))Debug.LogWarning("DungeonGen: no door fits "+g[0].name);
+        foreach(var g in ends)if(!Join(g, free, rnd, end:true))Debug.LogWarning("DungeonGen: no door fits "+g[0].name); // after the boss
         map.allRooms = all.ToArray();
         map.roomTrigger = Object.FindObjectsByType<RoomTrigger>(FindObjectsInactive.Include,FindObjectsSortMode.None);
         foreach(var t in map.roomTrigger){

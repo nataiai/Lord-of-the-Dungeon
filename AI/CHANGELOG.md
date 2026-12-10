@@ -75,12 +75,16 @@ Map        Experimental > Map > procGen: a new map each run from the scene's roo
            Treasure rooms (Room Type) are dead ends: joined last, at a door left over, with nothing behind them
            (one may sit behind the boss room). No door left that faces it: it's left out, like any room that fits nowhere.
            Copies are of enemies / traps / rest rooms only: the other kinds are there as often as in the scene.
+           A boss or treasure room that fits no door: a warning in the Console.
+           Room Types weapons, village: there for those rooms to come (placed anywhere, never copied).
 [SETUP]    a new Room Type needs its music in SoundPlayer > Room Type List / Room Music List, or its room is silent.
 
 Versus     player vs chat: while you're in a versus room chat's summons come faster and chat can summon its specials
-room       ("summon <name>", like any enemy). Leaving puts both back. AI/VersusRoom.cs
-[SETUP]    the room: Add Component > Versus Room (it sets Room Type = versus), its Specials: enemy prefabs.
-[TWEAK]    Versus Room > Summon Speed (2 = half the cooldown; potions too while potionSamePool is on)
+room       ("summon <name>", the name is the special's Enemy data > Enemy Name). Leaving puts both back. AI/VersusRoom.cs
+           A special the player killed stays this room's; its loot is its prefab's (a summon made from a kill drops none).
+[SETUP]    the room: Room Type = versus (by hand), Add Component > Versus Room, its Specials: enemy prefabs.
+[TWEAK]    Versus Room > Summon Speed (2 = twice as fast, testWithoutChat too), Seconds: the doors open after this long,
+           enemies or not (0 = no timer: with All Enemies Defeated they stay shut while chat summons).
 
 Chat skills chat types a skill's word (3+ letters: "ber" works). A crowd vote casts it; its buff goes on every player.
              berserk     attack x2 at full HP up to x4 (Summondb > Berserk > Full / No HP Damage), no healing (15 s)

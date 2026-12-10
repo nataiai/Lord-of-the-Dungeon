@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum RoomType{rest,enemies,traps,boss,treasure,versus} // new ones at the end (saved as numbers)
+public enum RoomType{rest,enemies,traps,boss,treasure,versus,weapons,village} // new ones at the end (saved as numbers)
 
 public class DungeonRoom : MonoBehaviour
 {
@@ -36,9 +36,9 @@ public class DungeonRoom : MonoBehaviour
         if(!isActiveAndEnabled || e==null || e.IsConditionTrue())return;
         foreach(var d in GetComponentsInChildren<Door>(true))if(d.isOpen){d.CloseDoor(); trapped.Add(d);}
     }
+    public void Untrap(){foreach(var d in trapped)if(d)d.OpenNow(); trapped.Clear();}
     public void ResetRoom(){ // the player died, the room is hidden
-        foreach(var d in trapped)if(d)d.OpenNow();
-        trapped.Clear();
+        Untrap();
         if(original==null || !d_)return;
         var nu = Instantiate(original, original.transform.parent); // stays hidden: no Awake
         Swap(transform, true);

@@ -5,7 +5,8 @@ using System.Collections.Generic;
 public class GameManager: MonoBehaviour{
     bool testWithoutChat => Experimental.I.testWithoutChat;
     float testWithoutChatSpawnCooldown => Experimental.I.testWithoutChatSpawnCooldown;
-    public float spawnSpeed => 1+Experimental.I.spawnSpeedPerPlayer*(players.Length-1); // co-op: chat spawns come x faster
+    public float spawnSpeed => (1+Experimental.I.spawnSpeedPerPlayer*(players.Length-1))*roomSpawnSpeed; // co-op: chat spawns come x faster
+    [System.NonSerialized] public float roomSpawnSpeed=1; // versus room (AI/VersusRoom.cs)
     public float spawnRangeFromPlayer=3;
     public int FPS = 60;
     public static GameManager Instance { get; private set; }
