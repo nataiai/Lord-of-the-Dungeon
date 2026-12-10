@@ -10,12 +10,15 @@ public class DoorVote : RoomEvent{
     [Min(1)] public float voteTime = 15;
     ChatVote vote;
     bool done;
+    List<Door> open = new(); // the doors voted on
     readonly List<Door> shut = new(); // closed by the vote
 
     protected override void Enter(){
-        if(done || doors.Count<2)return;
-        foreach(var d in doors)if(d.isOpen){d.CloseDoor(); shut.Add(d);}
-        vote = new ChatVote(doors.ConvertAll(d=>d.name.ToLowerInvariant()), voteTime);
+        if(done)return;
+        open = doors.FindAll(d=>!Lock.IsLocked(d.keyId)); // a locked door needs its key, not votes
+        if(open.Count<2)return;
+        foreach(var d in open)if(d.isOpen){d.CloseDoor(); shut.Add(d);}
+        vote = new ChatVote(open.ConvertAll(d=>d.name.ToLowerInvariant()), voteTime);
         StartCoroutine(Pick());
     }
     protected override void Leave(){
@@ -25,10 +28,12 @@ public class DoorVote : RoomEvent{
     }
     IEnumerator Pick(){
         yield return new WaitForSeconds(voteTime);
+        var e = GetComponentInChildren<EventAllEnemiesDefeated>();
+        yield return new WaitUntil(()=>e==null || e.IsConditionTrue()); // enemies first (DungeonRoom.Trap)
         int win = vote.Winner();
         vote.Close();
         done = true;
-        doors[win].OpenDoor();
-        shut.Remove(doors[win]);
+        open[win].OpenDoor();
+        shut.Remove(open[win]);
     }
 }

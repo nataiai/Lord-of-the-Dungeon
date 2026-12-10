@@ -210,5 +210,7 @@ PvP        a PvP Room on a room (the village, probably): while 2+ players are in
 Door vote  a Door Vote on a room: coming in, its doors shut and chat votes which one opens ("vote 2", "vote left"
            = how the Door's name starts). The others stay shut till the player leaves. Once per room. AI/DoorVote.cs
            Leaving before time up (death): the doors open again and the vote starts again next visit.
+           A locked door isn't voted on. With enemies: the pick opens once they're gone.
 [SETUP]    the room: Add Component > Door Vote, Doors: 2+ of its Doors, named so chat can say them (left, right...).
+           Its All Enemies Defeated event: no Open All Doors, or the losers open too.
 [TWEAK]    Door Vote > Vote Time (15).
