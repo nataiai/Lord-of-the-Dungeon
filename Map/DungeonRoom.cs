@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum RoomType{rest,enemies,traps,boss,treasure} // new ones at the end (saved as numbers)
+public enum RoomType{rest,enemies,traps,boss,treasure,versus} // new ones at the end (saved as numbers)
 
 public class DungeonRoom : MonoBehaviour
 {

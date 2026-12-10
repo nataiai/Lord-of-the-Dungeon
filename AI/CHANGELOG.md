@@ -76,6 +76,11 @@ Map        Experimental > Map > procGen: a new map each run from the scene's roo
            Copies are of enemies / traps / rest rooms only: the other kinds are there as often as in the scene.
 [SETUP]    a new Room Type needs its music in SoundPlayer > Room Type List / Room Music List, or its room is silent.
 
+Versus     player vs chat: while you're in a versus room chat's summons come faster and chat can summon its specials
+room       ("summon <name>", like any enemy). Leaving puts both back. AI/VersusRoom.cs
+[SETUP]    the room: Add Component > Versus Room (it sets Room Type = versus), its Specials: enemy prefabs.
+[TWEAK]    Versus Room > Summon Speed (2 = half the cooldown; potions too while potionSamePool is on)
+
 Chat skills chat types a skill's word (3+ letters: "ber" works). A crowd vote casts it; its buff goes on every player.
              berserk     attack x2 at full HP up to x4 (Summondb > Berserk > Full / No HP Damage), no healing (15 s)
                          The player looks red (Berserk > Color: a copy on top, AI/SpriteCopy.cs, for now; nicer: an aura prefab in Berserk > Buff > Effect)
@@ -165,4 +170,5 @@ Chat skill a new one: a ChatType at the END of the enum (saved as numbers), a ro
            on each player, or Cast() for one cast for all), a Summondb field, in Summondb.skills. No case in addToDB: ChatSkill.Read votes.
 
 Room kind  a new one: a RoomType at the END of the enum (saved as numbers). Where the map puts it and if it's copied:
-           a row in DungeonGen.kinds (not there: anywhere, never copied).
+           a row in DungeonGen.kinds (not there: anywhere, never copied). What it does while the player is in it:
+           a RoomEvent child on the room (AI/RoomEvent.cs: Enter, Leave), like AI/VersusRoom.cs.
