@@ -192,3 +192,10 @@ room       Coming in stuns the player (Stun Time). Chat votes Vote Time seconds:
 [SETUP]    the room: Room Type = weapons, Add Component > Weapon Room: Weapons, Spots (SpriteRenderers, one per weapon),
            Drop At. On Voted: e.g. the exit Door's OpenDoor. UI > Chat Text shows the vote (UI > Chat Vote Text).
 [TWEAK]    Weapon Room > Vote Time (30), Stun Time (3), Spot Range, Reach, Walk Time.
+
+Trap room  chat takes part: "trap 2" fires trap 2 (each its own cooldown), "go up/down/left/right" moves the player
+           a step that way. Cleared once the player leaves by another door than the one it came in by: then chat's part
+           is over, later visits too. AI/TrapRoom.cs
+[SETUP]    the room: Room Type = traps, Add Component > Trap Room. Traps: one row per trap, its Fire event = what it does
+           (e.g. a spike's Animator.Play, turning a hole on); its number is its row (1, 2...).
+[TWEAK]    Trap Room > a trap's Cooldown, Step Time (how long a "go" walks), Step Cooldown, Door Range.

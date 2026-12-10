@@ -33,6 +33,7 @@ public abstract class Chat : MonoBehaviour
         msg = msg.Replace("\U000E0000",""); // Chatterino adds that to a repeat
         string[] words = msg.Split(' ', System.StringSplitOptions.RemoveEmptyEntries);
         ChatSkill.Read(summondb.skills,username,Categorize(msg),msg); // skill votes (and who's active)
+        TrapRoom.Read(words); // "trap 2", "go up" in a trap room (AI/TrapRoom.cs)
         switch(Categorize(msg)){
             case ChatType.summon: summondb.Add(username,new SummonCommand(words[1],username)); break;
             case ChatType.teleport: if(int.TryParse(words[1],out int x) && int.TryParse(words[2],out int y))GameManager.Instance.TeleportSkill(x,y); break;

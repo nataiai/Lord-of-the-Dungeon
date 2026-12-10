@@ -119,6 +119,7 @@ chat don't need to do it a second time".
   the player takes a step that way (the forced walk of the weapon room); the player's own keys still count.
 - Cleared: once the room is cleared chat's part is over, on a later visit too. Open: what clears it. Default:
   the player leaves by another door than the one it came in by.
+- Built on `room-trap` with the defaults: "trap 2", "go up". A step is forced for Step Time (keys don't count then).
 
 ### Village, with the PvP in it (piece 4)
 For trading, later. Now only its RoomType (piece 1), so the map can place it and the owner can build it.
