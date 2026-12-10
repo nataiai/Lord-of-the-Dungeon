@@ -13,7 +13,7 @@ public class VersusRoom : RoomEvent{
     [Tooltip("Rage is chat's summon rate over the last this many seconds")]
     [Min(1)] public float rageWindow = 10;
     [Tooltip("Rage is 0 when chat summons this x the normal rate (1 / Spawn Skill cooldown) or slower")]
-    [Range(0,1)] public float calmRate = .8f;
+    [Range(0,.99f)] public float calmRate = .8f;
     [PlayModeOnly] public float rage = 1; // 1 = full: summons at Summon Speed. 0: normal speed
     readonly List<Enemy> lent = new(); // the specials chat didn't have when the player came in
     SimpleSummonDB db => GameManager.Instance.summondb;
@@ -33,7 +33,7 @@ public class VersusRoom : RoomEvent{
         yield return new WaitForSeconds(rageWindow);
         while(true){
             float rate = (room.enemiesSpawned-from)/rageWindow;
-            float normal = 1/db.spawnSkill.cooldown;
+            float normal = GameManager.Instance.spawnSpeed/GameManager.Instance.roomSpawnSpeed/db.spawnSkill.cooldown; // co-op too
             rage = Mathf.Clamp01((rate-normal*calmRate)/(normal*summonSpeed-normal*calmRate));
             GameManager.Instance.roomSpawnSpeed = 1+(summonSpeed-1)*rage;
             if(seconds>0 && Time.time-start>=seconds && rage<=0){room.Untrap(); yield break;}
