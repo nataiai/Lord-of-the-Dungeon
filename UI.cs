@@ -7,6 +7,8 @@ using TMPro;
 public class UI : MonoBehaviour
 {
     public LayoutGroup healthUI;
+    [Tooltip("PvP (AI/PvpRoom.cs): player 2's hearts, children like Health UI's. Shown only then")]
+    public LayoutGroup healthUI2;
     List<Image> heart = new();
     public Sprite[] healthSprite = new Sprite[2]; // full, empty
     public Image leftWeapon,rightWeapon;
@@ -61,6 +63,7 @@ public class UI : MonoBehaviour
     void Update(){
         UpdateWeap();
         UpdateMaxHP(player.maxHP); UpdateHP(player.HP);
+        if(healthUI2){healthUI2.gameObject.SetActive(PvpRoom.on); if(PvpRoom.on)UpdateHP(healthUI2, PvpRoom.other.HP);}
         UpdateSkill();
         if(chatText)chatText.text = ChatText();
         UpdateDialogue();
@@ -81,6 +84,7 @@ public class UI : MonoBehaviour
         while(heart.Count<=maxHP)heart.Add(Instantiate(heart[0],t.position,Quaternion.identity,t));
         for(int i=1;i<heart.Count;i++)heart[i].enabled = i<maxHP;
     }
+    void UpdateHP(LayoutGroup ui, int HP){int i = 0; foreach(Transform o in ui.transform)o.GetComponent<Image>().sprite = healthSprite[i++<HP?0:1];}
     public void UpdateHP(int HP){for(int i=0;i<heart.Count;i++)heart[i].sprite = healthSprite[i<HP?0:1];}
     public void UpdateSkill(){
         var db = GameManager.Instance.summondb;

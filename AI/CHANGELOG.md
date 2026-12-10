@@ -199,3 +199,10 @@ Trap room  chat takes part: "trap 2" fires trap 2 (each its own cooldown), "go u
 [SETUP]    the room: Room Type = traps, Add Component > Trap Room. Traps: one row per trap, its Fire event = what it does
            (e.g. a spike's Animator.Play, turning a hole on); its number is its row (1, 2...).
 [TWEAK]    Trap Room > a trap's Cooldown, Step Time (how long a "go" walks), Step Cooldown, Door Range.
+
+PvP        a PvP Room on a room (the village, probably): while 2+ players are in it, player 2 is player 1's enemy
+           (Team.Player2), each has its own HP. Chat and its summons stay as they are (the enemy of both).
+           At 0 HP: the usual death, everyone back to the first room, everyone's HP full. Leaving: the shared HP is
+           the lower of the two. One player: nothing changes. AI/PvpRoom.cs
+[SETUP]    the room: Room Type = village, Add Component > PvP Room. UI > Health UI 2: a copy of Health UI (as many
+           hearts as Max HP), for player 2. Player 2's weapons: its hands' own icons (Player > R/L Weapon > Icon).

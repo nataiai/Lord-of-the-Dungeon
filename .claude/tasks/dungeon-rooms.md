@@ -135,6 +135,7 @@ stays as it is, summons too.
 - Owner, on a player at 0 HP: "Tragic death". Read as: a real death, the usual one (`diedFunc`: today everyone
   goes back to the first room). No rounds, no heal, no prize. Open: is that what it means?
 - Open: only one player. Default: nothing changes, the room is just the village.
+- Built on `core/room-village` with the defaults: AI/PvpRoom.cs, UI > Health UI 2. Trading: not built.
 - Open, when trading comes: where on the map, how often.
 
 ### Ideas ("other idea you can come up")

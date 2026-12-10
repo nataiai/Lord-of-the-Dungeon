@@ -66,7 +66,7 @@ public class Player : Character
     public override CombatStat combatStat{get=>_combatStat;set=>_combatStat=value;}
     public float _initSpeed=1;
     public float initSpeed=>_initSpeed;
-    public override Team team=>Team.Player;
+    public override Team team=>PvpRoom.on && this!=GameManager.Instance.player?Team.Player2:Team.Player; // pvp (AI/PvpRoom.cs)
     public int _maxHP = 4;
     public override int maxHP{get=>GameManager.Instance.player._maxHP;set=>GameManager.Instance.player._maxHP=value;}
     bool enableInvincible => Experimental.I.enableInvincible;
@@ -97,7 +97,7 @@ public class Player : Character
     public AnimationClip fallClip;
     [PlayModeOnly] public Vector2 roomEntryPos;
 
-    public override int HP{get=>GameManager.Instance.player._HP;set=>GameManager.Instance.player._HP=value;}
+    public override int HP{get=>PvpRoom.on?_HP:GameManager.Instance.player._HP;set{if(PvpRoom.on)_HP=value;else GameManager.Instance.player._HP=value;}} // pvp: its own
 
     void Start(){
         HP = maxHP;
@@ -142,6 +142,7 @@ public class Player : Character
     }
     protected override void Died(){
         HP = maxHP; //test
+        foreach(var p in GameManager.Instance.players)p._HP = maxHP; // pvp: everyone (AI/PvpRoom.cs)
         foreach(var p in GameManager.Instance.players)p.transform.position = p.roomEntryPos = new Vector2(0,0);
         foreach(var p in GameManager.Instance.players)p.ClearBuffs(); // chat buffs end at death too
         base.Died();

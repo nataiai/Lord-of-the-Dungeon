@@ -22,7 +22,7 @@ public class CombatStat{
     public int defenseMagic = 1;
 }
 
-[System.Flags] public enum Team{Player=1,Enemy=2,Neutral=4}
+[System.Flags] public enum Team{Player=1,Enemy=2,Neutral=4,Player2=8}
 
 public abstract class Character : MonoBehaviour // remove abstract and fix combat stat if bug
 {
