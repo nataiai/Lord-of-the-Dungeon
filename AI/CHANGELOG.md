@@ -72,6 +72,9 @@ Map        Experimental > Map > procGen: a new map each run from the scene's roo
 [SETUP]    each RoomTrigger: a child "Wall" (off), shown when its door leads nowhere.
 [TWEAK]    procGenRooms: then copies of the scene's rooms (not the start, not ones paired by hand) until this many. 0 = no copies.
            The boss rooms come last, at the room most doors from the start, a rest room (roomType) just before them.
+           Treasure rooms (Room Type) are dead ends: joined after the others, with nothing behind them.
+           Copies are of enemies / traps / rest rooms only: the other kinds are there as often as in the scene.
+[SETUP]    a new Room Type needs its music in SoundPlayer > Room Type List / Room Music List, or its room is silent.
 
 Chat skills chat types a skill's word (3+ letters: "ber" works). A crowd vote casts it; its buff goes on every player.
              berserk     attack x2 at full HP up to x4 (Summondb > Berserk > Full / No HP Damage), no healing (15 s)
@@ -160,3 +163,6 @@ Chat skill a new one: a ChatType at the END of the enum (saved as numbers), a ro
            a case in Chat.addToDB. Queued ones: a ChatLine child, like AI/ChatPotion.cs.
            Voted ones: a ChatSkill child (AI/ChatSkill.cs: its word and buff in its constructor; override Cast(p) for more than its buff
            on each player, or Cast() for one cast for all), a Summondb field, in Summondb.skills. No case in addToDB: ChatSkill.Read votes.
+
+Room kind  a new one: a RoomType at the END of the enum (saved as numbers). Where the map puts it and if it's copied:
+           a row in DungeonGen.kinds (not there: anywhere, never copied).

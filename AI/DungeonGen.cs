@@ -8,10 +8,22 @@ using UnityEngine;
 // Rooms paired by hand (pairRoomTriger) move together and keep that pair. A door left over shows its "Wall" child.
 // procGenRooms: then copies of the rooms alone (not paired by hand, not the start) until that many.
 // Last a rest room, then the boss rooms, each at the room farthest from the start (most doors away).
+// Each kind of room (Room Type) by its row in kinds: a treasure room is a dead end, only plain rooms are copied.
 public static class DungeonGen
 {
     static readonly Dictionary<RoomTrigger,Vector2> way = new(); // to where its partner stands in the scene
     static readonly Dictionary<DungeonRoom,int> depth = new(); // doors from the start
+    enum Place{any, deadEnd, last}
+    // where a kind of room goes, and if copies of it fill the map. Not here: anywhere, never copied.
+    // A new kind: a RoomType at the END (saved as numbers), a row here if it needs one
+    static readonly Dictionary<RoomType,(Place at, bool copy)> kinds = new(){
+        {RoomType.enemies, (Place.any, true)},
+        {RoomType.traps, (Place.any, true)},
+        {RoomType.rest, (Place.any, true)}, // the first one: just before the boss
+        {RoomType.treasure, (Place.deadEnd, false)}, // nothing behind it
+        {RoomType.boss, (Place.last, false)}, // most doors from the start
+    };
+    static bool Is(List<DungeonRoom> g, Place at)=>g.Exists(r=>kinds.TryGetValue(r.roomType, out var k) && k.at==at);
 
     // DungeonMap.Start, instead of fillTriggerMap
     public static void Make(DungeonMap map){
@@ -34,12 +46,15 @@ public static class DungeonGen
         depth.Clear();
         Add(start, free, 0);
         int count = start.Count;
-        var last = groups.FindAll(g=>g.Exists(r=>r.roomType==RoomType.boss));
+        var last = groups.FindAll(g=>Is(g, Place.last));
         var rest = groups.Find(g=>!last.Contains(g) && g.Exists(r=>r.roomType==RoomType.rest));
         if(rest!=null)last.Insert(0, rest); // just before the boss
         groups.RemoveAll(last.Contains);
         foreach(var g in last)count += g.Count;
-        var copyable = groups.FindAll(g=>g.Count==1);
+        var ends = groups.FindAll(g=>Is(g, Place.deadEnd));
+        groups.RemoveAll(ends.Contains);
+        foreach(var g in ends)count += g.Count;
+        var copyable = groups.FindAll(g=>g.Count==1 && kinds.TryGetValue(g[0].roomType, out var k) && k.copy);
         for(int i=groups.Count-1;i>0;i--){int j = rnd.Next(i+1); (groups[i],groups[j]) = (groups[j],groups[i]);}
         for(bool more=true;more;){ // a room that fits nowhere yet may fit one placed after it
             more = false;
@@ -53,6 +68,7 @@ public static class DungeonGen
             Object.DestroyImmediate(c.gameObject);
             copyable.RemoveAt(i); // fits nowhere
         }
+        foreach(var g in ends)Join(g, free, rnd, false, true);
         foreach(var g in last)Join(g, free, rnd, true);
         map.allRooms = all.ToArray();
         map.roomTrigger = Object.FindObjectsByType<RoomTrigger>(FindObjectsInactive.Include,FindObjectsSortMode.None);
@@ -62,7 +78,8 @@ public static class DungeonGen
         }
     }
     // moves g so one of its doors meets a free one and pairs them. false: none of its doors faces a free one
-    static bool Join(List<DungeonRoom> g, List<RoomTrigger> free, System.Random rnd, bool far = false){
+    // end: a dead end, its other doors stay shut
+    static bool Join(List<DungeonRoom> g, List<RoomTrigger> free, System.Random rnd, bool far = false, bool end = false){
         var fits = new List<RoomTrigger[]>();
         foreach(var a in free)foreach(var r in g)foreach(var b in Doors(r))
             if(!b.pairRoomTriger && way.TryGetValue(b, out var back) && Vector2.Dot(way[a].normalized, back.normalized)<-.9f)fits.Add(new[]{a,b}); // b faces a
@@ -75,7 +92,7 @@ public static class DungeonGen
         foreach(var r in g)r.transform.position += move;
         RoomTrigger.Connect(f[0], f[1]);
         free.Remove(f[0]);
-        Add(g, free, depth[f[0].room]+1);
+        Add(g, end ? new List<RoomTrigger>() : free, depth[f[0].room]+1);
         return true;
     }
     static DungeonRoom Copy(DungeonRoom r){ // hidden like r; its doors keep their way out, not their pair
