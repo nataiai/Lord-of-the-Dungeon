@@ -18,7 +18,7 @@ and read `.claude/CLAUDE.md`: its rules are the standard.
 
 Check, in this order:
 
-1. The owner's lines. On a branch that isn't `core/...` the lock already keeps them to added lines.
+1. The owner's lines. On a branch that isn't `core/...` the guard already keeps them to added lines.
    Is every added line a hook or a field: one line, no logic, next to code like it, readable without
    opening `AI/`, with the AI file in its comment or Tooltip (`// charge skills (AI/WeaponCharge.cs)`)?
    On a `core/...` branch: did it have to be one, or could the logic live in `AI/` behind a hook?

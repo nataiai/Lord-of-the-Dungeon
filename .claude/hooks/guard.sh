@@ -1,10 +1,10 @@
 #!/bin/bash
-# ai-lock: the owner's code stays the owner's. A Claude Code hook (.claude/settings.json).
+# guard: the owner's code stays the owner's. A Claude Code hook (.claude/settings.json).
 #   1. never push or merge to main: the owner merges
 #   2. work on a branch, not on main
 #   3. outside AI/ files only gain lines (a hook, a field): at most MAX a file. No edits, no deletes, no new files
 #   4. a core/<name> branch may edit the owner's files: the idea is about that code
-#   5. never a .meta file (Unity makes them), never a change to this lock (.claude/, but CLAUDE.md and tasks/)
+#   5. never a .meta file (Unity makes them), never a change to this guard (.claude/, but CLAUDE.md and tasks/)
 # A branch made on another pushed branch is judged from that one: only its own lines count
 MAX=10
 
@@ -13,7 +13,7 @@ EVENT=$(jq -r '.hook_event_name // ""' <<<"$IN" 2>/dev/null)
 cd "${CLAUDE_PROJECT_DIR:-.}" 2>/dev/null || exit 0
 git rev-parse --git-dir >/dev/null 2>&1 || exit 0
 BRANCH=$(git symbolic-ref --short -q HEAD)
-no(){ echo "ai-lock: $*" >&2; exit 2; } # exit 2: blocked, and Claude reads why
+no(){ echo "guard: $*" >&2; exit 2; } # exit 2: blocked, and Claude reads why
 
 bad(){ # what breaks rule 3 or 5. $1 = HEAD: what's committed. Empty: the files as they are now
   { git -c core.quotepath=off diff --numstat --no-renames -z "$BASE" $1 --
@@ -22,7 +22,7 @@ bad(){ # what breaks rule 3 or 5. $1 = HEAD: what's committed. Empty: the files 
     case "$p" in
       *.meta) echo "  $p: .meta files are Unity's";;
       AI/*|.claude/CLAUDE.md|.claude/tasks/*) ;;
-      .claude/*) echo "  $p: the lock is the owner's";;
+      .claude/*) echo "  $p: .claude/ is the owner's";;
       *) if [ "$a" = new ] || ! git cat-file -e "$BASE:$p" 2>/dev/null; then echo "  $p: a new file outside AI/"
          elif [ "$a" = - ]; then echo "  $p: a binary file changed"
          elif [ "$d" != 0 ]; then echo "  $p: $d of the owner's lines edited or deleted"

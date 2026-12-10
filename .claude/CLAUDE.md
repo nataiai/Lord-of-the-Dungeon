@@ -45,7 +45,7 @@ The owner reads code outside `AI/`; inside `AI/` they barely look.
 
 ## Workflow
 The owner maintains the code outside `AI/`: it stays theirs to read, change and merge.
-`.claude/hooks/ai-lock.sh` holds the rules below and says why when it stops you.
+`.claude/hooks/guard.sh` holds the rules below and says why when it stops you.
 - One idea, one branch off `main`. It builds on a branch the owner hasn't merged yet: off that one.
 - The owner's files only gain lines (a hook, a field with its Tooltip; at most 10 a file).
   The rest goes in `AI/`.

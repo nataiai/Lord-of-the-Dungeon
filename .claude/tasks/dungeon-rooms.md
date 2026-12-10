@@ -21,6 +21,8 @@ So: the map makes itself (Experimental > procGen) from rooms of many kinds, and 
   of every member you use. `core-review` reads the branch before its last push. The report says the code never ran.
 - The scene is the owner's. Code only: a room's set-up is one component with Tooltips, written down in
   AI/CHANGELOG.md ([SETUP], [TWEAK]).
+- An old branch gives the idea, not the code: write it again by today's CLAUDE.md. Owner: "the code need to be
+  revised to follow new principal anyway".
 
 ## What a kind of room is made of
 - `RoomType` (Map/DungeonRoom.cs): its name. New ones at the END (saved as numbers). It picks the music: a new
@@ -40,12 +42,12 @@ So: the map makes itself (Experimental > procGen) from rooms of many kinds, and 
 1. `core/procgen-rooms`: the map by kind, treasure, RoomEvent, versus. Pushed, not merged. Left: Piece 1, below.
 2. `room-weapon`
 3. `room-trap`
-4. `core/room-pvp`
+4. `core/room-village`: the village, with the PvP in it
 5. An idea from the list at the end, when the owner picks one.
 
 A piece's branch starts from `main` if the piece before it is merged there, else from that piece's branch (the
-lock then counts only the new branch's own lines). `core/` in front only when it must edit the owner's lines:
-pvp will (teams, death, UI.cs).
+guard then counts only the new branch's own lines). `core/` in front only when it must edit the owner's lines:
+the PvP will (teams, UI.cs), and in November the weapon room did.
 
 ## Piece 1: what's left on core/procgen-rooms
 A fresh review read the branch. Fixed since: the boss gets its door before the treasure rooms. Left, one commit:
@@ -66,8 +68,8 @@ A fresh review read the branch. Fixed since: the boss gets its door before the t
 8. CHANGELOG: a special's word is its Enemy data > Enemy Name. What a killed special and its loot do (Versus, below).
 
 Then, same branch:
-9. The RoomTypes the rooms below need, now, at the END: `weapons, village, pvp`. A later piece then has no
-   enum line to edit, and the owner can build those rooms already. [SETUP]: their music.
+9. The RoomTypes the rooms below need, now, at the END: `weapons, village`. A later piece then has no enum
+   line to edit, and the owner can build those rooms already. [SETUP]: their music.
 10. Versus: the way out (below).
 
 Believed, not tested by anyone: Unity calls a private message of an abstract base on the child; `yield return null`
@@ -99,31 +101,38 @@ throw) until the next weapon room, also through death; the old one drops. The ot
 (Experimental > destroyUnpicked) or stay as loot.
 Its `RoomType.weapons` was number 4. That number is `treasure` now: a room the owner set to weapons back then
 shows as treasure ([SETUP]).
-- Open: those rules again, or simpler? Default: chat's winner drops as loot, the player may leave it.
+- Owner: "November rules". Those rules again, on today's `main`.
 
 ### Trap room: chat takes part (piece 3)
-`RoomType.traps` is there (music only). The one trap in code is Map/Hole.cs. The traps are the scene's.
-- Open: what chat controls. Default: a chatter types a trap's number and that trap fires, a cooldown per trap.
-- Open: which traps the owner will build in the scene.
+`RoomType.traps` is there (music only). The one trap in code is Map/Hole.cs: a spike has no script yet.
+Owner: "Fire a trap", and "Control player, room will have trap like spike or hole. And it can be cleared so
+chat don't need to do it a second time".
+- Fire: a chatter types a trap's number and that trap fires, a cooldown per trap. The traps (spikes, holes) are
+  the scene's: the component fires what the owner hangs on it.
+- Control: chat takes part of the player's control. Open: which part. Default: a chatter types a direction and
+  the player takes a step that way (the forced walk of the weapon room); the player's own keys still count.
+- Cleared: once the room is cleared chat's part is over, on a later visit too. Open: what clears it. Default:
+  the player leaves by another door than the one it came in by.
 
-### Village: for trading, later
-Now only its RoomType (piece 1), so the map can place it and the owner can build it. Trading: not now.
-- Open, when trading comes: where on the map, how often, can chat summon in it. Now: a room like any other.
-
-### PvP: two players fight (piece 4)
-The two players fight each other. Its own UI shows both players' health and skills. Chat stays as it is.
-In the way today:
-- The players are one team (`Player.team`, `Character.IsEnemyOf`). Here each is the other's enemy, and chat's
-  summons are still the enemy of both.
-- A player's death sends everyone back to the first room (GameManager: `p.diedFunc = _re`). Here it ends the fight.
+### Village, with the PvP in it (piece 4)
+For trading, later. Now only its RoomType (piece 1), so the map can place it and the owner can build it.
+Trading: not now.
+Owner, on the PvP: "it'll probably be inside village". So the PvP is no kind of room: it's a RoomEvent the
+owner puts on a room, the village probably.
+While both players are in it they fight each other. Its own UI shows both players' health and skills. Chat
+stays as it is, summons too.
+- The players are one team today (`Player.team`, `Character.IsEnemyOf`). Here each is the other's enemy, and
+  chat's summons are still the enemy of both.
 - The UI is the owner's and shows one player (UI.cs: `GameManager.player`'s hearts, skills, weapons). The
   two-player view goes there: keep it there.
-- Open: what happens when one drops to 0 HP. Default: the fight ends, both are healed, the doors open.
-- Open: only one player. Default: the map leaves the room out.
+- Owner, on a player at 0 HP: "Tragic death". Read as: a real death, the usual one (`diedFunc`: today everyone
+  goes back to the first room). No rounds, no heal, no prize. Open: is that what it means?
+- Open: only one player. Default: nothing changes, the room is just the village.
+- Open, when trading comes: where on the map, how often.
 
 ### Ideas ("other idea you can come up")
 Offer them, build none unasked:
 - chat votes the next door (the word "vote" is waiting)
-- a locked treasure room, its key in another room (AI/Lock.cs, KeyBronze)
+- a locked treasure room, its key in another room (the game has keys and locks: AI/Lock.cs, KeyBronze)
 - an elite room: stronger enemies, better loot
 - for the village: a shop, a shrine (HP for a buff)
