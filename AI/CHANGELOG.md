@@ -72,7 +72,8 @@ Map        Experimental > Map > procGen: a new map each run from the scene's roo
 [SETUP]    each RoomTrigger: a child "Wall" (off), shown when its door leads nowhere.
 [TWEAK]    procGenRooms: then copies of the scene's rooms (not the start, not ones paired by hand) until this many. 0 = no copies.
            The boss rooms come last, at the room most doors from the start, a rest room (roomType) just before them.
-           Treasure rooms (Room Type) are dead ends: joined after the others, with nothing behind them.
+           Treasure rooms (Room Type) are dead ends: joined last, at a door left over, with nothing behind them
+           (one may sit behind the boss room). No door left that faces it: it's left out, like any room that fits nowhere.
            Copies are of enemies / traps / rest rooms only: the other kinds are there as often as in the scene.
 [SETUP]    a new Room Type needs its music in SoundPlayer > Room Type List / Room Music List, or its room is silent.
 

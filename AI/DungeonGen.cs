@@ -68,8 +68,8 @@ public static class DungeonGen
             Object.DestroyImmediate(c.gameObject);
             copyable.RemoveAt(i); // fits nowhere
         }
-        foreach(var g in ends)Join(g, free, rnd, false, true);
         foreach(var g in last)Join(g, free, rnd, true);
+        foreach(var g in ends)Join(g, free, rnd, false, true); // after the boss: it takes no door the boss needs
         map.allRooms = all.ToArray();
         map.roomTrigger = Object.FindObjectsByType<RoomTrigger>(FindObjectsInactive.Include,FindObjectsSortMode.None);
         foreach(var t in map.roomTrigger){
