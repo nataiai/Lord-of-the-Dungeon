@@ -45,7 +45,7 @@ public static class DungeonGen
         var ends = groups.FindAll(g=>Is(g, Place.deadEnd));
         groups.RemoveAll(ends.Contains);
         foreach(var g in ends)count += g.Count;
-        var copyable = groups.FindAll(g=>g.Count==1 && Row(g[0].roomType) is RoomPlace k && k.copy);
+        var copyable = groups.FindAll(g=>g.Count==1 && Row(g[0].roomType) is RoomPlace k && k.copy && k.chance>0);
         for(int i=groups.Count-1;i>0;i--){int j = rnd.Next(i+1); (groups[i],groups[j]) = (groups[j],groups[i]);}
         for(bool more=true;more;){ // a room that fits nowhere yet may fit one placed after it
             more = false;
@@ -62,6 +62,7 @@ public static class DungeonGen
         }
         foreach(var g in last)if(!Join(g, free, rnd, far:true))Debug.LogWarning("DungeonGen: no door fits "+g[0].name);
         foreach(var g in ends)if(!Join(g, free, rnd, end:true))Debug.LogWarning("DungeonGen: no door fits "+g[0].name); // after the boss
+        foreach(var g in groups){Debug.LogWarning("DungeonGen: no door fits "+g[0].name); left.Add(g);}
         foreach(var g in left)all.RemoveAll(g.Contains);
         map.allRooms = all.ToArray();
         map.roomTrigger = Object.FindObjectsByType<RoomTrigger>(FindObjectsInactive.Include,FindObjectsSortMode.None);
@@ -129,7 +130,7 @@ public class RoomPlace{
     public RoomType after;
     [Tooltip("Copies of it fill the map up to Experimental > procGenRooms")]
     public bool copy;
-    [Tooltip("The chance each room (and copy) of it is in the map (1 = always)")]
+    [Tooltip("The chance each room (and copy) of it is in the map (1 = always). Rooms paired by hand: each rolls, all must win")]
     [Range(0,1)] public float chance = 1;
     public static List<RoomPlace> Defaults()=>new(){
         new(){type = RoomType.enemies, copy = true},
