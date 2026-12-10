@@ -7,6 +7,8 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
     public DungeonRoom currentRoom;
     [HideInInspector] public DungeonRoom[] allRooms;
     public int width,height; // pixel of each cell
+    [Tooltip("procGen: where each Room Type goes, its chance, if copies fill the map (AI/DungeonGen.cs)")]
+    public List<RoomPlace> roomPlaces = RoomPlace.Defaults();
     [HideInInspector] public RoomTrigger[] roomTrigger;
 
     void OnValidate()=>allRooms = FindObjectsByType<DungeonRoom>(FindObjectsInactive.Include,FindObjectsSortMode.None);

@@ -77,6 +77,9 @@ Map        Experimental > Map > procGen: a new map each run from the scene's roo
            Copies are of enemies / traps / rest rooms only: the other kinds are there as often as in the scene.
            A boss or treasure room that fits no door: a warning in the Console.
            Room Types weapons, village: there for those rooms to come (placed anywhere, never copied).
+[TWEAK]    DungeonMap > Room Places: a row per Room Type: At (any / deadEnd / last / after: behind a room of After),
+           Copy (copies fill up to procGenRooms), Chance (each room and copy of it is in the map: 1 = always).
+           No row: anywhere, never copied, always. A room left out by its chance stays hidden.
 [SETUP]    a new Room Type needs its music in SoundPlayer > Room Type List / Room Music List, or its room is silent.
 
 Versus     player vs chat: while you're in a versus room chat's summons come faster and chat can summon its specials
@@ -177,5 +180,5 @@ Chat skill a new one: a ChatType at the END of the enum (saved as numbers), a ro
            on each player, or Cast() for one cast for all), a Summondb field, in Summondb.skills. No case in addToDB: ChatSkill.Read votes.
 
 Room kind  a new one: a RoomType at the END of the enum (saved as numbers). Where the map puts it and if it's copied:
-           a row in DungeonGen.kinds (not there: anywhere, never copied). What it does while the player is in it:
+           a row in DungeonMap > Room Places (not there: anywhere, never copied). What it does while the player is in it:
            a RoomEvent child on the room (AI/RoomEvent.cs: Enter, Leave), like AI/VersusRoom.cs.

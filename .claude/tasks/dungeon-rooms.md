@@ -85,7 +85,8 @@ A dead end: joined after the boss at a door left over, nothing behind it. What's
 - Owner: "That's what kind of thing i want to tweak after. Eg, a junction after a room with many enemy which one
   can lead to trap. But I will tweak after you finish coding so make it support customize". Read as: where each kind
   goes is set in the Inspector, not in `DungeonGen.kinds`. Owner: "Inspector list" on DungeonMap: Room Type, place,
-  copied or not. Not built yet.
+  copied or not. Owner: also "behind a room of kind X", and "make every hunting a probability" (read: a chance per
+  row). Built: DungeonMap.roomPlaces. Owner, rage bar UI: "Not your job. I'll put it in game object" (VersusRoom.rage).
 
 ### Versus: player vs chat (piece 1)
 While the player is in it chat's summons come faster (Summon Speed) and chat can summon the room's Specials.

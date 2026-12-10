@@ -7,23 +7,17 @@ public static class DungeonGen
 {
     static readonly Dictionary<RoomTrigger,Vector2> way = new(); // to where its partner stands in the scene
     static readonly Dictionary<DungeonRoom,int> depth = new(); // doors from the start
-    enum Place{any, deadEnd, last}
-    // where a kind of room goes, and if copies of it fill the map. Not here: anywhere, never copied.
-    // A new kind: a RoomType at the END (saved as numbers), a row here if it needs one
-    static readonly Dictionary<RoomType,(Place at, bool copy)> kinds = new(){
-        {RoomType.enemies, (Place.any, true)},
-        {RoomType.traps, (Place.any, true)},
-        {RoomType.rest, (Place.any, true)}, // the first one: just before the boss
-        {RoomType.treasure, (Place.deadEnd, false)}, // nothing behind it
-        {RoomType.boss, (Place.last, false)}, // most doors from the start
-    };
-    static bool Is(List<DungeonRoom> g, Place at)=>g.Exists(r=>kinds.TryGetValue(r.roomType, out var k) && k.at==at);
+    static List<RoomPlace> kinds; // DungeonMap.roomPlaces. Not there: anywhere, never copied
+    static RoomPlace Row(RoomType t)=>kinds.Find(k=>k.type==t);
+    static bool Is(List<DungeonRoom> g, Place at)=>g.Exists(r=>Row(r.roomType)?.at==at);
+    static bool Lucky(List<DungeonRoom> g, System.Random rnd)=>g.TrueForAll(r=>rnd.NextDouble()<(Row(r.roomType)?.chance ?? 1));
 
     // DungeonMap.Start, instead of fillTriggerMap
     public static void Make(DungeonMap map){
         int seed = Experimental.I.procGenSeed!=0 ? Experimental.I.procGenSeed : System.Environment.TickCount;
         Debug.Log("DungeonGen seed: "+seed);
         var rnd = new System.Random(seed);
+        kinds = map.roomPlaces;
         var hand = new HashSet<RoomTrigger>();
         foreach(var t in map.roomTrigger)if(t.pairRoomTriger){hand.Add(t); hand.Add(t.pairRoomTriger);}
         map.fillTriggerMap(); // the scene's pairs give each door its way out
@@ -34,6 +28,9 @@ public static class DungeonGen
             t.pairRoomTriger = null;
         }
         var groups = Groups(map.allRooms);
+        var left = new List<List<DungeonRoom>>(); // not lucky: hidden, out of the map
+        foreach(var g in groups)if(!g.Contains(GameManager.Instance.initRoom) && !Lucky(g, rnd))left.Add(g);
+        groups.RemoveAll(left.Contains);
         var free = new List<RoomTrigger>(); // doors of placed rooms that lead nowhere yet
         var start = groups.Find(g=>g.Contains(GameManager.Instance.initRoom));
         groups.Remove(start);
@@ -48,7 +45,7 @@ public static class DungeonGen
         var ends = groups.FindAll(g=>Is(g, Place.deadEnd));
         groups.RemoveAll(ends.Contains);
         foreach(var g in ends)count += g.Count;
-        var copyable = groups.FindAll(g=>g.Count==1 && kinds.TryGetValue(g[0].roomType, out var k) && k.copy);
+        var copyable = groups.FindAll(g=>g.Count==1 && Row(g[0].roomType) is RoomPlace k && k.copy);
         for(int i=groups.Count-1;i>0;i--){int j = rnd.Next(i+1); (groups[i],groups[j]) = (groups[j],groups[i]);}
         for(bool more=true;more;){ // a room that fits nowhere yet may fit one placed after it
             more = false;
@@ -57,6 +54,7 @@ public static class DungeonGen
         var all = new List<DungeonRoom>(map.allRooms);
         while(count<Experimental.I.procGenRooms && copyable.Count>0){
             int i = rnd.Next(copyable.Count);
+            if(!Lucky(copyable[i], rnd))continue; // a copy too
             var c = Copy(copyable[i][0]);
             if(Join(new List<DungeonRoom>{c}, free, rnd)){all.Add(c); count++; continue;}
             Object.DestroyImmediate(c.gameObject);
@@ -64,6 +62,7 @@ public static class DungeonGen
         }
         foreach(var g in last)if(!Join(g, free, rnd, far:true))Debug.LogWarning("DungeonGen: no door fits "+g[0].name);
         foreach(var g in ends)if(!Join(g, free, rnd, end:true))Debug.LogWarning("DungeonGen: no door fits "+g[0].name); // after the boss
+        foreach(var g in left)all.RemoveAll(g.Contains);
         map.allRooms = all.ToArray();
         map.roomTrigger = Object.FindObjectsByType<RoomTrigger>(FindObjectsInactive.Include,FindObjectsSortMode.None);
         foreach(var t in map.roomTrigger){
@@ -77,6 +76,7 @@ public static class DungeonGen
         var fits = new List<RoomTrigger[]>();
         foreach(var a in free)foreach(var r in g)foreach(var b in Doors(r))
             if(!b.pairRoomTriger && way.TryGetValue(b, out var back) && Vector2.Dot(way[a].normalized, back.normalized)<-.9f)fits.Add(new[]{a,b}); // b faces a
+        foreach(var r in g)if(Row(r.roomType) is RoomPlace k && k.at==Place.after)fits.RemoveAll(p=>p[0].room.roomType!=k.after);
         if(fits.Count==0)return false;
         int most = 0;
         foreach(var p in fits)most = Mathf.Max(most, depth[p[0].room]);
@@ -117,4 +117,25 @@ public static class DungeonGen
     static IEnumerable<RoomTrigger> Doors(DungeonRoom r){ // its own, not those of a room inside it
         foreach(Transform c in r.transform)if(c.TryGetComponent(out RoomTrigger t))yield return t;
     }
+}
+
+public enum Place{any, deadEnd, last, after}
+[System.Serializable]
+public class RoomPlace{
+    public RoomType type;
+    [Tooltip("any; deadEnd: joined last, nothing behind it; last: most doors from the start; after: behind a room of After")]
+    public Place at;
+    [Tooltip("Place = after: only at a door of a room of this type")]
+    public RoomType after;
+    [Tooltip("Copies of it fill the map up to Experimental > procGenRooms")]
+    public bool copy;
+    [Tooltip("The chance each room (and copy) of it is in the map (1 = always)")]
+    [Range(0,1)] public float chance = 1;
+    public static List<RoomPlace> Defaults()=>new(){
+        new(){type = RoomType.enemies, copy = true},
+        new(){type = RoomType.traps, copy = true},
+        new(){type = RoomType.rest, copy = true}, // the first one: just before the boss
+        new(){type = RoomType.treasure, at = Place.deadEnd},
+        new(){type = RoomType.boss, at = Place.last},
+    };
 }
