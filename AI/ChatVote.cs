@@ -2,7 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-// A chat vote between options: "vote 2", "vote spear". One per chatter, again = moved. The weapon room's
+// A chat vote between options (the weapon room): "vote 2", "vote spear". One per chatter, again = moved
 public class ChatVote{
     public static ChatVote current; // the open one (one at a time)
     public readonly List<string> options;
