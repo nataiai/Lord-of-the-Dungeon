@@ -23,6 +23,8 @@ public class UI : MonoBehaviour
     public string voteText = "{0} {1}/{2} +{3} {4:0}s";
     [Tooltip("A cast: {0} who opened the vote, {1} how many joined, {2} the skill")]
     public string castText = "{0} +{1}: {2}!";
+    [Tooltip("Weapon room vote: {0} the options with their votes, {1} seconds left (AI/ChatVote.cs)")]
+    public string chatVoteText = "VOTE {0}  {1:0}s";
     [Tooltip("Seconds a cast stays on Chat Text")]
     public float castTextTime = 4;
     TMP_Text dialogueTextLabel;
@@ -92,6 +94,7 @@ public class UI : MonoBehaviour
             if(s.castBy.Count>0 && Time.time<s.castAt+castTextTime)t += string.Format(castText, s.castBy[0], s.castBy.Count-1, s.chatType)+"\n";
             if(s.isVoting)t += string.Format(voteText, s.chatType, v.Count, s.need, v[v.Count-1], s.until-Time.time)+"\n";
         }
+        if(ChatVote.current!=null)t += string.Format(chatVoteText, ChatVote.current.Counts(), ChatVote.current.timeLeft);
         return t.Trim();
     }
     public void UpdateWeap(){

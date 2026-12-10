@@ -107,7 +107,7 @@ throw) until the next weapon room, also through death; the old one drops. The ot
 (Experimental > destroyUnpicked) or stay as loot.
 Its `RoomType.weapons` was number 4. That number is `treasure` now: a room the owner set to weapons back then
 shows as treasure ([SETUP]).
-- Owner: "November rules". Those rules again, on today's `main`.
+- Owner: "November rules". Those rules again, on today's `main`. Built on `room-weapon` (plurality only, no runoff).
 
 ### Trap room: chat takes part (piece 3)
 `RoomType.traps` is there (music only). The one trap in code is Map/Hole.cs: a spike has no script yet.

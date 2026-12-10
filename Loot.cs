@@ -45,6 +45,7 @@ public class Loot : MonoBehaviour
         if(TryFill(player.lWeapon))return;
         if(TryFill(player.rWeapon))return;
         var c = player.controller;
+        if(player.rWeapon.chatFixed && !c.attackLeft.isPressed)return; // chat's pick stays (AI/WeaponRoom.cs)
         if(c.attackLeft.isPressed)Swap(player.lWeapon);
         else if(c.attackRight.isPressed)Swap(player.rWeapon);
     }

@@ -182,3 +182,13 @@ Chat skill a new one: a ChatType at the END of the enum (saved as numbers), a ro
 Room kind  a new one: a RoomType at the END of the enum (saved as numbers). Where the map puts it and if it's copied:
            a row in DungeonMap > Room Places (not there: anywhere, never copied). What it does while the player is in it:
            a RoomEvent child on the room (AI/RoomEvent.cs: Enter, Leave), like AI/VersusRoom.cs.
+
+Weapon     chat votes the player's right hand. AI/WeaponRoom.cs, AI/ChatVote.cs
+room       Coming in stuns the player (Stun Time). Chat votes Vote Time seconds: "vote 2", "vote spear" (3+ letters).
+           Time up: the spot the streamer stands on is the last vote; most votes wins (tie: random). The player walks to
+           it, the old right-hand weapon drops there. Chat's pick stays in the right hand (no swap, no throw) until the
+           next weapon room, through death too. The others vanish (Experimental > destroyUnpicked off: they stay as loot).
+           Leaving before time up: the vote starts again next visit. Picked once: the room does nothing after.
+[SETUP]    the room: Room Type = weapons, Add Component > Weapon Room: Weapons, Spots (SpriteRenderers, one per weapon),
+           Drop At. On Voted: e.g. the exit Door's OpenDoor. UI > Chat Text shows the vote (UI > Chat Vote Text).
+[TWEAK]    Weapon Room > Vote Time (30), Stun Time (3), Spot Range, Reach, Walk Time.

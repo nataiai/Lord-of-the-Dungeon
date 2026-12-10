@@ -92,6 +92,7 @@ public class Player : Character
     public bool isInvincible => invincibleTime>Time.time;
     public bool immune => enableInvincible && isInvincible || Has(BuffType.invincible); // no damage, no knockback
     [PlayModeOnly] public bool forceAnim;
+    [PlayModeOnly] public Vector2 forceWalk; // not zero: walks this way (AI/WeaponRoom.cs)
     [Tooltip("Fall down animation when it falls in a hole (a state with this clip's name in its Animator). Empty: it shrinks away")]
     public AnimationClip fallClip;
     [PlayModeOnly] public Vector2 roomEntryPos;
@@ -108,6 +109,7 @@ public class Player : Character
     void Update(){
         if(HP<=0)Died();
         movement = Vector2.ClampMagnitude(controller.movement,1);
+        if(forceWalk!=Vector2.zero)movement = forceWalk; // weapon room (AI/WeaponRoom.cs)
         if(Experimental.I.stopMoveOnAttack && attackState)movement = Vector2.zero;
         if(Experimental.I.lookFollowMovement){if(isMoving)looking = movement;}
         else if(controller.looking.magnitude>0)looking = controller.looking;

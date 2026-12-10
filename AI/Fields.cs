@@ -13,6 +13,8 @@ public partial class Experimental{
     public bool yoink = true;
     [Tooltip("Off: every Lock (doors too) starts unlocked, no keys needed (AI/Lock.cs)")]
     public bool locks = true;
+    [Tooltip("Weapon room: the weapons chat didn't pick vanish. Off: they stay as loot (AI/WeaponRoom.cs)")]
+    public bool destroyUnpicked = true;
 }
 
 public partial class Weapon{
@@ -128,4 +130,5 @@ public partial class HoldingWeapons{
     [System.NonSerialized] public Vector3 lootScale; // size of the loot it was picked up from: a throw keeps that size (zero = 1)
     [System.NonSerialized] public bool charging;
     [System.NonSerialized] public float chargeStart;
+    [System.NonSerialized] public bool chatFixed; // chat's pick: no swap, no throw till the next weapon room
 }
