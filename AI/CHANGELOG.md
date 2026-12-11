@@ -78,8 +78,8 @@ Map        Experimental > Map > procGen: a new map each run from the scene's roo
            A boss or treasure room that fits no door: a warning in the Console.
            Room Types weapons, village: there for those rooms to come (placed anywhere, never copied).
 [TWEAK]    DungeonMap > Room Places: a row per Room Type: At (any / deadEnd / last / after: behind a room of After),
-           Copy (copies fill up to procGenRooms), Chance (each room and copy of it is in the map: 1 = always).
-           No row: anywhere, never copied, always. A room left out by its chance stays hidden.
+           Copy (copies fill up to procGenRooms). No row: anywhere, never copied.
+           DungeonRoom > Gen > Chance: each room and copy of it is in the map (1 = always). Left out: stays hidden.
 [SETUP]    a new Room Type needs its music in SoundPlayer > Room Type List / Room Music List, or its room is silent.
 
 Versus     player vs chat: while you're in a versus room chat's summons come faster and chat can summon its specials
@@ -220,7 +220,7 @@ Tiers      Experimental > procGenTiers (with procGen): the map is built tier by 
            so a 1.5 room with quota 1 is the one junction between 1 and 2). Musts first, then random picks (Chance
            rolls) until the tier's quota. A room is used once, then copied, up to its Amount.
            Boss (last) and treasure (deadEnd) rooms still come at the end, as before.
-[TWEAK]    DungeonRoom > Gen: Tier, Amount, Must. DungeonMap > Tier Quotas: tier, quota (no row: every room, Amount each).
+[TWEAK]    DungeonRoom > Gen: Tier, Amount, Must, Chance. DungeonMap > Tier Quotas: tier, quota (no row: every room, Amount each).
 Random     DungeonRoom > Gen: Enemies (prefabs), Spawn Points (objects in the room), Count (min, max).
-enemies    At the start each room gets that many, each on a different spot. Same seed (procGenSeed), same enemies.
+enemies    At the start each room gets that many, each on a different spot. With procGen: same seed (procGenSeed), same enemies.
            A resetOnDeath room comes back with the same ones.

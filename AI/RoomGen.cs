@@ -11,6 +11,8 @@ public class RoomGen{
     [Min(1)] public int amount = 1;
     [Tooltip("procGenTiers: always placed in its tier, before the others, even past the tier's quota")]
     public bool must;
+    [Tooltip("procGen: the chance it (and each copy) is in the map (1 = always). Rooms paired by hand: each rolls, all must win")]
+    [Range(0,1)] public float chance = 1;
     [Tooltip("Random enemies: picked from these (prefabs). Empty: none")]
     public List<Enemy> enemies = new();
     [Tooltip("Random enemies: the spots they may stand on (objects in the room), each used once")]

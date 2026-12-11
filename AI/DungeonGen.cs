@@ -12,7 +12,7 @@ public static class DungeonGen
     static List<RoomPlace> kinds; // DungeonMap.roomPlaces. Not there: anywhere, never copied
     static RoomPlace Row(RoomType t)=>kinds.Find(k=>k.type==t);
     static bool Is(List<DungeonRoom> g, Place at)=>g.Exists(r=>Row(r.roomType)?.at==at);
-    static bool Lucky(List<DungeonRoom> g, System.Random rnd)=>g.TrueForAll(r=>rnd.NextDouble()<(Row(r.roomType)?.chance ?? 1));
+    static bool Lucky(List<DungeonRoom> g, System.Random rnd)=>g.TrueForAll(r=>rnd.NextDouble()<r.gen.chance);
 
     // DungeonMap.Start, instead of fillTriggerMap
     public static void Make(DungeonMap map){
@@ -50,7 +50,7 @@ public static class DungeonGen
         foreach(var g in ends)count += g.Count;
         var all = new List<DungeonRoom>(map.allRooms);
         if(Experimental.I.procGenTiers){left.AddRange(Tiers(groups, free, rnd, all, map.tierQuotas)); groups.Clear();}
-        var copyable = groups.FindAll(g=>g.Count==1 && Row(g[0].roomType) is RoomPlace k && k.copy && k.chance>0);
+        var copyable = groups.FindAll(g=>g.Count==1 && Row(g[0].roomType) is RoomPlace k && k.copy && g[0].gen.chance>0);
         for(int i=groups.Count-1;i>0;i--){int j = rnd.Next(i+1); (groups[i],groups[j]) = (groups[j],groups[i]);}
         for(bool more=true;more;){ // a room that fits nowhere yet may fit one placed after it
             more = false;
@@ -109,14 +109,14 @@ public static class DungeonGen
             var q = quotas.Find(x=>x.tier==t);
             int quota = q!=null ? q.quota : sum, n = 0;
             foreach(var g in pool)if(g[0].gen.must){
-                if(Place(g, free, rnd, all, unused))n++; else Debug.LogWarning("DungeonGen: no door fits "+g[0].name);
+                if(Put(g, free, rnd, all, unused))n++; else Debug.LogWarning("DungeonGen: no door fits "+g[0].name);
                 left[g]--;
             }
             var pick = pool.FindAll(g=>left[g]>0);
             while(n<quota && pick.Count>0){
                 var g = pick[rnd.Next(pick.Count)];
                 bool lucky = Lucky(g, rnd);
-                if(lucky && Place(g, free, rnd, all, unused))n++;
+                if(lucky && Put(g, free, rnd, all, unused))n++;
                 else if(lucky){pick.Remove(g); continue;} // fits nowhere
                 if(--left[g]<=0)pick.Remove(g);
             }
@@ -126,7 +126,7 @@ public static class DungeonGen
         return unused;
     }
     // the room itself the first time, then a copy of it
-    static bool Place(List<DungeonRoom> g, List<RoomTrigger> free, System.Random rnd, List<DungeonRoom> all, List<List<DungeonRoom>> unused){
+    static bool Put(List<DungeonRoom> g, List<RoomTrigger> free, System.Random rnd, List<DungeonRoom> all, List<List<DungeonRoom>> unused){
         if(unused.Contains(g)){if(!Join(g, free, rnd))return false; unused.Remove(g); return true;}
         var c = Copy(g[0]);
         if(Join(new List<DungeonRoom>{c}, free, rnd)){all.Add(c); return true;}
@@ -174,8 +174,6 @@ public class RoomPlace{
     public RoomType after;
     [Tooltip("Copies of it fill the map up to Experimental > procGenRooms")]
     public bool copy;
-    [Tooltip("The chance each room (and copy) of it is in the map (1 = always). Rooms paired by hand: each rolls, all must win")]
-    [Range(0,1)] public float chance = 1;
     public static List<RoomPlace> Defaults()=>new(){
         new(){type = RoomType.enemies, copy = true},
         new(){type = RoomType.traps, copy = true},
