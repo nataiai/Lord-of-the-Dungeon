@@ -9,6 +9,8 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
     public int width,height; // pixel of each cell
     [Tooltip("procGen: where each Room Type goes, its chance, if copies fill the map (AI/DungeonGen.cs)")]
     public List<RoomPlace> roomPlaces = RoomPlace.Defaults();
+    [Tooltip("procGenTiers: how many rooms each tier has. No row: every room of it, Gen > Amount each (AI/RoomGen.cs)")]
+    public List<TierQuota> tierQuotas = new();
     [HideInInspector] public RoomTrigger[] roomTrigger;
 
     void OnValidate()=>allRooms = FindObjectsByType<DungeonRoom>(FindObjectsInactive.Include,FindObjectsSortMode.None);
@@ -16,6 +18,7 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
     void Start(){
         roomTrigger = FindObjectsByType<RoomTrigger>(FindObjectsInactive.Include,FindObjectsSortMode.None);
         if(Experimental.I.procGen)DungeonGen.Make(this); else fillTriggerMap();
+        DungeonGen.SpawnEnemies(this); // random enemies (AI/RoomGen.cs)
         foreach(var r in allRooms)if(r.bounds.Contains(GameManager.Instance.playerPos)&&r.gameObject.activeInHierarchy)currentRoom = r;
         var copies = new GameObject("Room copies (resetOnDeath)");
         copies.SetActive(false);

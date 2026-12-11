@@ -7,6 +7,8 @@ public static class DungeonGen
 {
     static readonly Dictionary<RoomTrigger,Vector2> way = new(); // to where its partner stands in the scene
     static readonly Dictionary<DungeonRoom,int> depth = new(); // doors from the start
+    static System.Random rnd = new(); // the seed's, for the enemies too
+    static System.Func<RoomTrigger,bool> open; // tiers: the free doors a room may join
     static List<RoomPlace> kinds; // DungeonMap.roomPlaces. Not there: anywhere, never copied
     static RoomPlace Row(RoomType t)=>kinds.Find(k=>k.type==t);
     static bool Is(List<DungeonRoom> g, Place at)=>g.Exists(r=>Row(r.roomType)?.at==at);
@@ -17,6 +19,7 @@ public static class DungeonGen
         int seed = Experimental.I.procGenSeed!=0 ? Experimental.I.procGenSeed : System.Environment.TickCount;
         Debug.Log("DungeonGen seed: "+seed);
         var rnd = new System.Random(seed);
+        DungeonGen.rnd = rnd;
         kinds = map.roomPlaces;
         var hand = new HashSet<RoomTrigger>();
         foreach(var t in map.roomTrigger)if(t.pairRoomTriger){hand.Add(t); hand.Add(t.pairRoomTriger);}
@@ -45,13 +48,14 @@ public static class DungeonGen
         var ends = groups.FindAll(g=>Is(g, Place.deadEnd));
         groups.RemoveAll(ends.Contains);
         foreach(var g in ends)count += g.Count;
+        var all = new List<DungeonRoom>(map.allRooms);
+        if(Experimental.I.procGenTiers){left.AddRange(Tiers(groups, free, rnd, all, map.tierQuotas)); groups.Clear();}
         var copyable = groups.FindAll(g=>g.Count==1 && Row(g[0].roomType) is RoomPlace k && k.copy && k.chance>0);
         for(int i=groups.Count-1;i>0;i--){int j = rnd.Next(i+1); (groups[i],groups[j]) = (groups[j],groups[i]);}
         for(bool more=true;more;){ // a room that fits nowhere yet may fit one placed after it
             more = false;
             for(int i=0;i<groups.Count;i++)if(Join(groups[i], free, rnd)){count += groups[i].Count; groups.RemoveAt(i--); more = true;}
         }
-        var all = new List<DungeonRoom>(map.allRooms);
         while(count<Experimental.I.procGenRooms && copyable.Count>0){
             int i = rnd.Next(copyable.Count);
             if(!Lucky(copyable[i], rnd))continue; // a copy too
@@ -75,7 +79,7 @@ public static class DungeonGen
     // end: a dead end, its other doors stay shut
     static bool Join(List<DungeonRoom> g, List<RoomTrigger> free, System.Random rnd, bool far = false, bool end = false){
         var fits = new List<RoomTrigger[]>();
-        foreach(var a in free)foreach(var r in g)foreach(var b in Doors(r))
+        foreach(var a in free)if(open==null || open(a))foreach(var r in g)foreach(var b in Doors(r))
             if(!b.pairRoomTriger && way.TryGetValue(b, out var back) && Vector2.Dot(way[a].normalized, back.normalized)<-.9f)fits.Add(new[]{a,b}); // b faces a
         foreach(var r in g)if(Row(r.roomType) is RoomPlace k && k.at==Place.after)fits.RemoveAll(p=>p[0].room.roomType!=k.after);
         if(fits.Count==0)return false;
@@ -90,6 +94,46 @@ public static class DungeonGen
         Add(g, end ? new List<RoomTrigger>() : free, depth[f[0].room]+1);
         return true;
     }
+    // procGenTiers: tier by tier, lowest first; each joins its own tier or the one placed before. Returns the rooms left out
+    static List<List<DungeonRoom>> Tiers(List<List<DungeonRoom>> groups, List<RoomTrigger> free, System.Random rnd, List<DungeonRoom> all, List<TierQuota> quotas){
+        var unused = new List<List<DungeonRoom>>(groups);
+        var tiers = new SortedSet<float>();
+        foreach(var g in groups)tiers.Add(g[0].gen.tier);
+        float before = float.MinValue;
+        foreach(var t in tiers){
+            open = a=>a.room.gen.tier<=t && a.room.gen.tier>=before;
+            var pool = groups.FindAll(g=>g[0].gen.tier==t);
+            var left = new Dictionary<List<DungeonRoom>,int>();
+            int sum = 0;
+            foreach(var g in pool){left[g] = g.Count==1 ? g[0].gen.amount : 1; sum += left[g];}
+            var q = quotas.Find(x=>x.tier==t);
+            int quota = q!=null ? q.quota : sum, n = 0;
+            foreach(var g in pool)if(g[0].gen.must){
+                if(Place(g, free, rnd, all, unused))n++; else Debug.LogWarning("DungeonGen: no door fits "+g[0].name);
+                left[g]--;
+            }
+            var pick = pool.FindAll(g=>left[g]>0);
+            while(n<quota && pick.Count>0){
+                var g = pick[rnd.Next(pick.Count)];
+                bool lucky = Lucky(g, rnd);
+                if(lucky && Place(g, free, rnd, all, unused))n++;
+                else if(lucky){pick.Remove(g); continue;} // fits nowhere
+                if(--left[g]<=0)pick.Remove(g);
+            }
+            if(n>0)before = t;
+        }
+        open = null;
+        return unused;
+    }
+    // the room itself the first time, then a copy of it
+    static bool Place(List<DungeonRoom> g, List<RoomTrigger> free, System.Random rnd, List<DungeonRoom> all, List<List<DungeonRoom>> unused){
+        if(unused.Contains(g)){if(!Join(g, free, rnd))return false; unused.Remove(g); return true;}
+        var c = Copy(g[0]);
+        if(Join(new List<DungeonRoom>{c}, free, rnd)){all.Add(c); return true;}
+        Object.DestroyImmediate(c.gameObject);
+        return false;
+    }
+    public static void SpawnEnemies(DungeonMap map){foreach(var r in map.allRooms)r.gen.Spawn(r, rnd);} // DungeonMap.Start
     static DungeonRoom Copy(DungeonRoom r){ // hidden like r; its doors keep their way out, not their pair
         var c = Object.Instantiate(r, r.transform.parent);
         var from = new List<RoomTrigger>(Doors(r));

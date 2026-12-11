@@ -214,3 +214,13 @@ Door vote  a Door Vote on a room: coming in, its doors shut and chat votes which
 [SETUP]    the room: Add Component > Door Vote, Doors: 2+ of its Doors, named so chat can say them (left, right...).
            Its All Enemies Defeated event: no Open All Doors, or the losers open too.
 [TWEAK]    Door Vote > Vote Time (15).
+
+Tiers      Experimental > procGenTiers (with procGen): the map is built tier by tier, not by procGenRooms.
+           Lowest tier first; a room joins a room of its own tier or of the tier placed just before (2 joins 1.5,
+           so a 1.5 room with quota 1 is the one junction between 1 and 2). Musts first, then random picks (Chance
+           rolls) until the tier's quota. A room is used once, then copied, up to its Amount.
+           Boss (last) and treasure (deadEnd) rooms still come at the end, as before.
+[TWEAK]    DungeonRoom > Gen: Tier, Amount, Must. DungeonMap > Tier Quotas: tier, quota (no row: every room, Amount each).
+Random     DungeonRoom > Gen: Enemies (prefabs), Spawn Points (objects in the room), Count (min, max).
+enemies    At the start each room gets that many, each on a different spot. Same seed (procGenSeed), same enemies.
+           A resetOnDeath room comes back with the same ones.

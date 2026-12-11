@@ -12,6 +12,8 @@ public class DungeonRoom : MonoBehaviour
     public Bounds bounds => spawner.bounds;
     [Tooltip("Player died: this room comes back as it was at the start (enemies, doors, loot)")]
     public bool resetOnDeath;
+    [Tooltip("Tier, amount, random enemies (AI/RoomGen.cs)")]
+    public RoomGen gen = new();
     DungeonRoom original; // a hidden copy from the start
     readonly List<Door> trapped = new();
     bool d_; // shown since the copy
