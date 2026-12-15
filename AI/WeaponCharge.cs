@@ -89,10 +89,13 @@ public static class WeaponCharge
             if(i>0)yield return new WaitForSeconds(Gap(w, cs));
             if(hand.weapon!=w)yield break; // thrown or swapped
             multi = cs;
-            hand.lastUse = Time.time;
-            hand.PlayAnim(p);
-            if(w.useSound!=null)SoundPlayer.PlaySound(w.useSound);
-            Fan(hand, p, Experimental.I.fourWayAttack || !p.isLooking ? Direction.vec2MoveDict[p.animFacing] : p.looking, cs, cs.shots, 1);
+            if(cs.shots<=1)OnAttack(hand.ForceUse(p)); // one shot: as before
+            else{
+                hand.lastUse = Time.time;
+                hand.PlayAnim(p);
+                if(w.useSound!=null)SoundPlayer.PlaySound(w.useSound);
+                Fan(hand, p, Experimental.I.fourWayAttack || !p.isLooking ? Direction.vec2MoveDict[p.animFacing] : p.looking, cs, cs.shots, 1);
+            }
             p.ForceAnim(hand);
             multi = null;
         }

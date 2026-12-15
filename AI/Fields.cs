@@ -97,7 +97,7 @@ public class ChargeSettings{ // Weapon.chargeSettings
     [ShowIf("autoAttack", false)]
     [ShowIf("skill", WeaponSkill.Spin)]
     [Tooltip("Spin: seconds for the whole turn, hits one after another. 0 = all at once")]
-    public float spinTime = .3f;
+    public float spinTime = 0;
     [ShowIf("autoAttack", false)]
     [ShowIf("skill", WeaponSkill.Spin)]
     [Tooltip("Spin: the player's spin anim (a state with this clip's name in its Animator). Empty: none")]
