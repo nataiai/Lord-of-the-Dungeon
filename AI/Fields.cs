@@ -44,16 +44,9 @@ public class ChargeSettings{ // Weapon.chargeSettings
     [ShowIf("autoAttack", false)]
     public WeaponSkill skill = WeaponSkill.Multi;
     [ShowIf("autoAttack", false)]
-    [ShowIf("skill", WeaponSkill.Big, WeaponSkill.Spin, WeaponSkill.Volley, WeaponSkill.Flurry, WeaponSkill.Lunge, WeaponSkill.Smash, WeaponSkill.Chain, WeaponSkill.SpinSlash)]
+    [ShowIf("skill", WeaponSkill.Big, WeaponSkill.Spin, WeaponSkill.Volley, WeaponSkill.Flurry, WeaponSkill.Lunge)]
     [Tooltip("Damage per hit, x the weapon's damage")]
     public float damage = 2;
-    [ShowIf("autoAttack", false)]
-    [Tooltip("Knockback per hit, x the weapon's knockback")]
-    public float knockback = 1;
-    [ShowIf("autoAttack", false)]
-    [ShowIf("skill", WeaponSkill.Big, WeaponSkill.Flurry, WeaponSkill.Lunge, WeaponSkill.Multi)]
-    [Tooltip("Hits per attack, fanned by spread (an arrow, an ice bullet, a swing). 1 = one, straight")]
-    public int shots = 1;
     [ShowIf("autoAttack", false)]
     [ShowIf("skill", WeaponSkill.Volley, WeaponSkill.Flurry, WeaponSkill.Multi)]
     [Tooltip("Hits for Volley / Flurry, attacks for Multi")]
@@ -71,8 +64,8 @@ public class ChargeSettings{ // Weapon.chargeSettings
     [Tooltip("Multi: an enemy it hits is stunned until the next hit (not with a Boomerang)")]
     public bool stun;
     [ShowIf("autoAttack", false)]
-    [ShowIf("skill", WeaponSkill.Volley, WeaponSkill.Big, WeaponSkill.Flurry, WeaponSkill.Lunge, WeaponSkill.Multi)]
-    [Tooltip("Degrees between shots (Volley, and shots above 1)")]
+    [ShowIf("skill", WeaponSkill.Volley)]
+    [Tooltip("Volley: degrees between shots")]
     public float spread = 20;
     [ShowIf("autoAttack", false)]
     [ShowIf("skill", WeaponSkill.Big)]
@@ -83,49 +76,17 @@ public class ChargeSettings{ // Weapon.chargeSettings
     [Tooltip("Lunge: dash speed")]
     public float dashSpeed = 10;
     [ShowIf("autoAttack", false)]
-    [ShowIf("skill", WeaponSkill.Spin, WeaponSkill.SpinSlash)]
+    [ShowIf("skill", WeaponSkill.Spin)]
     [Tooltip("Spin: hits all around, the first in front. 8 = every 45 degrees, 3 = every 120")]
     public int spinCount = 8;
     [ShowIf("autoAttack", false)]
-    [ShowIf("skill", WeaponSkill.Spin, WeaponSkill.SpinSlash)]
+    [ShowIf("skill", WeaponSkill.Spin)]
     [Tooltip("Spin: the weapon's swing anim for where the player faces plays toward every hit, turned (off: only the normal swing to the front)")]
     public bool spinAnim = true;
     [ShowIf("autoAttack", false)]
-    [ShowIf("skill", WeaponSkill.Spin, WeaponSkill.SpinSlash)]
+    [ShowIf("skill", WeaponSkill.Spin)]
     [Tooltip("Spin: the first hit is in front, the others go in random directions (not evenly spaced)")]
     public bool spinRandom;
-    [ShowIf("autoAttack", false)]
-    [ShowIf("skill", WeaponSkill.SpinSlash)]
-    [Tooltip("SpinSlash: seconds for the whole turn, hits one after another. 0 = all at once")]
-    public float spinTime = 0;
-    [ShowIf("autoAttack", false)]
-    [ShowIf("skill", WeaponSkill.SpinSlash)]
-    [Tooltip("SpinSlash: the player's spin anim (a state with this clip's name in its Animator). Empty: none")]
-    public AnimationClip spinClip;
-    [ShowIf("autoAttack", false)]
-    [ShowIf("skill", WeaponSkill.Smash)]
-    [Tooltip("Smash: circle radius around the player, everything in it is hit and pushed out from the player")]
-    public float radius = 2;
-    [ShowIf("autoAttack", false)]
-    [ShowIf("skill", WeaponSkill.Smash, WeaponSkill.Chain)]
-    [Tooltip("Damage and knockback lost with distance from the player: 0 = none, 1 = nothing at the far edge")]
-    public float falloff = 0;
-    [ShowIf("autoAttack", false)]
-    [ShowIf("skill", WeaponSkill.Smash)]
-    [Tooltip("Smash: a circle hitbox (breaks crates, no falloff). Off: hits each enemy in the circle")]
-    public bool smashHitBox = true;
-    [ShowIf("autoAttack", false)]
-    [ShowIf("skill", WeaponSkill.Chain)]
-    [Tooltip("Chain: most enemies it hits")]
-    public int maxTargets = 4;
-    [ShowIf("autoAttack", false)]
-    [ShowIf("skill", WeaponSkill.Chain)]
-    [Tooltip("Chain: reach from the player to the first enemy, and from each enemy to the next")]
-    public float range = 4;
-    [ShowIf("autoAttack", false)]
-    [ShowIf("skill", WeaponSkill.Smash, WeaponSkill.Chain)]
-    [Tooltip("Anim sprite: Smash at the player, Chain stretched along each jump (1 unit long, pointing right). Empty: none")]
-    public GameObject effect;
 }
 
 [System.Serializable]

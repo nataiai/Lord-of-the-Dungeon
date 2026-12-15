@@ -4,7 +4,7 @@ using UnityEngine;
 
 // tap a weapon button: normal attack. hold it for chargeSettings.chargeTime, let go: the weapon's skill
 // settings: Weapon > Charge Settings. on/off: Experimental.chargeSkills
-public enum WeaponSkill{None, Big, Spin, Volley, Flurry, Lunge, Multi, Smash, Chain, SpinSlash}
+public enum WeaponSkill{None, Big, Spin, Volley, Flurry, Lunge, Multi}
 public enum Charge{None, Held, Fired} // None: normal attack
 
 public static class WeaponCharge
@@ -66,15 +66,6 @@ public static class WeaponCharge
             case WeaponSkill.Volley:
             for(int i=0;i<cs.count;i++)Spawn(hand, p, Turn(dir, (i-(cs.count-1)/2f)*cs.spread), cs.damage, 1);
             break;
-            case WeaponSkill.SpinSlash:
-            p.StartCoroutine(SpinSlash(hand, p, dir, cs));
-            break;
-            case WeaponSkill.Smash:
-            Smash(hand, p, cs);
-            break;
-            case WeaponSkill.Chain:
-            Chain(hand, p, cs);
-            break;
             case WeaponSkill.Flurry:
             p.StartCoroutine(Flurry(hand, p, dir, cs));
             break;
@@ -96,13 +87,7 @@ public static class WeaponCharge
             if(i>0)yield return new WaitForSeconds(Gap(w, cs));
             if(hand.weapon!=w)yield break; // thrown or swapped
             multi = cs;
-            if(cs.shots<=1)OnAttack(hand.ForceUse(p)); // one shot: as before
-            else{
-                hand.lastUse = Time.time;
-                hand.PlayAnim(p);
-                if(w.useSound!=null)SoundPlayer.PlaySound(w.useSound);
-                Fan(hand, p, Experimental.I.fourWayAttack || !p.isLooking ? Direction.vec2MoveDict[p.animFacing] : p.looking, cs, cs.shots, 1);
-            }
+            OnAttack(hand.ForceUse(p));
             p.ForceAnim(hand);
             multi = null;
         }
@@ -124,64 +109,7 @@ public static class WeaponCharge
     static Vector2 Turn(Vector2 dir, float angle) => Quaternion.Euler(0,0,angle)*dir;
 
     static void Spawn(HoldingWeapons hand, Player p, Vector2 dir, float damage, float size){
-        if(hand.weapon!=null)Fan(hand, p, dir, hand.weapon.chargeSettings, hand.weapon.chargeSettings.shots, damage, size); // null: thrown mid-flurry
-    }
-    static IEnumerator SpinSlash(HoldingWeapons hand, Player p, Vector2 dir, ChargeSettings cs){ // the player turns round, hitting as it goes
-        if(cs.spinClip!=null)p.GetComponentInChildren<Animator>().Play(cs.spinClip.name, 0, 0f);
-        for(int i=0;i<cs.spinCount;i++){
-            if(i>0 && cs.spinTime>0)yield return new WaitForSeconds(cs.spinTime/cs.spinCount);
-            var d = Turn(dir, i==0 ? 0 : cs.spinRandom ? Random.Range(0f,360f) : 360f*i/cs.spinCount); // the first: front
-            Spawn(hand, p, d, cs.damage, 1);
-            if(cs.spinAnim)hand.PlayAnim(p, p.animFacing, Vector2.SignedAngle(Direction.vec2MoveDict[p.animFacing], d)); // the facing clip, turned
-        }
-    }
-    static void Smash(HoldingWeapons hand, Player p, ChargeSettings cs){ // a circle round the player, pushing all from its center
-        if(cs.effect!=null)PlayOnce.Spawn(cs.effect, p.center);
-        if(cs.smashHitBox){ // a hitbox: breaks crates too, no falloff
-            var hb = hand.SpawnHitBox(p, Vector2.zero, Vector2.zero, cs.damage);
-            foreach(var col in hb.GetComponents<Collider2D>())col.enabled = false;
-            Slide.Circle(hb.gameObject, cs.radius);
-            hb.transform.position = hb.playerPos = p.center;
-            hb.knockback *= cs.knockback;
-            return;
-        }
-        foreach(var col in Physics2D.OverlapCircleAll(p.center, cs.radius))
-            if(col.TryGetComponent(out Character c) && p.IsEnemyOf(c) && !(c is Enemy e && !e.fights))Hit(hand, p, c, cs, p.center, cs.radius);
-    }
-    static void Hit(HoldingWeapons hand, Player p, Character c, ChargeSettings cs, Vector2 from, float reach){ // falloff: less the further from the player
-        var w = hand.weapon; float k = 1-cs.falloff*Mathf.Clamp01(Vector2.Distance(p.center, c.center)/reach);
-        c.TakeHit(w, w.hitEffect, p.DamageTo(c, Mathf.RoundToInt(w.Damage(p, cs.damage)*k)), from, w.knocback*cs.knockback*k, w.isMagical);
-    }
-    static void Chain(HoldingWeapons hand, Player p, ChargeSettings cs){ // the nearest enemy, then the nearest to it, up to maxTargets
-        var hit = new List<Character>(); Vector2 from = p.center;
-        for(int i=0;i<cs.maxTargets;i++){
-            Character next = null;
-            foreach(var c in Object.FindObjectsByType<Character>(FindObjectsSortMode.None)){
-                float d = Vector2.Distance(from, c.center);
-                if(!p.IsEnemyOf(c) || c is Enemy e && !e.fights || hit.Contains(c) || d>cs.range)continue;
-                if(next==null || d<Vector2.Distance(from, next.center))next = c;
-            }
-            if(next==null)return;
-            hit.Add(next);
-            Hit(hand, p, next, cs, from, cs.range*cs.maxTargets);
-            if(cs.effect!=null)Link(cs.effect, from, next.center);
-            from = next.center;
-        }
-    }
-    static void Link(GameObject effect, Vector2 a, Vector2 b){ // the effect stretched from a to b (its sprite 1 unit long, pointing right)
-        var t = PlayOnce.Spawn(effect, (a+b)/2).transform;
-        t.right = b-a;
-        t.localScale = new Vector3((b-a).magnitude, t.localScale.y, 1);
-    }
-    // shots hits fanned spread degrees apart, around dir. damage, size: x normal
-    static void Fan(HoldingWeapons hand, Player p, Vector2 dir, ChargeSettings cs, int shots, float damage, float size=1){
-        for(int i=0;i<shots;i++){
-            if(hand.weapon==null)return; // thrown mid-flurry
-            var d = Turn(dir, (i-(shots-1)/2f)*cs.spread);
-            var hb = hand.SpawnHitBox(p, d, d, damage, size);
-            hb.knockback *= cs.knockback;
-            if(multi!=null)OnAttack(hb);
-        }
+        if(hand.weapon!=null)hand.SpawnHitBox(p, dir, dir, damage, size); // null: thrown mid-flurry
     }
 }
 
