@@ -49,9 +49,10 @@ public class Controller : MonoBehaviour
         var keyboard = Keyboard.current;
         var mouse = Mouse.current;
         var control = this.control==Control.Auto ? (GameManager.Instance.players.Length>1 ? Control.WASD : Control.All) : this.control; // auto: all when alone
+        if(control==Control.All)All(gamepad, keyboard, mouse);
         if(gamepad!=null){
             if (control==Control.Gamepad && pad>=0 && pad<Gamepad.all.Count) gamepad = Gamepad.all[pad];
-            if (control==Control.Gamepad||control==Control.All){
+            if (control==Control.Gamepad){
                 movement = gamepad.leftStick.ReadValue();
                 looking = gamepad.rightStick.ReadValue();
                 // attack = gamepad.buttonWest.isPressed;
@@ -60,7 +61,6 @@ public class Controller : MonoBehaviour
                 attackRight.isPressed = gamepad.rightShoulder.isPressed||gamepad.buttonEast.isPressed;
                 throwHold.isPressed = gamepad.xButton.isPressed;
                 map.isPressed = gamepad.selectButton.isPressed;
-                if(control==Control.All)return; // all: like the fall commit, a gamepad wins
             }
         }
         if(control==Control.Gamepad)return; // pad not plugged in
@@ -74,10 +74,10 @@ public class Controller : MonoBehaviour
                 throwHold.isPressed = k.numpad0Key.isPressed;
                 map.isPressed = k.numpadPeriodKey.isPressed;
             }
-            if(control==Control.WASD||control==Control.All){ // do the same like game pad edit
+            if(control==Control.WASD){ // do the same like game pad edit
 
                 movement = new Vector2(Axis(k.aKey.isPressed,k.dKey.isPressed), Axis(k.sKey.isPressed,k.wKey.isPressed)); // WASD moves
-                looking = control==Control.All ? new Vector2(Axis(k.leftArrowKey.isPressed,k.rightArrowKey.isPressed), Axis(k.downArrowKey.isPressed,k.upArrowKey.isPressed)) : movement; // all: arrows face
+                looking = movement;
                 attack = keyboard.kKey.isPressed;
                 switchWeapon.isPressed = keyboard.qKey.isPressed;
                 attackLeft.isPressed = keyboard.oKey.isPressed;
@@ -91,11 +91,27 @@ public class Controller : MonoBehaviour
         CheckMouseEnable(mousePos);
         if(mouseActive){
             looking = (Vector2)(Camera.main.ScreenToWorldPoint(mousePos) - GameManager.Instance.player.transform.position);
-            attackLeft.isPressed = mouse.leftButton.isPressed;
-            attackRight.isPressed = mouse.rightButton.isPressed;
+            if(control!=Control.All)attackLeft.isPressed = mouse.leftButton.isPressed; // all: in All()
+            if(control!=Control.All)attackRight.isPressed = mouse.rightButton.isPressed;
         }
     }
     void SwitchControl(Control newControl){}
+    // every input counts: each button set once (set false then true, isPressedOnce fires again)
+    void All(Gamepad g, Keyboard k, Mouse m){
+        bool pad(System.Func<Gamepad,bool> f)=>g!=null && f(g);
+        bool key(System.Func<Keyboard,bool> f)=>k!=null && f(k);
+        bool click(System.Func<Mouse,bool> f)=>m!=null && mouseActive && !disableMouse && f(m);
+        var wasd = k!=null ? new Vector2(Axis(k.aKey.isPressed,k.dKey.isPressed), Axis(k.sKey.isPressed,k.wKey.isPressed)) : Vector2.zero;
+        var arrows = k!=null ? new Vector2(Axis(k.leftArrowKey.isPressed,k.rightArrowKey.isPressed), Axis(k.downArrowKey.isPressed,k.upArrowKey.isPressed)) : Vector2.zero;
+        movement = Vector2.ClampMagnitude((g!=null ? g.leftStick.ReadValue() : Vector2.zero) + wasd, 1);
+        looking = (g!=null ? g.rightStick.ReadValue() : Vector2.zero) + arrows; // arrows face, as at the fall commit
+        attack = key(x=>x.kKey.isPressed);
+        switchWeapon.isPressed = key(x=>x.qKey.isPressed);
+        attackLeft.isPressed = pad(x=>x.leftShoulder.isPressed||x.buttonSouth.isPressed) || key(x=>x.oKey.isPressed||x.numpad1Key.isPressed) || click(x=>x.leftButton.isPressed);
+        attackRight.isPressed = pad(x=>x.rightShoulder.isPressed||x.buttonEast.isPressed) || key(x=>x.pKey.isPressed||x.numpad2Key.isPressed) || click(x=>x.rightButton.isPressed);
+        throwHold.isPressed = pad(x=>x.xButton.isPressed) || key(x=>x.qKey.isPressed||x.numpad0Key.isPressed);
+        map.isPressed = pad(x=>x.selectButton.isPressed) || key(x=>x.mKey.isPressed||x.numpadPeriodKey.isPressed);
+    }
     static float Axis(bool negative,bool positive)=>(positive?1:0)-(negative?1:0);
     void ResetInput(){ // stands still
         movement = Vector2.zero;
