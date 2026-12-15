@@ -23,6 +23,7 @@ The owner reads code outside `AI/`; inside `AI/` they barely look.
 - A helper two features share gets its own class (`AI/SpriteCopy.cs`), not a home in the first one.
 - Fix a problem in the class that owns it, keeping the callers' lines (a button set twice a frame:
   `ControllerButton` handles it per frame, not a rewrite of `UpdateInput`).
+- Don't redo what the receiver already does (`Player` clamps `movement` to 1: `Controller` doesn't).
 - No static wrapper for one member's check: call the member (`p.immune`).
 - Don't guard a case the game can't have (no hole in a room trigger).
 
