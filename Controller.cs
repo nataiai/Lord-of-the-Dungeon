@@ -56,7 +56,7 @@ public class Controller : MonoBehaviour
         bool wasd = k!=null && (control==Control.WASD||all), arrows = k!=null && (control==Control.Arrows||all);
         var arrowsDir = arrows ? new Vector2(Axis(k.leftArrowKey.isPressed,k.rightArrowKey.isPressed), Axis(k.downArrowKey.isPressed,k.upArrowKey.isPressed)) : Vector2.zero;
         var wasdDir = wasd ? new Vector2(Axis(k.aKey.isPressed,k.dKey.isPressed), Axis(k.sKey.isPressed,k.wKey.isPressed)) : Vector2.zero; // WASD moves
-        movement = Vector2.ClampMagnitude((g!=null ? g.leftStick.ReadValue() : Vector2.zero) + wasdDir + (all ? Vector2.zero : arrowsDir), 1);
+        movement = (g!=null ? g.leftStick.ReadValue() : Vector2.zero) + wasdDir + (all ? Vector2.zero : arrowsDir); // Player clamps it to 1
         looking = g!=null||all ? (g!=null ? g.rightStick.ReadValue() : Vector2.zero) + (all ? arrowsDir : Vector2.zero) : movement; // all: arrows face
         if(mouse==null||disableMouse||GameManager.Instance.players.Length>1||control==Control.Gamepad)mouseActive = false;
         else CheckMouseEnable(mouse.position.ReadValue());
@@ -72,7 +72,6 @@ public class Controller : MonoBehaviour
         map.isPressed = g!=null && g.selectButton.isPressed || wasd && k.mKey.isPressed || arrows && k.numpadPeriodKey.isPressed;
         if(m!=null)looking = (Vector2)(Camera.main.ScreenToWorldPoint(m.position.ReadValue()) - GameManager.Instance.player.transform.position);
     }
-    void SwitchControl(Control newControl){}
     static float Axis(bool negative,bool positive)=>(positive?1:0)-(negative?1:0);
     void ResetInput(){ // stands still
         movement = Vector2.zero;
