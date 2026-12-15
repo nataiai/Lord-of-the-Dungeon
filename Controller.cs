@@ -93,6 +93,7 @@ public class Controller : MonoBehaviour
                 map.isPressed = k.mKey.isPressed;
             }
         }
+        movement = Vector2.ClampMagnitude(movement,1); // all: inputs added up
         if(mouse==null||disableMouse||GameManager.Instance.players.Length>1){mouseActive = false;return;} // try not to return here
         Vector2 mousePos = mouse.position.ReadValue();
         CheckMouseEnable(mousePos);
