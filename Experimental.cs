@@ -18,7 +18,7 @@ public partial class Experimental : MonoBehaviour{ // Weapons switches: AI/Field
     [Tooltip("Damage of a player's hit on another player (friendlyFire Player). -1: the weapon's damage")]
     public int teamDamage = 1;
     [Tooltip("On: the player can walk while knocked back (it steers the push, up to its walk speed). Off: it waits until the push slows down")]
-    public bool walkInKnockback = false;
+    public bool walkInKnockback = true;
     [Tooltip("Turn the mouse off: no mouse aim or clicks")]
     public bool disableMouse = true;
     [Tooltip("On: hold a weapon button to charge its skill, let go to use it (AI/WeaponCharge.cs)")]
@@ -58,7 +58,7 @@ public partial class Experimental : MonoBehaviour{ // Weapons switches: AI/Field
     [Tooltip("Buffs on enemies (burn, slow...) end")]
     public bool clearBuffs = true;
     [Tooltip("Their life span (they die after 24 hours) doesn't count while you're away")]
-    public bool pauseLifeSpan = false;
+    public bool pauseLifeSpan = true;
 
     [Header("Chat")]
     [Tooltip("On: AI/UnifiedChat.cs reads chat. Off: Lexone TwitchChat reads chat")]
