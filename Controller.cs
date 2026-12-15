@@ -100,17 +100,19 @@ public class Controller : MonoBehaviour
             attackRight.isPressed = mouse.rightButton.isPressed;
         }
     }
-    // all: every input. auto: the inputs no other player's control has (WASD if one has all)
+    // all: every input. auto: the inputs no other player has, WASD if none are left
     bool Uses(Control c){
         if(control==c || control==Control.All)return true;
         if(control!=Control.Auto)return false;
+        bool noneLeft = Taken(Control.WASD) && Taken(Control.Arrows) && Taken(Control.Gamepad);
+        return noneLeft ? c==Control.WASD : !Taken(c);
+    }
+    bool Taken(Control c){ // by another player
         foreach(var p in GameManager.Instance.players){
             if(p.controller==null || p.controller==this)continue; // null: before its Start
-            var other = p.controller.control;
-            if(other==Control.All)return c==Control.WASD;
-            if(other==c)return false;
+            if(p.controller.control==c || p.controller.control==Control.All)return true;
         }
-        return true;
+        return false;
     }
     static float Axis(bool negative,bool positive)=>(positive?1:0)-(negative?1:0);
     void ResetInput(){ // stands still
