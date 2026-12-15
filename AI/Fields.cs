@@ -44,7 +44,7 @@ public class ChargeSettings{ // Weapon.chargeSettings
     [ShowIf("autoAttack", false)]
     public WeaponSkill skill = WeaponSkill.Multi;
     [ShowIf("autoAttack", false)]
-    [ShowIf("skill", WeaponSkill.Big, WeaponSkill.Spin, WeaponSkill.Volley, WeaponSkill.Flurry, WeaponSkill.Lunge, WeaponSkill.Smash, WeaponSkill.Chain)]
+    [ShowIf("skill", WeaponSkill.Big, WeaponSkill.Spin, WeaponSkill.Volley, WeaponSkill.Flurry, WeaponSkill.Lunge, WeaponSkill.Smash, WeaponSkill.Chain, WeaponSkill.SpinSlash)]
     [Tooltip("Damage per hit, x the weapon's damage")]
     public float damage = 2;
     [ShowIf("autoAttack", false)]
@@ -83,24 +83,24 @@ public class ChargeSettings{ // Weapon.chargeSettings
     [Tooltip("Lunge: dash speed")]
     public float dashSpeed = 10;
     [ShowIf("autoAttack", false)]
-    [ShowIf("skill", WeaponSkill.Spin)]
+    [ShowIf("skill", WeaponSkill.Spin, WeaponSkill.SpinSlash)]
     [Tooltip("Spin: hits all around, the first in front. 8 = every 45 degrees, 3 = every 120")]
     public int spinCount = 8;
     [ShowIf("autoAttack", false)]
-    [ShowIf("skill", WeaponSkill.Spin)]
+    [ShowIf("skill", WeaponSkill.Spin, WeaponSkill.SpinSlash)]
     [Tooltip("Spin: the weapon's swing anim for where the player faces plays toward every hit, turned (off: only the normal swing to the front)")]
     public bool spinAnim = true;
     [ShowIf("autoAttack", false)]
-    [ShowIf("skill", WeaponSkill.Spin)]
+    [ShowIf("skill", WeaponSkill.Spin, WeaponSkill.SpinSlash)]
     [Tooltip("Spin: the first hit is in front, the others go in random directions (not evenly spaced)")]
     public bool spinRandom;
     [ShowIf("autoAttack", false)]
-    [ShowIf("skill", WeaponSkill.Spin)]
-    [Tooltip("Spin: seconds for the whole turn, hits one after another. 0 = all at once")]
+    [ShowIf("skill", WeaponSkill.SpinSlash)]
+    [Tooltip("SpinSlash: seconds for the whole turn, hits one after another. 0 = all at once")]
     public float spinTime = 0;
     [ShowIf("autoAttack", false)]
-    [ShowIf("skill", WeaponSkill.Spin)]
-    [Tooltip("Spin: the player's spin anim (a state with this clip's name in its Animator). Empty: none")]
+    [ShowIf("skill", WeaponSkill.SpinSlash)]
+    [Tooltip("SpinSlash: the player's spin anim (a state with this clip's name in its Animator). Empty: none")]
     public AnimationClip spinClip;
     [ShowIf("autoAttack", false)]
     [ShowIf("skill", WeaponSkill.Smash)]

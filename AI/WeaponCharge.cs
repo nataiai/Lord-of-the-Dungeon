@@ -4,7 +4,7 @@ using UnityEngine;
 
 // tap a weapon button: normal attack. hold it for chargeSettings.chargeTime, let go: the weapon's skill
 // settings: Weapon > Charge Settings. on/off: Experimental.chargeSkills
-public enum WeaponSkill{None, Big, Spin, Volley, Flurry, Lunge, Multi, Smash, Chain}
+public enum WeaponSkill{None, Big, Spin, Volley, Flurry, Lunge, Multi, Smash, Chain, SpinSlash}
 public enum Charge{None, Held, Fired} // None: normal attack
 
 public static class WeaponCharge
@@ -54,13 +54,20 @@ public static class WeaponCharge
         if(cs.skill!=WeaponSkill.Spin || !cs.spinAnim)hand.PlayAnim(p);
         switch(cs.skill){
             case WeaponSkill.Big:
-            Fan(hand, p, dir, cs, cs.shots, cs.damage, cs.size);
+            Spawn(hand, p, dir, cs.damage, cs.size);
             break;
             case WeaponSkill.Spin:
-            p.StartCoroutine(Spin(hand, p, dir, cs));
+            for(int i=0;i<cs.spinCount;i++){
+                var d = Turn(dir, i==0 ? 0 : cs.spinRandom ? Random.Range(0f,360f) : 360f*i/cs.spinCount); // the first: front
+                Spawn(hand, p, d, cs.damage, 1);
+                if(cs.spinAnim)hand.PlayAnim(p, p.animFacing, Vector2.SignedAngle(Direction.vec2MoveDict[p.animFacing], d)); // the facing clip, turned
+            }
             break;
             case WeaponSkill.Volley:
-            Fan(hand, p, dir, cs, cs.count, cs.damage);
+            for(int i=0;i<cs.count;i++)Spawn(hand, p, Turn(dir, (i-(cs.count-1)/2f)*cs.spread), cs.damage, 1);
+            break;
+            case WeaponSkill.SpinSlash:
+            p.StartCoroutine(SpinSlash(hand, p, dir, cs));
             break;
             case WeaponSkill.Smash:
             Smash(hand, p, cs);
@@ -78,7 +85,7 @@ public static class WeaponCharge
     }
     static IEnumerator Flurry(HoldingWeapons hand, Player p, Vector2 dir, ChargeSettings cs){
         for(int i=0;i<cs.count;i++){
-            Fan(hand, p, dir, cs, cs.shots, cs.damage);
+            Spawn(hand, p, dir, cs.damage, 1);
             yield return new WaitForSeconds(.08f);
         }
     }
@@ -111,14 +118,20 @@ public static class WeaponCharge
         p.push = dir*cs.dashSpeed;
         p.froze(); // no walking while it dashes
         yield return new WaitForSeconds(.15f);
-        Fan(hand, p, dir, cs, cs.shots, cs.damage);
+        Spawn(hand, p, dir, cs.damage, 1);
     }
-    static IEnumerator Spin(HoldingWeapons hand, Player p, Vector2 dir, ChargeSettings cs){ // the player turns round, hitting as it goes
+
+    static Vector2 Turn(Vector2 dir, float angle) => Quaternion.Euler(0,0,angle)*dir;
+
+    static void Spawn(HoldingWeapons hand, Player p, Vector2 dir, float damage, float size){
+        if(hand.weapon!=null)Fan(hand, p, dir, hand.weapon.chargeSettings, hand.weapon.chargeSettings.shots, damage, size); // null: thrown mid-flurry
+    }
+    static IEnumerator SpinSlash(HoldingWeapons hand, Player p, Vector2 dir, ChargeSettings cs){ // the player turns round, hitting as it goes
         if(cs.spinClip!=null)p.GetComponentInChildren<Animator>().Play(cs.spinClip.name, 0, 0f);
         for(int i=0;i<cs.spinCount;i++){
             if(i>0 && cs.spinTime>0)yield return new WaitForSeconds(cs.spinTime/cs.spinCount);
             var d = Turn(dir, i==0 ? 0 : cs.spinRandom ? Random.Range(0f,360f) : 360f*i/cs.spinCount); // the first: front
-            Fan(hand, p, d, cs, 1, cs.damage);
+            Spawn(hand, p, d, cs.damage, 1);
             if(cs.spinAnim)hand.PlayAnim(p, p.animFacing, Vector2.SignedAngle(Direction.vec2MoveDict[p.animFacing], d)); // the facing clip, turned
         }
     }
@@ -170,8 +183,6 @@ public static class WeaponCharge
             if(multi!=null)OnAttack(hb);
         }
     }
-
-    static Vector2 Turn(Vector2 dir, float angle) => Quaternion.Euler(0,0,angle)*dir;
 }
 
 public partial class HoldingWeapons{ // fields: AI/Fields.cs
