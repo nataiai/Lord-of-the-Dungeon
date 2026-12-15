@@ -54,12 +54,10 @@ public class Controller : MonoBehaviour
         var gamepad = Gamepad.current;
         var keyboard = Keyboard.current;
         var mouse = Mouse.current;
-        var control = this.control==Control.Auto ? (GameManager.Instance.players.Length>1 ? Control.WASD : Control.All) : this.control; // auto: all when alone
-        bool all = control==Control.All; // every input counts
         ResetInput();
         if(gamepad!=null){
             if (control==Control.Gamepad && pad>=0 && pad<Gamepad.all.Count) gamepad = Gamepad.all[pad];
-            if (control==Control.Gamepad||all){
+            if (Uses(Control.Gamepad)){
                 movement += gamepad.leftStick.ReadValue();
                 looking = gamepad.rightStick.ReadValue();
                 // attack = gamepad.buttonWest.isPressed;
@@ -73,7 +71,7 @@ public class Controller : MonoBehaviour
         if(control==Control.Gamepad)return; // pad not plugged in
         if(keyboard!=null){
             var k = keyboard;
-            if(control==Control.Arrows||all){ 
+            if(Uses(Control.Arrows)){ 
                 movement += new Vector2(Axis(k.leftArrowKey.isPressed,k.rightArrowKey.isPressed), Axis(k.downArrowKey.isPressed,k.upArrowKey.isPressed));
                 looking = movement;
                 attackLeft.isPressed = k.numpad1Key.isPressed;
@@ -81,7 +79,7 @@ public class Controller : MonoBehaviour
                 throwHold.isPressed = k.numpad0Key.isPressed;
                 map.isPressed = k.numpadPeriodKey.isPressed;
             }
-            if(control==Control.WASD||all){ 
+            if(Uses(Control.WASD)){ 
 
                 movement += new Vector2(Axis(k.aKey.isPressed,k.dKey.isPressed), Axis(k.sKey.isPressed,k.wKey.isPressed)); // WASD moves
                 looking = movement;
@@ -101,6 +99,18 @@ public class Controller : MonoBehaviour
             attackLeft.isPressed = mouse.leftButton.isPressed;
             attackRight.isPressed = mouse.rightButton.isPressed;
         }
+    }
+    // all: every input. auto: the inputs no other player's control has (WASD if one has all)
+    bool Uses(Control c){
+        if(control==c || control==Control.All)return true;
+        if(control!=Control.Auto)return false;
+        foreach(var p in GameManager.Instance.players){
+            if(p.controller==null || p.controller==this)continue; // null: before its Start
+            var other = p.controller.control;
+            if(other==Control.All)return c==Control.WASD;
+            if(other==c)return false;
+        }
+        return true;
     }
     static float Axis(bool negative,bool positive)=>(positive?1:0)-(negative?1:0);
     void ResetInput(){ // stands still
