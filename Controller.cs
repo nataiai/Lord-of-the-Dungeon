@@ -49,69 +49,30 @@ public class Controller : MonoBehaviour
         var keyboard = Keyboard.current;
         var mouse = Mouse.current;
         var control = this.control==Control.Auto ? (GameManager.Instance.players.Length>1 ? Control.WASD : Control.All) : this.control; // auto: all when alone
-        if(control==Control.All)All(gamepad, keyboard, mouse);
-        if(gamepad!=null){
-            if (control==Control.Gamepad && pad>=0 && pad<Gamepad.all.Count) gamepad = Gamepad.all[pad];
-            if (control==Control.Gamepad){
-                movement = gamepad.leftStick.ReadValue();
-                looking = gamepad.rightStick.ReadValue();
-                // attack = gamepad.buttonWest.isPressed;
-                // switchWeapon.isPressed = gamepad.buttonNorth.isPressed;
-                attackLeft.isPressed = gamepad.leftShoulder.isPressed||gamepad.buttonSouth.isPressed;
-                attackRight.isPressed = gamepad.rightShoulder.isPressed||gamepad.buttonEast.isPressed;
-                throwHold.isPressed = gamepad.xButton.isPressed;
-                map.isPressed = gamepad.selectButton.isPressed;
-            }
-        }
-        if(control==Control.Gamepad)return; // pad not plugged in
-        if(keyboard!=null){
-            var k = keyboard;
-            if(control==Control.Arrows){ // do the same like game pad edit
-                movement = new Vector2(Axis(k.leftArrowKey.isPressed,k.rightArrowKey.isPressed), Axis(k.downArrowKey.isPressed,k.upArrowKey.isPressed));
-                looking = movement;
-                attackLeft.isPressed = k.numpad1Key.isPressed;
-                attackRight.isPressed = k.numpad2Key.isPressed;
-                throwHold.isPressed = k.numpad0Key.isPressed;
-                map.isPressed = k.numpadPeriodKey.isPressed;
-            }
-            if(control==Control.WASD){ // do the same like game pad edit
-
-                movement = new Vector2(Axis(k.aKey.isPressed,k.dKey.isPressed), Axis(k.sKey.isPressed,k.wKey.isPressed)); // WASD moves
-                looking = movement;
-                attack = keyboard.kKey.isPressed;
-                switchWeapon.isPressed = keyboard.qKey.isPressed;
-                attackLeft.isPressed = keyboard.oKey.isPressed;
-                attackRight.isPressed = keyboard.pKey.isPressed;
-                throwHold.isPressed = k.qKey.isPressed;
-                map.isPressed = k.mKey.isPressed;
-            }
-        }
-        if(mouse==null||disableMouse||GameManager.Instance.players.Length>1){mouseActive = false;return;} // try not to return here
-        Vector2 mousePos = mouse.position.ReadValue();
-        CheckMouseEnable(mousePos);
-        if(mouseActive){
-            looking = (Vector2)(Camera.main.ScreenToWorldPoint(mousePos) - GameManager.Instance.player.transform.position);
-            if(control!=Control.All)attackLeft.isPressed = mouse.leftButton.isPressed; // all: in All()
-            if(control!=Control.All)attackRight.isPressed = mouse.rightButton.isPressed;
-        }
+        if (control==Control.Gamepad) gamepad = pad>=0 && pad<Gamepad.all.Count ? Gamepad.all[pad] : null; // null: pad not plugged in
+        bool all = control==Control.All;
+        var g = control==Control.Gamepad||all ? gamepad : null; // all: every input counts
+        var k = control!=Control.Gamepad ? keyboard : null;
+        bool wasd = k!=null && (control==Control.WASD||all), arrows = k!=null && (control==Control.Arrows||all);
+        var arrowsDir = arrows ? new Vector2(Axis(k.leftArrowKey.isPressed,k.rightArrowKey.isPressed), Axis(k.downArrowKey.isPressed,k.upArrowKey.isPressed)) : Vector2.zero;
+        var wasdDir = wasd ? new Vector2(Axis(k.aKey.isPressed,k.dKey.isPressed), Axis(k.sKey.isPressed,k.wKey.isPressed)) : Vector2.zero; // WASD moves
+        movement = Vector2.ClampMagnitude((g!=null ? g.leftStick.ReadValue() : Vector2.zero) + wasdDir + (all ? Vector2.zero : arrowsDir), 1);
+        looking = g!=null||all ? (g!=null ? g.rightStick.ReadValue() : Vector2.zero) + (all ? arrowsDir : Vector2.zero) : movement; // all: arrows face
+        if(mouse==null||disableMouse||GameManager.Instance.players.Length>1||control==Control.Gamepad)mouseActive = false;
+        else CheckMouseEnable(mouse.position.ReadValue());
+        var m = mouseActive ? mouse : null;
+        // attack = gamepad.buttonWest.isPressed;
+        // switchWeapon.isPressed = gamepad.buttonNorth.isPressed;
+        attack = wasd && k.kKey.isPressed;
+        switchWeapon.isPressed = wasd && k.qKey.isPressed;
+        // each set once: set false then true, isPressedOnce fires again
+        attackLeft.isPressed = g!=null && (g.leftShoulder.isPressed||g.buttonSouth.isPressed) || wasd && k.oKey.isPressed || arrows && k.numpad1Key.isPressed || m!=null && m.leftButton.isPressed;
+        attackRight.isPressed = g!=null && (g.rightShoulder.isPressed||g.buttonEast.isPressed) || wasd && k.pKey.isPressed || arrows && k.numpad2Key.isPressed || m!=null && m.rightButton.isPressed;
+        throwHold.isPressed = g!=null && g.xButton.isPressed || wasd && k.qKey.isPressed || arrows && k.numpad0Key.isPressed;
+        map.isPressed = g!=null && g.selectButton.isPressed || wasd && k.mKey.isPressed || arrows && k.numpadPeriodKey.isPressed;
+        if(m!=null)looking = (Vector2)(Camera.main.ScreenToWorldPoint(m.position.ReadValue()) - GameManager.Instance.player.transform.position);
     }
     void SwitchControl(Control newControl){}
-    // every input counts: each button set once (set false then true, isPressedOnce fires again)
-    void All(Gamepad g, Keyboard k, Mouse m){
-        bool pad(System.Func<Gamepad,bool> f)=>g!=null && f(g);
-        bool key(System.Func<Keyboard,bool> f)=>k!=null && f(k);
-        bool click(System.Func<Mouse,bool> f)=>m!=null && mouseActive && !disableMouse && f(m);
-        var wasd = k!=null ? new Vector2(Axis(k.aKey.isPressed,k.dKey.isPressed), Axis(k.sKey.isPressed,k.wKey.isPressed)) : Vector2.zero;
-        var arrows = k!=null ? new Vector2(Axis(k.leftArrowKey.isPressed,k.rightArrowKey.isPressed), Axis(k.downArrowKey.isPressed,k.upArrowKey.isPressed)) : Vector2.zero;
-        movement = Vector2.ClampMagnitude((g!=null ? g.leftStick.ReadValue() : Vector2.zero) + wasd, 1);
-        looking = (g!=null ? g.rightStick.ReadValue() : Vector2.zero) + arrows; // arrows face, as at the fall commit
-        attack = key(x=>x.kKey.isPressed);
-        switchWeapon.isPressed = key(x=>x.qKey.isPressed);
-        attackLeft.isPressed = pad(x=>x.leftShoulder.isPressed||x.buttonSouth.isPressed) || key(x=>x.oKey.isPressed||x.numpad1Key.isPressed) || click(x=>x.leftButton.isPressed);
-        attackRight.isPressed = pad(x=>x.rightShoulder.isPressed||x.buttonEast.isPressed) || key(x=>x.pKey.isPressed||x.numpad2Key.isPressed) || click(x=>x.rightButton.isPressed);
-        throwHold.isPressed = pad(x=>x.xButton.isPressed) || key(x=>x.qKey.isPressed||x.numpad0Key.isPressed);
-        map.isPressed = pad(x=>x.selectButton.isPressed) || key(x=>x.mKey.isPressed||x.numpadPeriodKey.isPressed);
-    }
     static float Axis(bool negative,bool positive)=>(positive?1:0)-(negative?1:0);
     void ResetInput(){ // stands still
         movement = Vector2.zero;
