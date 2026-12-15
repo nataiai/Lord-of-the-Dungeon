@@ -42,7 +42,7 @@ public class Controller : MonoBehaviour
         movement = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
         looking = Vector2.zero;
         UpdateInput();
-        if(control==Control.WASD)Cursor.visible = mouseActive;
+        if(control==Control.WASD||control==Control.All||control==Control.Auto)Cursor.visible = mouseActive;
     }
     void UpdateInput(){
         var gamepad = Gamepad.current;
@@ -60,12 +60,13 @@ public class Controller : MonoBehaviour
                 attackRight.isPressed = gamepad.rightShoulder.isPressed||gamepad.buttonEast.isPressed;
                 throwHold.isPressed = gamepad.xButton.isPressed;
                 map.isPressed = gamepad.selectButton.isPressed;
+                if(control==Control.All)return; // all: like the fall commit, a gamepad wins
             }
         }
         if(control==Control.Gamepad)return; // pad not plugged in
         if(keyboard!=null){
             var k = keyboard;
-            if(control==Control.Arrows||control==Control.All){ // do the same like game pad edit
+            if(control==Control.Arrows){ // do the same like game pad edit
                 movement = new Vector2(Axis(k.leftArrowKey.isPressed,k.rightArrowKey.isPressed), Axis(k.downArrowKey.isPressed,k.upArrowKey.isPressed));
                 looking = movement;
                 attackLeft.isPressed = k.numpad1Key.isPressed;
@@ -76,7 +77,7 @@ public class Controller : MonoBehaviour
             if(control==Control.WASD||control==Control.All){ // do the same like game pad edit
 
                 movement = new Vector2(Axis(k.aKey.isPressed,k.dKey.isPressed), Axis(k.sKey.isPressed,k.wKey.isPressed)); // WASD moves
-                looking = movement;
+                looking = control==Control.All ? new Vector2(Axis(k.leftArrowKey.isPressed,k.rightArrowKey.isPressed), Axis(k.downArrowKey.isPressed,k.upArrowKey.isPressed)) : movement; // all: arrows face
                 attack = keyboard.kKey.isPressed;
                 switchWeapon.isPressed = keyboard.qKey.isPressed;
                 attackLeft.isPressed = keyboard.oKey.isPressed;
