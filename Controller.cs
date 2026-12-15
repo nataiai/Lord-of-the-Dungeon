@@ -66,7 +66,7 @@ public class Controller : MonoBehaviour
         if(control==Control.Gamepad)return; // pad not plugged in
         if(keyboard!=null){
             var k = keyboard;
-            if(control==Control.Arrows){ // do the same like game pad edit
+            if(control==Control.Arrows){ 
                 movement = new Vector2(Axis(k.leftArrowKey.isPressed,k.rightArrowKey.isPressed), Axis(k.downArrowKey.isPressed,k.upArrowKey.isPressed));
                 looking = movement;
                 attackLeft.isPressed = k.numpad1Key.isPressed;
@@ -74,7 +74,7 @@ public class Controller : MonoBehaviour
                 throwHold.isPressed = k.numpad0Key.isPressed;
                 map.isPressed = k.numpadPeriodKey.isPressed;
             }
-            if(control==Control.WASD){ // do the same like game pad edit
+            if(control==Control.WASD){ 
 
                 movement = new Vector2(Axis(k.aKey.isPressed,k.dKey.isPressed), Axis(k.sKey.isPressed,k.wKey.isPressed)); // WASD moves
                 looking = movement;
@@ -95,7 +95,6 @@ public class Controller : MonoBehaviour
             if(control!=Control.All)attackRight.isPressed = mouse.rightButton.isPressed;
         }
     }
-    void SwitchControl(Control newControl){}
     // every input counts: each button set once (set false then true, isPressedOnce fires again)
     void All(Gamepad g, Keyboard k, Mouse m){
         bool pad(System.Func<Gamepad,bool> f)=>g!=null && f(g);
