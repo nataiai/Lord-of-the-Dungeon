@@ -7,8 +7,9 @@ using UnityEngine.InputSystem;
 public class ControllerButton{
     [SerializeField] bool _isPressed;
     [SerializeField] HashSet<string> _isSeen=new();
-    int lastPressed = -2; // frame. a false set then true in one frame is the same press
-    public bool isPressed{get=>_isPressed;set{_isPressed = value;if(value && lastPressed<Time.frameCount-1)_isSeen.Clear();if(value)lastPressed = Time.frameCount;}}
+    bool _wasPressed; // before Reset
+    public bool isPressed{get=>_isPressed;set{if(value && !_isPressed && !_wasPressed)_isSeen.Clear();_isPressed = value;}} // a new press
+    public void Reset(){_wasPressed = _isPressed;_isPressed = false;} // released till set again, still the same press
     public bool isPressedOnce(string uniqueIdentifierString=""){ // true once per press
         if(!isPressed )return false;
         return _isSeen.Add(uniqueIdentifierString);
@@ -100,7 +101,7 @@ public class Controller : MonoBehaviour
     static float Axis(bool negative,bool positive)=>(positive?1:0)-(negative?1:0);
     void ResetInput(){ // stands still
         movement = Vector2.zero;
-        attackLeft.isPressed = attackRight.isPressed = throwHold.isPressed = map.isPressed = false;
+        attackLeft.Reset(); attackRight.Reset(); throwHold.Reset(); map.Reset();
     }
     void CheckMouseEnable(Vector2 mousePos){
         if((mousePos-mouseLastPos).magnitude > mouseDistanceActivation)mouseActive=true;
