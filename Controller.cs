@@ -14,7 +14,7 @@ public class ControllerButton{
     }
 }
 
-public enum Control{WASD, Arrows, Gamepad} // saved as numbers: new ones at the end
+public enum Control{All, WASD, Arrows, Gamepad} // saved as numbers: new ones at the end
 
 public class Controller : MonoBehaviour
 {
@@ -45,42 +45,46 @@ public class Controller : MonoBehaviour
         if(control==Control.WASD)Cursor.visible = mouseActive;
     }
     void UpdateInput(){
-        var gamepad = control==Control.Gamepad && pad>=0 && pad<Gamepad.all.Count ? Gamepad.all[pad] : null;
+        var gamepad = Gamepad.current;
         var keyboard = Keyboard.current;
         var mouse = Mouse.current;
         if(gamepad!=null){
-            movement = gamepad.leftStick.ReadValue();
-            looking = gamepad.rightStick.ReadValue();
-            // attack = gamepad.buttonWest.isPressed;
-            // switchWeapon.isPressed = gamepad.buttonNorth.isPressed;
-            attackLeft.isPressed = gamepad.leftShoulder.isPressed||gamepad.buttonSouth.isPressed;
-            attackRight.isPressed = gamepad.rightShoulder.isPressed||gamepad.buttonEast.isPressed;
-            throwHold.isPressed = gamepad.xButton.isPressed;
-            map.isPressed = gamepad.selectButton.isPressed;
-            return;
+            if (control==Control.Gamepad && pad>=0 && pad<Gamepad.all.Count) gamepad = Gamepad.all[pad];
+            if ({Control.Gamepad,Control.All}.Contains(control)){
+                movement = gamepad.leftStick.ReadValue();
+                looking = gamepad.rightStick.ReadValue();
+                // attack = gamepad.buttonWest.isPressed;
+                // switchWeapon.isPressed = gamepad.buttonNorth.isPressed;
+                attackLeft.isPressed = gamepad.leftShoulder.isPressed||gamepad.buttonSouth.isPressed;
+                attackRight.isPressed = gamepad.rightShoulder.isPressed||gamepad.buttonEast.isPressed;
+                throwHold.isPressed = gamepad.xButton.isPressed;
+                map.isPressed = gamepad.selectButton.isPressed;
+            }
         }
-        if(control==Control.Gamepad){ResetInput();return;} // pad not plugged in
+        if(control==Control.Gamepad)return; // pad not plugged in
         if(keyboard!=null){
             var k = keyboard;
-            if(control==Control.Arrows){
+            if(control==Control.Arrows){ // do the same like game pad edit
                 movement = new Vector2(Axis(k.leftArrowKey.isPressed,k.rightArrowKey.isPressed), Axis(k.downArrowKey.isPressed,k.upArrowKey.isPressed));
                 looking = movement;
                 attackLeft.isPressed = k.numpad1Key.isPressed;
                 attackRight.isPressed = k.numpad2Key.isPressed;
                 throwHold.isPressed = k.numpad0Key.isPressed;
                 map.isPressed = k.numpadPeriodKey.isPressed;
-                return;
             }
-            movement = new Vector2(Axis(k.aKey.isPressed,k.dKey.isPressed), Axis(k.sKey.isPressed,k.wKey.isPressed)); // WASD moves
-            looking = movement;
-            attack = keyboard.kKey.isPressed;
-            switchWeapon.isPressed = keyboard.qKey.isPressed;
-            attackLeft.isPressed = keyboard.oKey.isPressed;
-            attackRight.isPressed = keyboard.pKey.isPressed;
-            throwHold.isPressed = k.qKey.isPressed;
-            map.isPressed = k.mKey.isPressed;
+            if({Control.Mouse,Control.All}.Contains(control)){ // do the same like game pad edit
+
+                movement = new Vector2(Axis(k.aKey.isPressed,k.dKey.isPressed), Axis(k.sKey.isPressed,k.wKey.isPressed)); // WASD moves
+                looking = movement;
+                attack = keyboard.kKey.isPressed;
+                switchWeapon.isPressed = keyboard.qKey.isPressed;
+                attackLeft.isPressed = keyboard.oKey.isPressed;
+                attackRight.isPressed = keyboard.pKey.isPressed;
+                throwHold.isPressed = k.qKey.isPressed;
+                map.isPressed = k.mKey.isPressed;
+            }
         }
-        if(mouse==null||disableMouse||GameManager.Instance.players.Length>1){mouseActive = false;return;}
+        if(mouse==null||disableMouse||GameManager.Instance.players.Length>1){mouseActive = false;return;} // try not to return here
         Vector2 mousePos = mouse.position.ReadValue();
         CheckMouseEnable(mousePos);
         if(mouseActive){
@@ -89,6 +93,7 @@ public class Controller : MonoBehaviour
             attackRight.isPressed = mouse.rightButton.isPressed;
         }
     }
+    void SwitchControl(Control newControl){}
     static float Axis(bool negative,bool positive)=>(positive?1:0)-(negative?1:0);
     void ResetInput(){ // stands still
         movement = Vector2.zero;
