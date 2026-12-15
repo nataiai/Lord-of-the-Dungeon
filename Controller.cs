@@ -14,11 +14,11 @@ public class ControllerButton{
     }
 }
 
-public enum Control{All, WASD, Arrows, Gamepad} // saved as numbers: new ones at the end
+public enum Control{WASD, Arrows, Gamepad, All} // saved as numbers: new ones at the end
 
 public class Controller : MonoBehaviour
 {
-    [Tooltip("WASD: O / P attack, Q throw, M map. Arrows: Numpad 1 / 2 attack, Numpad 0 throw, Numpad . map. Moving aims")]
+    [Tooltip("WASD: O / P attack, Q throw, M map. Arrows: Numpad 1 / 2 attack, Numpad 0 throw, Numpad . map. All: any of them, a key wins over the gamepad. Moving aims")]
     public Control control;
     [ShowIf("control", Control.Gamepad)]
     [Tooltip("Which gamepad, by plug order: 0 = the first")]
@@ -42,15 +42,16 @@ public class Controller : MonoBehaviour
         movement = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
         looking = Vector2.zero;
         UpdateInput();
-        if(control==Control.WASD)Cursor.visible = mouseActive;
+        if(control==Control.WASD||control==Control.All)Cursor.visible = mouseActive;
     }
     void UpdateInput(){
         var gamepad = Gamepad.current;
         var keyboard = Keyboard.current;
         var mouse = Mouse.current;
+        bool all = control==Control.All;
         if(gamepad!=null){
             if (control==Control.Gamepad && pad>=0 && pad<Gamepad.all.Count) gamepad = Gamepad.all[pad];
-            if ({Control.Gamepad,Control.All}.Contains(control)){
+            if (control==Control.Gamepad||all){
                 movement = gamepad.leftStick.ReadValue();
                 looking = gamepad.rightStick.ReadValue();
                 // attack = gamepad.buttonWest.isPressed;
@@ -61,27 +62,30 @@ public class Controller : MonoBehaviour
                 map.isPressed = gamepad.selectButton.isPressed;
             }
         }
-        if(control==Control.Gamepad)return; // pad not plugged in
-        if(keyboard!=null){
+        if(control==Control.Gamepad){if(gamepad==null)ResetInput();return;} // null: pad not plugged in
+        if(keyboard!=null && (!all || gamepad==null || keyboard.anyKey.isPressed)){
             var k = keyboard;
-            if(control==Control.Arrows){ // do the same like game pad edit
-                movement = new Vector2(Axis(k.leftArrowKey.isPressed,k.rightArrowKey.isPressed), Axis(k.downArrowKey.isPressed,k.upArrowKey.isPressed));
+            var arrows = new Vector2(Axis(k.leftArrowKey.isPressed,k.rightArrowKey.isPressed), Axis(k.downArrowKey.isPressed,k.upArrowKey.isPressed));
+            bool held(ControllerButton b)=>all && gamepad!=null && b.isPressed; // all: the gamepad's, set just above (a set false would re-fire isPressedOnce)
+            if(control==Control.Arrows){
+                movement = arrows;
                 looking = movement;
                 attackLeft.isPressed = k.numpad1Key.isPressed;
                 attackRight.isPressed = k.numpad2Key.isPressed;
                 throwHold.isPressed = k.numpad0Key.isPressed;
                 map.isPressed = k.numpadPeriodKey.isPressed;
             }
-            if({Control.Mouse,Control.All}.Contains(control)){ // do the same like game pad edit
+            if(control==Control.WASD||all){ // all: WASD + arrows + the gamepad
 
-                movement = new Vector2(Axis(k.aKey.isPressed,k.dKey.isPressed), Axis(k.sKey.isPressed,k.wKey.isPressed)); // WASD moves
+                var wasd = new Vector2(Axis(k.aKey.isPressed,k.dKey.isPressed), Axis(k.sKey.isPressed,k.wKey.isPressed)); // WASD moves
+                movement = all ? Vector2.ClampMagnitude(wasd + arrows + (gamepad!=null ? movement : Vector2.zero), 1) : wasd;
                 looking = movement;
                 attack = keyboard.kKey.isPressed;
                 switchWeapon.isPressed = keyboard.qKey.isPressed;
-                attackLeft.isPressed = keyboard.oKey.isPressed;
-                attackRight.isPressed = keyboard.pKey.isPressed;
-                throwHold.isPressed = k.qKey.isPressed;
-                map.isPressed = k.mKey.isPressed;
+                attackLeft.isPressed = keyboard.oKey.isPressed || all && k.numpad1Key.isPressed || held(attackLeft);
+                attackRight.isPressed = keyboard.pKey.isPressed || all && k.numpad2Key.isPressed || held(attackRight);
+                throwHold.isPressed = k.qKey.isPressed || all && k.numpad0Key.isPressed || held(throwHold);
+                map.isPressed = k.mKey.isPressed || all && k.numpadPeriodKey.isPressed || held(map);
             }
         }
         if(mouse==null||disableMouse||GameManager.Instance.players.Length>1){mouseActive = false;return;} // try not to return here
