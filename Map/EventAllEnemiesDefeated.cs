@@ -26,8 +26,8 @@ public class EventAllEnemiesDefeated : MonoBehaviour
 
     public bool IsConditionTrue()
     {
-        if(alive!=null && alive.isActiveAndEnabled)return false;
-        alive = FindAnyObjectByType<Enemy>(); // also finds newly summoned enemies
+        if(alive!=null && alive.isActiveAndEnabled && alive.fights)return false;
+        alive = Enemy.FindFighting(); // also finds newly summoned enemies
         if(alive!=null)return false;
         return true;
     }

@@ -21,6 +21,9 @@ The owner reads code outside `AI/`; inside `AI/` they barely look.
 - No magic numbers/strings: an Inspector field with a Tooltip (texts: format strings in `UI.cs`).
 - A rule the owner may want off (a limit, a guard) is an `Experimental` bool, not hard-coded.
 - A helper two features share gets its own class (`AI/SpriteCopy.cs`), not a home in the first one.
+- Fix a problem at its source, in the class that owns it. Leave sound caller code unchanged;
+  rewrite it only where it is poorly written.
+- Do not duplicate work the receiving code already performs (a clamp, a check, a reset).
 - No static wrapper for one member's check: call the member (`p.immune`).
 - Don't guard a case the game can't have (no hole in a room trigger).
 
@@ -41,4 +44,5 @@ The owner reads code outside `AI/`; inside `AI/` they barely look.
 - Don't generate non-code files like `.meta`: Unity makes them.
 - Keep names and typos (`recieveDamage`, `knocback`, `d_` = dirty). Rename only if misleading,
   with `[FormerlySerializedAs]`.
+- Present any CLAUDE.md change to the owner and obtain approval before committing it.
 - Push to `main` only when asked. Few commits, short messages, tl;dr reports.

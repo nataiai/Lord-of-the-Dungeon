@@ -51,7 +51,7 @@ public class Boomerang : MonoBehaviour
     public static Touched Hit(Collider2D other, Character by, Weapon w, int damage, float knockback, Vector2 from, HashSet<Character> already){
         if(by!=null && other.TryGetComponent(out Character c) && by.IsEnemyOf(c)){
             if(!already.Add(c))return Touched.Nothing; // each once
-            c.TakeHit(w, w.hitEffect, damage, from, knockback); // thrown, boomerang
+            c.TakeHit(w, w.hitEffect, by.DamageTo(c, damage), from, knockback); // thrown, boomerang
             if(w.buff!=null)w.buff.CopyTo(c.gameObject);
             return Touched.Enemy;
         }

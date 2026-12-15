@@ -29,6 +29,7 @@ public abstract class Character : MonoBehaviour // remove abstract and fix comba
     public abstract CombatStat combatStat{get;set;}
     public abstract int maxHP{get;set;}
     [PlayModeOnly] public Vector2 movement;
+    [PlayModeOnly] public Vector2 push; // knockback, a dash: slows down each frame, the walk on top (StuntMech)
     Vector2 _looking;
     public Vector2 looking{get => _looking;set => _looking = value.normalized;}
     [PlayModeOnly] public int animFacing; //up = 0, right = 1, down = 2, left = 3
@@ -38,31 +39,36 @@ public abstract class Character : MonoBehaviour // remove abstract and fix comba
     public bool isMoving => movement.magnitude > 0;
     public bool isLooking => looking.magnitude > 0;
     public Rigidbody2D rb;
-    float stunTime, stopFacingTime;
+    float stunTime, stopFacingTime, frozeTime;
     Collider2D _col;
     public Collider2D bodyCollider{get{if(!_col)_col = GetComponent<Collider2D>(); return _col;}}
     public Vector2 center => bodyCollider?(Vector2)bodyCollider.bounds.center:(Vector2)transform.position;
     public virtual Team team => Team.Neutral;
-    public bool IsEnemyOf(Character c) => c!=null && c.team!=team;
+    public bool IsEnemyOf(Character c) => c!=null && c!=this && (c.team!=team || Experimental.I.friendlyFire.HasFlag(team));
+    public virtual int DamageTo(Character c, int dmg)=>dmg; // Player: less to the other players
     public System.Action diedFunc; // GameManager._re
     protected virtual void Died()=>diedFunc?.Invoke();
 
     protected void setAnimFacing(Vector2 v){if(canFace)animFacing = _setAnimFacing(v);}
     protected virtual int _setAnimFacing(Vector2 looking)=>Direction.facing(looking);
-    public void froze(){stunTime=Time.time+1;}
+    public void froze(){stunTime=frozeTime=Time.time+1;}
+    public bool isFrozen => frozeTime>Time.time; // stunned by froze (a stun buff, dialogue, a dash), not by a knockback
     public bool isStunned => stunTime>Time.time; // knocked back or frozen
     public void stopFacing(){stopFacingTime=Time.time+.1f;} // keeps its facing a moment, call it every frame
     public bool canFace => stopFacingTime<Time.time;
-    protected bool StuntMech(float recover){
+    protected virtual bool walksInKnockback => false; // Player: Experimental.walkInKnockback
+    protected bool StuntMech(float recover){ // walksInKnockback: the push on top of the walk it set
         if(stunTime<=Time.time)return false;
-        rb.velocity*=Mathf.Exp(-recover*Time.deltaTime);
-        if(rb.velocity.magnitude<0.5f)stunTime=0;
+        push*=Mathf.Exp(-recover*Time.deltaTime);
+        if(walksInKnockback && !isFrozen)rb.velocity += push;
+        else rb.velocity = push;
+        if(push.magnitude<0.5f)stunTime=0;
         return true;
     }
     public virtual void receiveKnockback(Vector2 pos,float force)=>receiveKnockback(pos,force,0);
     public void receiveKnockback(Vector2 pos,float force,float resistance){
         Vector2 dir = Quaternion.Euler(0,0,Random.Range(-10f,10f)) * ((Vector2)transform.position-pos);
-        rb.velocity = force * dir.normalized * (1-resistance);
+        rb.velocity = push = force * dir.normalized * (1-resistance);
         stunTime = Time.time + 1;
     }
 

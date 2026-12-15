@@ -7,14 +7,20 @@ using UnityEngine.InputSystem;
 public class ControllerButton{
     [SerializeField] bool _isPressed;
     [SerializeField] HashSet<string> _isSeen=new();
-    public bool isPressed{get=>_isPressed;set{_isPressed = value;if(!value)_isSeen.Clear();}}
+    bool _wasPressed; // last frame
+    int frame;
+    public bool isPressed{get=>_isPressed;set{ // per frame: the first set starts it, the next ones add (every input counts)
+        if(frame!=Time.frameCount){frame = Time.frameCount;_wasPressed = _isPressed;_isPressed = false;}
+        if(value && !_isPressed && !_wasPressed)_isSeen.Clear(); // a new press
+        _isPressed |= value;
+    }}
     public bool isPressedOnce(string uniqueIdentifierString=""){ // true once per press
         if(!isPressed )return false;
         return _isSeen.Add(uniqueIdentifierString);
     }
 }
 
-public enum Control{WASD, Arrows, Gamepad} // saved as numbers: new ones at the end
+public enum Control{Auto, All, WASD, Arrows, Gamepad} // saved as numbers: new ones at the end
 
 public class Controller : MonoBehaviour
 {
@@ -42,45 +48,50 @@ public class Controller : MonoBehaviour
         movement = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
         looking = Vector2.zero;
         UpdateInput();
-        if(control==Control.WASD)Cursor.visible = mouseActive;
+        if(control==Control.WASD||control==Control.All||control==Control.Auto)Cursor.visible = mouseActive;
     }
     void UpdateInput(){
-        var gamepad = control==Control.Gamepad && pad>=0 && pad<Gamepad.all.Count ? Gamepad.all[pad] : null;
+        var gamepad = Gamepad.current;
         var keyboard = Keyboard.current;
         var mouse = Mouse.current;
+        ResetInput();
         if(gamepad!=null){
-            movement = gamepad.leftStick.ReadValue();
-            looking = gamepad.rightStick.ReadValue();
-            // attack = gamepad.buttonWest.isPressed;
-            // switchWeapon.isPressed = gamepad.buttonNorth.isPressed;
-            attackLeft.isPressed = gamepad.leftShoulder.isPressed||gamepad.buttonSouth.isPressed;
-            attackRight.isPressed = gamepad.rightShoulder.isPressed||gamepad.buttonEast.isPressed;
-            throwHold.isPressed = gamepad.xButton.isPressed;
-            map.isPressed = gamepad.selectButton.isPressed;
-            return;
+            if (control==Control.Gamepad && pad>=0 && pad<Gamepad.all.Count) gamepad = Gamepad.all[pad];
+            if (Uses(Control.Gamepad)){
+                movement += gamepad.leftStick.ReadValue();
+                looking = gamepad.rightStick.ReadValue();
+                // attack = gamepad.buttonWest.isPressed;
+                // switchWeapon.isPressed = gamepad.buttonNorth.isPressed;
+                attackLeft.isPressed = gamepad.leftShoulder.isPressed||gamepad.buttonSouth.isPressed;
+                attackRight.isPressed = gamepad.rightShoulder.isPressed||gamepad.buttonEast.isPressed;
+                throwHold.isPressed = gamepad.xButton.isPressed;
+                map.isPressed = gamepad.selectButton.isPressed;
+            }
         }
-        if(control==Control.Gamepad){ResetInput();return;} // pad not plugged in
+        if(control==Control.Gamepad)return; // pad not plugged in
         if(keyboard!=null){
             var k = keyboard;
-            if(control==Control.Arrows){
-                movement = new Vector2(Axis(k.leftArrowKey.isPressed,k.rightArrowKey.isPressed), Axis(k.downArrowKey.isPressed,k.upArrowKey.isPressed));
+            if(Uses(Control.Arrows)){ 
+                movement += new Vector2(Axis(k.leftArrowKey.isPressed,k.rightArrowKey.isPressed), Axis(k.downArrowKey.isPressed,k.upArrowKey.isPressed));
                 looking = movement;
                 attackLeft.isPressed = k.numpad1Key.isPressed;
                 attackRight.isPressed = k.numpad2Key.isPressed;
                 throwHold.isPressed = k.numpad0Key.isPressed;
                 map.isPressed = k.numpadPeriodKey.isPressed;
-                return;
             }
-            movement = new Vector2(Axis(k.aKey.isPressed,k.dKey.isPressed), Axis(k.sKey.isPressed,k.wKey.isPressed)); // WASD moves
-            looking = movement;
-            attack = keyboard.kKey.isPressed;
-            switchWeapon.isPressed = keyboard.qKey.isPressed;
-            attackLeft.isPressed = keyboard.oKey.isPressed;
-            attackRight.isPressed = keyboard.pKey.isPressed;
-            throwHold.isPressed = k.qKey.isPressed;
-            map.isPressed = k.mKey.isPressed;
+            if(Uses(Control.WASD)){ 
+
+                movement += new Vector2(Axis(k.aKey.isPressed,k.dKey.isPressed), Axis(k.sKey.isPressed,k.wKey.isPressed)); // WASD moves
+                looking = movement;
+                attack = keyboard.kKey.isPressed;
+                switchWeapon.isPressed = keyboard.qKey.isPressed;
+                attackLeft.isPressed = keyboard.oKey.isPressed;
+                attackRight.isPressed = keyboard.pKey.isPressed;
+                throwHold.isPressed = k.qKey.isPressed;
+                map.isPressed = k.mKey.isPressed;
+            }
         }
-        if(mouse==null||disableMouse||GameManager.Instance.players.Length>1){mouseActive = false;return;}
+        if(mouse==null||disableMouse||GameManager.Instance.players.Length>1){mouseActive = false;return;} // try not to return here
         Vector2 mousePos = mouse.position.ReadValue();
         CheckMouseEnable(mousePos);
         if(mouseActive){
@@ -88,6 +99,20 @@ public class Controller : MonoBehaviour
             attackLeft.isPressed = mouse.leftButton.isPressed;
             attackRight.isPressed = mouse.rightButton.isPressed;
         }
+    }
+    // all: every input. auto: the inputs no other player has, WASD if none are left
+    bool Uses(Control c){
+        if(control==c || control==Control.All)return true;
+        if(control!=Control.Auto)return false;
+        bool noneLeft = Taken(Control.WASD) && Taken(Control.Arrows) && Taken(Control.Gamepad);
+        return noneLeft ? c==Control.WASD : !Taken(c);
+    }
+    bool Taken(Control c){ // by another player
+        foreach(var p in GameManager.Instance.players){
+            if(p.controller==null || p.controller==this)continue; // null: before its Start
+            if(p.controller.control==c || p.controller.control==Control.All)return true;
+        }
+        return false;
     }
     static float Axis(bool negative,bool positive)=>(positive?1:0)-(negative?1:0);
     void ResetInput(){ // stands still
