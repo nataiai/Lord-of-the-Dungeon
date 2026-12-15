@@ -102,7 +102,6 @@ public class Controller : MonoBehaviour
     }
     // all: every input. auto: the inputs no other player has, WASD if none are left
     bool Uses(Control c){
-        var control = Mode(this);
         if(control==c || control==Control.All)return true;
         if(control!=Control.Auto)return false;
         bool noneLeft = Taken(Control.WASD) && Taken(Control.Arrows) && Taken(Control.Gamepad);
@@ -111,16 +110,9 @@ public class Controller : MonoBehaviour
     bool Taken(Control c){ // by another player
         foreach(var p in GameManager.Instance.players){
             if(p.controller==null || p.controller==this)continue; // null: before its Start
-            var other = Mode(p.controller);
-            if(other==c || other==Control.All)return true;
+            if(p.controller.control==c || p.controller.control==Control.All)return true;
         }
         return false;
-    }
-    static Control Mode(Controller c){ // more autos: the first player's stays auto, the rest WASD
-        if(c.control!=Control.Auto)return c.control;
-        foreach(var p in GameManager.Instance.players)
-            if(p.controller!=null && p.controller.control==Control.Auto)return p.controller==c ? Control.Auto : Control.WASD;
-        return Control.Auto;
     }
     static float Axis(bool negative,bool positive)=>(positive?1:0)-(negative?1:0);
     void ResetInput(){ // stands still
