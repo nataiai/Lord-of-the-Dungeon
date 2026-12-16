@@ -8,7 +8,7 @@ public class RoomGen{
     [Tooltip("procGenTiers: lower tiers are placed first, each joins the tier before it (1.5: a junction between 1 and 2)")]
     public float tier = 1;
     [Tooltip("procGenTiers: this many of this room, at least (placed first, past the tier's quota too) and at most, copies included. Rooms paired by hand: the first room's, at most 1")]
-    public MinMax amount = new(){min = 0, max = 1};
+    public IntRange amount = new(){min = 0, max = 1};
     [Tooltip("procGen: the chance it (and each copy) is in the map (1 = always). Rooms paired by hand: each rolls, all must win")]
     [Range(0,1)] public float chance = 1;
     [Tooltip("Random enemies: picked from these (prefabs). Empty: none")]
@@ -16,7 +16,7 @@ public class RoomGen{
     [Tooltip("Random enemies: the spots they may stand on (objects in the room), each used once")]
     public List<Transform> spawnPoints = new();
     [Tooltip("Random enemies: how many, at least and at most (no more than the spots)")]
-    public MinMax count = new(){min = 1, max = 3};
+    public IntRange count = new(){min = 1, max = 3};
 
     public void Validate(){amount.Fix(); count.Fix();} // DungeonRoom.OnValidate
     // DungeonMap.Start: before the resetOnDeath copies, so a reset brings the same enemies back
@@ -40,7 +40,7 @@ public class TierQuota{ // DungeonMap.tierQuotas
 }
 
 [System.Serializable]
-public struct MinMax{
+public struct IntRange{
     public int min, max;
     public void Fix(){min = Mathf.Max(min,0); max = Mathf.Max(max,min);} // 0 <= min <= max
 }
