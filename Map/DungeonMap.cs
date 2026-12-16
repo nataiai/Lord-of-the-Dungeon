@@ -11,6 +11,8 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
     public List<RoomPlace> roomPlaces = RoomPlace.Defaults();
     [Tooltip("procGenTiers: how many rooms each tier has. No row: every room of it, Gen > Amount each (AI/RoomGen.cs)")]
     public List<TierQuota> tierQuotas = new();
+    [Tooltip("A Door this near a RoomTrigger is that door's: locked on one side, locked on both. 0 = off")]
+    public float doorRange = 2;
     [HideInInspector] public RoomTrigger[] roomTrigger;
 
     void OnValidate()=>allRooms = FindObjectsByType<DungeonRoom>(FindObjectsInactive.Include,FindObjectsSortMode.None);
@@ -19,6 +21,7 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
         roomTrigger = FindObjectsByType<RoomTrigger>(FindObjectsInactive.Include,FindObjectsSortMode.None);
         if(Experimental.I.procGen)DungeonGen.Make(this); else fillTriggerMap();
         DungeonGen.SpawnEnemies(this); // random enemies (AI/RoomGen.cs)
+        foreach(var t in roomTrigger)if(t.pairRoomTriger)Door.Link(t, t.pairRoomTriger, doorRange);
         foreach(var r in allRooms)if(r.bounds.Contains(GameManager.Instance.playerPos)&&r.gameObject.activeInHierarchy)currentRoom = r;
         var copies = new GameObject("Room copies (resetOnDeath)");
         copies.SetActive(false);
