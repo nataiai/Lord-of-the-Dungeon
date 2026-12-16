@@ -7,9 +7,12 @@ public class Skill
 {
     public ChatType chatType;
     public float cooldown;
-    float lastUse;
-    public bool isReady=>lastUse+cooldown<Time.time;
-    public float precReady=>Mathf.Min((Time.time-lastUse)/cooldown,1);
+    [Tooltip("On: not ready while there are no enemies, chests aside (a peaceful room, a cleared one): no votes, no chat spawns")]
+    public bool needsEnemies;
+    protected float lastUse;
+    float speed=>chatType==ChatType.summon?GameManager.Instance.spawnSpeed:1; // co-op: summons come faster
+    public bool isReady=>lastUse+cooldown/speed<Time.time && (!needsEnemies || Enemy.FindFighting()!=null);
+    public float precReady=>Mathf.Min((Time.time-lastUse)*speed/cooldown,1);
     public float getReloadPercent()=>precReady;
     void Start(){lastUse = Time.time;}
     public virtual bool Call(){

@@ -45,18 +45,19 @@ public class ChatLine{
 }
 
 [System.Serializable]
-public class SimpleSummonDB : ChatLine{
+public class SimpleSummonDB : ChatLine, UnityEngine.ISerializationCallbackReceiver{
     public List<Enemy> summonableEnemy;
     public int limitPerPlayer = 10;
     public List<EnemySO> unlocked=new();
     public ChatPotion potion=new();
+    [UnityEngine.HideInInspector] public List<Loot> potions=new(); // the old place of Potion > Potions
     public Berserk berserk = new();
     public Invincible invincible = new();
     public MagicShield magicShield = new();
     public PhysicalShield physicalShield = new();
     public Floating floating = new();
     public Earthquake earthquake = new();
-    public ChatSkill[] skills => new ChatSkill[]{berserk, invincible, magicShield, physicalShield, floating, earthquake}; // keys 1-6
+    public ChatSkill[] skills => new ChatSkill[]{berserk, invincible, magicShield, physicalShield, floating, earthquake}; // in this order: test keys 1, 2...
 
     public Enemy GetToSpawn(){
         if(!spawnSkill.isReady)return null;
@@ -77,4 +78,10 @@ public class SimpleSummonDB : ChatLine{
         foreach(Enemy e in summonableEnemy)if(unlocked.Contains(e.enemyData) && e.enemyData.enemyName.ToLowerInvariant().Trim()==n)return e;
         return null;
     }
+    public Enemy RandomUnlocked(){
+        var l = summonableEnemy.FindAll(e=>unlocked.Contains(e.enemyData));
+        return l.Count>0 ? l[UnityEngine.Random.Range(0,l.Count)] : null;
+    }
+    public void OnAfterDeserialize(){if(potion.potions.Count==0){potion.potions.AddRange(potions); potions.Clear();}} // set at the old place: moved
+    public void OnBeforeSerialize(){}
 }

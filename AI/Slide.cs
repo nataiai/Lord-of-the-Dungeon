@@ -22,7 +22,7 @@ public static class Slide
     }
 
     // solid = blocks a slide: anything not a trigger and not a character (chests count as solid)
-    public static bool IsSolid(Collider2D col){var ch = col.GetComponentInParent<Character>(); return ch==null || ch is Chest;}
+    public static bool IsSolid(Collider2D col){var ch = col.GetComponentInParent<Character>(); return ch==null || ch is Enemy e && !e.fights;}
 
     // onTouch: called for each collider in the way, characters too (return false = stop right there). ignore: passes through it
     public static void Step(Rigidbody2D rb, ref Vector2 velocity, float radius, float deceleration, float bounciness, bool bounce, Func<Collider2D,bool> onTouch=null, Collider2D ignore=null){

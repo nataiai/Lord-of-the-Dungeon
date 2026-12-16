@@ -37,13 +37,12 @@ public class Lock : MonoBehaviour, ILock
         return true;
     }
     // a key's swing (HoldingWeapons.ForceUse): opens a Lock its hitbox touches. Checked here because a static door sends no trigger event
-    public static void Swing(HitBox hitBox, HoldingWeapons hand){
-        if(hitBox==null || hitBox.weapon==null || !hitBox.weapon.isKey || !hitBox.TryGetComponent(out Collider2D col))return;
+    // true: the key is used up, the hand drops it (HoldingWeapons.SpawnHitBox)
+    public static bool Swing(HitBox hitBox, HoldingWeapons hand){
+        if(hitBox==null || hitBox.weapon==null || !hitBox.weapon.isKey || !hitBox.TryGetComponent(out Collider2D col))return false;
         int n = col.OverlapCollider(new ContactFilter2D().NoFilter(), touching);
         for(int i=0;i<n;i++)
-            if(TryOpen(touching[i], hitBox.weapon, out bool usedUp) && usedUp && hand.weapon==hitBox.weapon){
-                hand.Unequip(); // the key leaves the hand
-                GameManager.Instance.ui.UpdateWeap();
-            }
+            if(TryOpen(touching[i], hitBox.weapon, out bool usedUp) && usedUp && hand.weapon==hitBox.weapon)return true; // the key leaves the hand
+        return false;
     }
 }

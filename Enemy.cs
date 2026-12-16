@@ -9,12 +9,12 @@ public class Enemy : Character
     public override Team team=>Team.Enemy;
     public override CombatStat combatStat{get=>enemyData.combatStat;set{}}
     public override int maxHP{get=>enemyData.maxHP;set{}}
-    [SerializeField] Animator anim;
+    [SerializeField] protected Animator anim;
     [SerializeField] AnimationClip[] enemyIdle, enemyWalk, enemyAttack;
     public Loot loot;
     [Tooltip("Optional. Weapon to drop, no Loot prefab needed")]
     public Weapon weaponLoot;
-    SpriteRenderer sr;
+    protected SpriteRenderer sr;
     Collider2D col;
     Color originalSRcolor;
     float deathBreathTime;
@@ -23,12 +23,15 @@ public class Enemy : Character
     float born;
     float cooldownTimer;
     bool justSpawn;
-    bool notice;
+    protected bool notice;
     [Tooltip("Tick if the sprite art faces left. It is flipped to face the player")]
     [SerializeField] bool spriteFacesLeft;
     protected virtual bool facesPlayer => true; // false: never flipped (Chest)
+    public virtual bool fights => true; // false: a chest, a sleeping mimic
+    public static Enemy FindFighting()=>System.Array.Find(FindObjectsByType<Enemy>(FindObjectsSortMode.None), e=>e.fights); // in the room, or null
     Vector2 way;
-    Vector2 home; // where it started (Experimental: Enemy reset)
+    protected Vector2 home; // where it started (Experimental: Enemy reset)
+    Player chased; float switchAt; // co-op: the player it follows; when it picks again
     float leftAt = -1;
 
     void OnDisable(){leftAt = Time.time;} // the player left its room
@@ -40,7 +43,7 @@ public class Enemy : Character
         else if(x.resetPosition){transform.position = home; Physics2D.SyncTransforms();}
         if(x.resetHealth)Heal(x.enemyRegen>0 ? (int)(x.enemyRegen*away) : maxHP);
         if(x.forgetPlayer)notice = false;
-        if(x.clearBuffs)foreach(var b in GetComponents<BuffEffect>())Destroy(b);
+        if(x.clearBuffs)ClearBuffs();
         if(x.pauseLifeSpan)born += away;
     }
     IEnumerator WalkHome(float distance){ // where it got to, walking home by the path, while you were away
@@ -56,6 +59,12 @@ public class Enemy : Character
         Physics2D.SyncTransforms(); // its collider (center) moves now, not at the next physics step
         if(Experimental.I.forgetPlayer)notice = false; // it saw you at the door the frame before it got here
     }
+    Vector2 ToHome(){ // its velocity back to where it started; 0 there
+        Vector2 to = home-(Vector2)transform.position;
+        if(to.magnitude<.1f)return Vector2.zero;
+        return (enemyData.ignoreCollide ? to.normalized : PathFinding.Direction(center,center+to,GameManager.Instance.currentRoom.bounds,col))*enemyData.initSpeed; // ghosts go straight
+    }
+
     protected virtual void Start(){
         HP = enemyData.maxHP;
         born = Time.time;
@@ -78,17 +87,27 @@ public class Enemy : Character
         if(Time.time>lifeSpan+born)Died();
         if(isDead)Died();
         if(StuntMech(enemyData.knocbackRecovery))return;
-        Vector2 target = GameManager.Instance.player.center;
+        if(chased==null || !chased.isActiveAndEnabled || Time.time>switchAt){ // co-op: keeps its player, now and then the nearest again
+            chased = Nearest();
+            switchAt = Time.time+Random.Range(0, 2*Experimental.I.switchTime);
+        }
+        Vector2 target = chased.center;
         movement = target - center;
         if(facesPlayer && canFace && Mathf.Abs(movement.x)>0.01f)sr.flipX = (movement.x<0) != spriteFacesLeft;
         if(movement.magnitude<enemyData.noticeRange)notice=true;
-        Vector2 goal = notice ? target : home+center-(Vector2)transform.position; // not seen you: back home (after an earthquake)
-        if(notice || (goal-center).magnitude>.1f){
-            way = enemyData.ignoreCollide ? (goal-center).normalized : PathFinding.Direction(center,goal,GameManager.Instance.currentRoom.bounds,col); // ghosts go straight
+        if(notice && fights){
+            way = enemyData.ignoreCollide ? movement.normalized : PathFinding.Direction(center,target,GameManager.Instance.currentRoom.bounds,col); // ghosts go straight
             rb.velocity = Vector2.ClampMagnitude(way + PathFinding.Separation(col, LayerMask.GetMask("Enemy")), 1) * enemyData.initSpeed;
         }
-        else rb.velocity = Vector2.zero; // home
+        else if(Experimental.I.resetPosition)rb.velocity = ToHome(); // not seen you: walks home (after an earthquake)
         setAnimFacing(movement.normalized);
+    }
+
+    Player Nearest(){ // not one that falls
+        var near = GameManager.Instance.player;
+        foreach(var p in GameManager.Instance.players)
+            if(p.isActiveAndEnabled && Vector2.Distance(p.center,center)<Vector2.Distance(near.center,center))near = p;
+        return near;
     }
 
     void OnDrawGizmosSelected(){
@@ -97,10 +116,10 @@ public class Enemy : Character
         Gizmos.DrawLine(center, center+way);
     }
 
-    protected virtual void Died(){
-        GameManager.Instance._Connect();
+    protected override void Died(){
         sr.color = Color.white;
         if(deathBreathTime==0){
+            base.Died();
             Loot.Drop(loot, weaponLoot, transform);
             if(isDead){
                 GameManager.Instance.summondb.Unlock(enemyData);
@@ -132,8 +151,8 @@ public class Enemy : Character
 
     public virtual void OnTriggerStay2D(Collider2D other){
         if(cooldownTimer>Time.time || deathBreathTime!=0 || !other.TryGetComponent(out Character victim) || !IsEnemyOf(victim))return;
-        victim.receiveKnockback(transform.position,enemyData.attackKnockback);
-        victim.recieveDamage(enemyData.isMagical?enemyData.combatStat.attackMagic:enemyData.combatStat.attackPhysic, enemyData.isMagical);
+        int dmg = enemyData.isMagical ? enemyData.combatStat.attackMagic : enemyData.combatStat.attackPhysic;
+        victim.TakeHit(null, null, dmg, transform.position, enemyData.attackKnockback, enemyData.isMagical);
         cooldownTimer = Time.time+enemyData.cooldown;
     }
 }

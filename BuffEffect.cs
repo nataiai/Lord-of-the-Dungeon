@@ -24,9 +24,10 @@ public class BuffEffect : MonoBehaviour
         public GameObject effect;
         public void CopyTo(GameObject go){
             var buff = this;
-            if(go.TryGetComponent(out Enemy e) && e.enemyData && (type & e.enemyData.buffResistance)!=0){buff = (Buff)MemberwiseClone(); buff.type &= ~e.enemyData.buffResistance;} // without what it resists
-            if(buff.type==BuffType.none)return;
-            if(!isStackable)foreach(var b in go.GetComponents<BuffEffect>())if(b.buff.type==buff.type){b.end=Time.time+duration;return;}
+            var t = go.TryGetComponent(out Enemy e) && e.enemyData ? type & ~e.enemyData.buffResistance : type; // without what it resists
+            if(t==BuffType.none)return;
+            if(t!=type){buff = (Buff)MemberwiseClone(); buff.type = t;}
+            if(!isStackable)foreach(var b in go.GetComponents<BuffEffect>())if(b.buff.type==t){b.end=Time.time+duration;return;}
             var c = go.AddComponent<BuffEffect>();
             c.buff=buff; c.end=Time.time+duration;
         }

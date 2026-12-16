@@ -7,12 +7,18 @@ public partial class Experimental : MonoBehaviour{ // Weapons switches: AI/Field
     [Header("Player")]
     [Tooltip("Attacking stops player movement until the attack animation ends")]
     public bool stopMoveOnAttack = true;
-    [Tooltip("On: player always faces where it walks. Off: faces the look input (arrows, mouse, right stick) and keeps it when there is none")]
+    [Tooltip("On: player always faces where it walks. Off: faces the look input (move keys, mouse, right stick) and keeps it when there is none")]
     public bool lookFollowMovement = true;
     [Tooltip("On: attacks fly up, right, down or left only (the way the sprite faces), never diagonal")]
     public bool fourWayAttack = true;
     [Tooltip("Player is invincible for invincibleCooldownTime after a hit")]
-    public bool enableInvincible = false;
+    public bool enableInvincible = true;
+    [Tooltip("Friendly fire, who hits their own side: Player = players hit players (co-op), Enemy = enemies hit enemies, Everything = both")]
+    public Team friendlyFire;
+    [Tooltip("Damage of a player's hit on another player (friendlyFire Player). -1: the weapon's damage")]
+    public int teamDamage = 1;
+    [Tooltip("On: the player can walk while knocked back (it steers the push, up to its walk speed). Off: it waits until the push slows down")]
+    public bool walkInKnockback = true;
     [Tooltip("Turn the mouse off: no mouse aim or clicks")]
     public bool disableMouse = true;
     [Tooltip("On: hold a weapon button to charge its skill, let go to use it (AI/WeaponCharge.cs)")]
@@ -33,6 +39,8 @@ public partial class Experimental : MonoBehaviour{ // Weapons switches: AI/Field
     [ShowIf("separation", true)]
     [Tooltip("Space enemies keep from each other, times their own size (1 = half their diagonal: 0.71 for a 1x1 enemy)")]
     public float enemySpacing = 1f;
+    [Tooltip("Co-op: an enemy keeps chasing its player and now and then (about every this many seconds) picks the nearest again. 0: always the nearest")]
+    public float switchTime = 3;
 
     [Header("Enemy reset: while you're out of its room")]
     [Tooltip("Enemies go back to where they started")]
@@ -50,25 +58,39 @@ public partial class Experimental : MonoBehaviour{ // Weapons switches: AI/Field
     [Tooltip("Buffs on enemies (burn, slow...) end")]
     public bool clearBuffs = true;
     [Tooltip("Their life span (they die after 24 hours) doesn't count while you're away")]
-    public bool pauseLifeSpan = false;
+    public bool pauseLifeSpan = true;
 
     [Header("Chat")]
     [Tooltip("On: AI/UnifiedChat.cs reads chat. Off: Lexone TwitchChat reads chat")]
     public bool unifiedChat = true;
-    [Tooltip("No chat: spawn mockEnemy every testWithoutChatSpawnCooldown seconds (hold L to pause)")]
+    [Tooltip("No chat: spawn a random unlocked enemy every testWithoutChatSpawnCooldown seconds, when Spawn Skill is ready (hold L to pause)")]
     public bool testWithoutChat = false;
     [ShowIf("testWithoutChat", true)]
     public float testWithoutChatSpawnCooldown = 5f;
     [Tooltip("On: chat potions wait in the summon line with the enemies and use its cooldown. Off: their own line and cooldown (AI/ChatPotion.cs)")]
     public bool potionSamePool = true;
-    [Tooltip("Off: chat skill words (berserk, float, earthquake...) do nothing (AI/ChatSkill.cs)")]
+    [Tooltip("Co-op: chat spawns come this much faster per extra player. 1: 2 players 2x, 3 players 3x. 0: as alone")]
+    [Min(0)] public float spawnSpeedPerPlayer = 1;
+    [Tooltip("Off: chat skill words (berserk...) do nothing (AI/ChatSkill.cs)")]
     public bool chatSkills = true;
     [ShowIf("chatSkills", true)]
-    [Tooltip("Test: keys 1-6 vote, like one chatter, for berserk, invincible, magic shield, physical shield, float, earthquake (Summondb order)")]
+    [Tooltip("Test: number keys vote, like one chatter named keys: 1 = Summondb's first skill (berserk), 2 the next...")]
     public bool skillKeys = true;
     [ShowIf("chatSkills", true)]
-    [Tooltip("Skill votes need this x sqrt(chatters with a command in the last 2 min), at least 1. 0 = one is enough")]
+    [Tooltip("Votes a skill needs. 0: by crowdNeed and how many chatters are active")]
+    public int voteNeed = 0;
+    [ShowIf("chatSkills", true)]
+    [Tooltip("Skill votes need this x sqrt(chatters with a command in the last activeTime), at least 1. 0 = one is enough")]
     public float crowdNeed = 1;
+    [ShowIf("chatSkills", true)]
+    [Tooltip("Seconds a vote stays open after its first voter")]
+    public float voteTime = 20;
+    [ShowIf("chatSkills", true)]
+    [Tooltip("Seconds a chatter counts as active after a command (for crowdNeed)")]
+    public float activeTime = 120;
+    [ShowIf("chatSkills", true)]
+    [Tooltip("Letters a skill word needs: 3 = \"ber\" votes berserk, \"b\" doesn't")]
+    public int skillMinLetters = 3;
 
     [Header("Inspector")]
     [Tooltip("On: [PlayModeOnly] fields show (and can be edited) while playing. Off: always hidden")]

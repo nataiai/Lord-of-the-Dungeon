@@ -5,10 +5,12 @@ using System.Collections.Generic;
 public class GameManager: MonoBehaviour{
     bool testWithoutChat => Experimental.I.testWithoutChat;
     float testWithoutChatSpawnCooldown => Experimental.I.testWithoutChatSpawnCooldown;
+    public float spawnSpeed => 1+Experimental.I.spawnSpeedPerPlayer*(players.Length-1); // co-op: chat spawns come x faster
     public float spawnRangeFromPlayer=3;
     public int FPS = 60;
     public static GameManager Instance { get; private set; }
     public Player player;
+    [HideInInspector] public Player[] players;
     [PlayModeOnly] public UI ui;
     public Enemy mockEnemy;
     public Controller controller;
@@ -29,6 +31,7 @@ public class GameManager: MonoBehaviour{
     public void UpdateMusic()=>soundPlayer.UpdateMusic();
     public DungeonRoom initRoom;
     float tmp;
+    int spawnTurn, potionTurn; // co-op: chat spawns take turns, one by each player
     bool _connectOnce=false;
 
     void Awake(){
@@ -39,23 +42,29 @@ public class GameManager: MonoBehaviour{
         uiCam = mainCam.transform.Find("UI Cam").GetComponent<Camera>();
         ui = FindFirstObjectByType<UI>();
         if(ui==null)ui = Instantiate(uiPrefab, new Vector2(0,0), Quaternion.identity);
+        players = FindObjectsByType<Player>(FindObjectsSortMode.None);
         QualitySettings.vSyncCount = 0;
         Application.targetFrameRate = Application.platform==RuntimePlatform.WebGLPlayer ? -1 : FPS;
     }
     void Start(){
-        ui.UpdateMaxHP(player.maxHP);
-        ui.UpdateHP(player.HP);
         soundPlayer = FindFirstObjectByType<SoundPlayer>();
+        foreach(var p in players)p.diedFunc = _re; // the player died: back to the first room
+        _Connect(); // chat connects once, when the game starts
     }
     void Update(){
-        if(testWithoutChat && !Input.GetKeyDown(KeyCode.L) && tmp<Time.time){Spawn(mockEnemy);tmp = Time.time+testWithoutChatSpawnCooldown;}
-        ChatSkill.Keys(summondb.skills); // test keys 1-6
+        if(testWithoutChat && !Input.GetKey(KeyCode.L) && tmp<Time.time
+            && summondb.RandomUnlocked() is Enemy e && summondb.spawnSkill.Call()){
+            Spawn(e);
+            tmp = Time.time+testWithoutChatSpawnCooldown/spawnSpeed;
+        }
+        ChatSkill.Keys(summondb.skills); // test keys
         var potion = summondb.GetPotionToSpawn(); // before GetToSpawn
-        if(potion!=null)currentRoom.SpawnPotion(potion,playerPos,spawnRangeFromPlayer);
+        if(potion!=null)currentRoom.SpawnPotion(potion,TurnPos(potionTurn++),spawnRangeFromPlayer);
         var summon = summondb.GetToSpawn();
         if(!testWithoutChat && summon!=null)Spawn(summon);
     }
-    void Spawn(Enemy enemy)=>currentRoom.Spawn(enemy,playerPos,spawnRangeFromPlayer);
+    void Spawn(Enemy enemy)=>currentRoom.Spawn(enemy,TurnPos(spawnTurn++),spawnRangeFromPlayer);
+    Vector2 TurnPos(int turn)=>players[turn%players.Length].transform.position;
 
     public void _Connect(){
         if(_connectOnce)return;
@@ -65,6 +74,7 @@ public class GameManager: MonoBehaviour{
     }
     public void _re(){ // back to the first room
         map.currentRoom.gameObject.SetActive(false);
+        map.ResetRooms(); // trapped doors open, resetOnDeath rooms as at the start
         initRoom.gameObject.SetActive(true);
         map.currentRoom = initRoom;
         summondb.NewRoom();

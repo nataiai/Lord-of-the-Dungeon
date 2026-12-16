@@ -14,7 +14,7 @@ public class Hole : MonoBehaviour
         Behaviour faller = other.TryGetComponent(out Character c) ? c : (Behaviour)other.GetComponent<Loot>();
         if(faller==null || !faller.enabled || c is Enemy e && e.enemyData.ignoreCollide)return;
         if(c!=null && c.Has(BuffType.floating))return;
-        StartCoroutine(Fall(faller, other));
+        ((MonoBehaviour)faller).StartCoroutine(Fall(faller, other)); // a player's fall goes on if the room turns off
     }
     IEnumerator Fall(Behaviour faller, Collider2D col){
         faller.enabled = col.enabled = false;

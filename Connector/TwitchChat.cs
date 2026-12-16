@@ -8,7 +8,7 @@ public class TwitchChat : Chat
 {
     // public List<Chatter> chatters;
     // public List<ChatMsg> chatMsgs;
-    public Chatter sampleTwitchChatter;
+    // public Chatter sampleTwitchChatter;
     public string channel;
     public IRC irc;
 

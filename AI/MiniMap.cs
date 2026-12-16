@@ -61,7 +61,7 @@ public class MiniMap : MonoBehaviour
         if(open)look += gm.controller.movement * panSpeed * Time.unscaledDeltaTime;
         foreach(var r in pictures)r.Value.color = r.Key==map.currentRoom ? current : visited;
         foreach(var u in unknown)u.Value.SetActive(!been.Contains(Room(u.Key)));
-        foreach(var d in doors)d.Value.color = map.triggerMap.TryGetValue(d.Key, out var to) && to && been.Contains(Room(to)) ? doorDone : door;
+        foreach(var d in doors)d.Value.color = d.Key.pairRoomTriger && been.Contains(Room(d.Key.pairRoomTriger)) ? doorDone : door;
         Vector2 p = gm.player.transform.position;
         me.anchoredPosition = p;
         float scale = open ? bigScale : miniScale;
@@ -85,7 +85,8 @@ public class MiniMap : MonoBehaviour
         foreach(var t in map.roomTrigger){
             if(t==null || doors.ContainsKey(t) || !been.Contains(Room(t)))continue;
             doors[t] = Box(t.transform.position, Vector2.one, door, "door");
-            if(map.triggerMap.TryGetValue(t, out var to) && to && !unknown.ContainsKey(to))unknown[to] = Mark(to.transform.position);
+            var to = t.pairRoomTriger;
+            if(to && !unknown.ContainsKey(to))unknown[to] = Mark(to.transform.position);
         }
         me.SetAsLastSibling();
     }

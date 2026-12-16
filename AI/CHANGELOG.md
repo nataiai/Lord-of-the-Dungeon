@@ -40,7 +40,6 @@ Chat       no internet, a drop or Twitch down never stops the game: chat tries a
 [TWEAK]    IRC object: untick connectIRCOnStart, or the game can freeze at load when Twitch can't be reached.
 
 Buffs      Weapon > Buff > Type is a mask: tick several at once (burn + slow ...). power = burn / heal HP per second
-           stopAnim: the target's animation stops. Effect: a prefab shown on the target while the buff lasts (loop it)
 
 Boomerang  a weapon of type Boomerang: its attack comes back through walls. The hand waits until it's back.
 [TWEAK]    Weapon > boomerangDeceleration  slow-down going out
@@ -49,8 +48,12 @@ Keys       >> a weapon with a keyId is a key. A Door / Chest / Lock with a keyId
            The key with the same keyId opens it, swung or thrown.
 [TWEAK]    keyId on the weapon and on the Door / Chest;  consumeKey = key is used up (default off)
 
+Chests     not counted as enemies (Enemy.fights / Enemy.FindFighting): rooms with chests clear, Needs Enemies skips them.
+Mimic      Mimic.cs, a Chest: a chest until it's hit, then an enemy: bites, turns to you, takes damage, dies (counts as one).
+           Back in its place after you leave (Experimental > forgetPlayer, resetPosition): a closed chest again, facing as at the start.
+[SETUP]    a chest prefab with Mimic instead of Chest, its own Enemy Data (speed, HP; Chest's has speed 0), an Animator for awake.
+
 Loot       dropped loot slides and bounces (placed loot stays put; still falls in Holes).
-           Loot from a chest slides out of it.
 [TWEAK]    in code: LootYoink.speed / deceleration / bounciness (AI/Yoink.cs)
 
 PlayOnce   AI/PlayOnce.cs: play an animation once, then hide / destroy. Use it anywhere.
@@ -60,6 +63,9 @@ Enemies    Experimental > Enemy reset, while you're out of their room (worked ou
              resetPosition  back to where they started: walkBack (along the path, as far as their speed gets them) or straight there
              resetHealth    heal enemyRegen HP per second (0 = back to full)
              forgetPlayer, clearBuffs, pauseLifeSpan (their 24 hour life span stops)
+[TWEAK]    Enemy data > Buff Resistance: buffs that don't work on it (tick several). An enemy now lives 24 h (was 6 min).
+
+Doors      a knockback can't push a player on a door through it: it stops there, like at a wall.
 
 Mini map   top right all the time. M (gamepad Select): the big map, moved with the move keys / stick (player can't move or attack).
            Shows rooms you've been in (the one you're in brighter), doors (yellow = leads to a room you haven't been in),
@@ -67,26 +73,30 @@ Mini map   top right all the time. M (gamepad Select): the big map, moved with t
            The room you're in is filmed live (enemies, you); a room you left keeps its last picture.
 [TWEAK]    Experimental > miniMap (off: no corner map, M still works), bigMapPauses (on: the big map pauses the game). In Play mode: UI > MiniMap scales, colors, panSpeed
 
-Chat buffs chat types berserk / invincible / magicshield / physicalshield / floating (3+ letters, "ber" works): the buff goes on the player.
-             berserk     attack x2 at full HP up to x4, no healing (15 s). The player looks red (for now; nicer: an aura prefab in Berserk > Buff > Effect)
+Chat skills chat types a skill's word (3+ letters: "ber" works). A crowd vote casts it; its buff goes on every player.
+             berserk     attack x2 at full HP up to x4 (Summondb > Berserk > Full / No HP Damage), no healing (15 s)
+                         The player looks red (Berserk > Color: a copy on top, AI/SpriteCopy.cs, for now; nicer: an aura prefab in Berserk > Buff > Effect)
              invincible  no damage, no knockback (10 s)
-             shields     block magic / physical damage (15 s). Enemy data > isMagical: its touch is magic (Ghost)
-             floating    holes don't take the player (10 s); if it ends over a hole, the player falls.
+             shields     magicshield / physicalshield: block magic / physical damage (15 s). Enemy data > isMagical: its touch is magic (Ghost)
+             earthquake  or quake (cooldown 45): shakes push every enemy (chat's too; not chests, sleeping mimics) and every player at once,
+                         each a random way (Summondb > Earthquake > Knockback; Shakes in Shake Time: 30 in 1.5 s), stunned until the push slows down.
+                         Not a player while invincible (buff, or the frames after a hit).
+                         Summondb > Earthquake > Needs Enemies: on = no enemies, no votes (it would only stun the players)
+                         An enemy that hasn't seen you walks back to where it was (after it's shaken off its spot; Experimental > resetPosition on)
+             floating    holes don't take the player (10 s, cooldown 30); if it ends over a hole, the player falls. Earthquakes don't shake it.
                          The player floats up (Summondb > Floating > Height, Rise Time), a shadow stays below like a
-                         thrown weapon's, and lands as it ends. Friction: how fast knockback slows down in the air
-                         (1 = like the ground, 0 = slides on)
-           earthquake / quake: every enemy of the room and the player are stunned (3 s) and shaken: pushed all at once,
-             each a random way, 30 times in 1.5 s. Not the player while invincible (buff, or the frames after a hit)
-             or floating. No enemies: no cast. An enemy that hasn't seen you walks back to where it was
-           A vote: it casts when need chatters typed the word within 20 s of the first one. Typing it again does nothing.
-             need = crowdNeed x sqrt(chatters with a command in the last 2 min), at least 1 (1-2: 1, 3-6: 2, 7-12: 3, 100: 10)
+                         thrown weapon's, and lands as it ends.
+                         Friction: how fast knockback slows down in the air (1 = like the ground, 0 = slides on until the stun ends)
+           A vote: it casts when need chatters typed the word within voteTime (20 s) of the first one. Typing it again does nothing.
+             need = voteNeed, or (0) crowdNeed x sqrt(chatters with a command in the last activeTime: 2 min), at least 1 (1-2: 1, 3-6: 2, 7-12: 3, 100: 10)
              Time up: nothing, no cooldown used. On cooldown: no votes. Several skills can be voted at once
-[TWEAK]    Summondb > Berserk / Invincible / Magic Shield / Physical Shield / Floating / Earthquake: Cooldown,
-             Buff (duration, effect prefab). Earthquake: Knockback, Shakes, Shake Time too
-             For testing now: duration 3 (floating 5), cooldown 5; then the times above, cooldown 60 (floating 30, earthquake 45)
-[TWEAK]    Experimental > Chat > chatSkills (off: the words do nothing), crowdNeed (1; 0 = one chatter is enough),
-             skillKeys: keys 1-6 cast them (test, one voice: "keys")
-[SETUP]    UI > Chat Text: a TMP text. It shows the votes ("berserk 1/2 +Ann 9s") and what chat did ("Ann +1: berserk!")
+[TWEAK]    Summondb > each skill: Cooldown (60 unless its line says), Buff (duration as its line says, effect prefab). To test: short ones there
+[TWEAK]    Experimental > Chat > chatSkills (off: the words do nothing), voteNeed (0: by crowdNeed), crowdNeed (1; 0 = one chatter is enough), voteTime,
+             activeTime, skillMinLetters (3)
+[TWEAK]    Experimental > Chat > skillKeys: number keys vote, like one chatter named keys, in Summondb's order (1 berserk, 2 the next...).
+             The Arrows player attacks on the numpad, not these
+[SETUP]    UI > Chat Text: a TMP text. It shows the votes ("berserk 1/2 +Ann 9s") and what chat cast ("Ann +1: berserk!")
+[TWEAK]    UI > Vote Text, Cast Text: what it says ({0}, {1}... as their tooltips say). Cast Text Time: how long a cast stays
 
 Summon     each cooldown, the chatter with the fewest turns goes first, then the oldest request (ChatLine in Connector/SummonDB.cs).
            e.g. A A . A B . A B . A B  (. = cooldown done)  spawns  A A B B A ...  One spammer can't make the others wait.
@@ -103,12 +113,59 @@ Potions    chat types "potion" (the first one) or "potion health" (how its name 
              on   waits in the summon line with the enemies, uses Spawn Skill's cooldown
 
 
+# Co-op: 2, 3 or more players
+
+Players    every active Player in the scene plays. GameManager > Player is player 1:
+           the HUD's weapon icons, map and dialogue are player 1's.
+[SETUP]    an extra Player: copy player 1 (drop its camera / AudioListener if it has them), give it a Controller
+           (Add Component > Controller, unless it has one) and pick its Control.
+[TWEAK]    Controller > Control
+             WASD     WASD moves, O / P attack, Q throw, M map. The mouse: only alone, with Experimental > disableMouse off
+             Arrows   arrow keys move, Numpad 1 / 2 attack, Numpad 0 throw, Numpad . map
+             Gamepad  Pad: which one, by plug order (0 = the first). Not plugged in: stands still
+           Moving aims (arrow keys don't aim any more). A gamepad no longer takes over WASD: alone with one, pick Gamepad.
+
+Death      HP is shared. Everyone goes back to the start, each where it started (not all on one spot).
+
+Off        a Player turned off (or falling in a Hole) does nothing at doors, doesn't hold one for the others, isn't chased.
+
+Camera     alone: follows you, as before. 2+: stays on the room (rooms should fit the screen).
+
+Doors      2+: a door holds you until all the others stand on it. The one who walks through then takes everyone along:
+           all move by the vector from this door's RoomTrigger to the other room's.
+           The room's doors close (trap) when the last one steps off the door into the room.
+           Through = out the door's far side, toward the other room (1 player too). Out a side: still in this room.
+[SETUP]    RoomTriggers: each one the doorway's full width, its far side at the doorway, deep enough for every player at once.
+           A door's two: the same size, lined up across the doorway, on open floor with open floor right behind (you come out there).
+
+Health     one for everyone (the hearts, player 1's Max HP). At 0 everyone goes back to the first room.
+[TWEAK]    Experimental > Player > friendlyFire: Player = players hit players, Enemy = enemies hit enemies, Everything = both
+[TWEAK]    Experimental > Player > teamDamage: a player hits another player for this (1). -1: the weapon's damage
+[TWEAK]    Experimental > Player > walkInKnockback: walk while knocked back (steers the push). Off: wait until it slows down
+
+Icons      every player's hand can have its own weapon icons (e.g. at its feet), none by default. The HUD's are player 1's.
+[SETUP]    Player > L Weapon / R Weapon > Icon (the weapon), Icon Fill (reload), Icon Charge: UI Images, e.g. on a world-space
+             Canvas under the player. Fill and Charge: Image Type Filled. Empty: not shown.
+
+Enemies    chase a player: the nearest when they pick, and they pick again now and then
+           (Experimental > Enemy AI > switchTime: about every 3 s; 0 = always the nearest). They hurt whoever they touch.
+Spawns     chat enemies come by each player in turn, potions too (their own turns). Kept off every player, not only player 1.
+[TWEAK]    Summondb > a skill > Needs Enemies (Spawn Skill, Potion's, each chat skill): on = not while there are no enemies (chests don't count)
+             (a peaceful room, a cleared one): no votes, no chat spawns. Potions too while they share the summon line (potionSamePool).
+[TWEAK]    Experimental > Chat > spawnSpeedPerPlayer: chat spawns come this much faster per extra player, so each player
+             gets as many as alone. 1 (default): 2 players 2x, 3 players 3x. 0: as alone.
+             Spawn Skill's reload icon and testWithoutChat follow it. Potions too while they share the summon line (potionSamePool).
+[SETUP]    TwitchChat > Summondb > Spawn Skill > Chat Type: keep summon (the default), else it doesn't speed up.
+
+
 # Dev (code only)
+
+Players    GameManager.players: every Player (player 1 too), found in Awake. A Player uses the Controller on it, else GameManager's.
 
 ShowIf     AI/ShowIf.cs: [ShowIf("skill", WeaponSkill.Big)] on a field = Inspector shows it only for those values. Use it anywhere.
            Several on one field: all must match. Experimental > Inspector > useShowIf off: every field shows.
 
 Chat skill a new one: a ChatType at the END of the enum (saved as numbers), a row in Chat.commands,
            a case in Chat.addToDB. Queued ones: a ChatLine child, like AI/ChatPotion.cs.
-           Voted ones: a ChatSkill child (AI/ChatSkill.cs: Set() in its constructor, override Cast for more than its buff),
-           a Summondb field, in Summondb.skills. No case in addToDB: ChatSkill.Read votes.
+           Voted ones: a ChatSkill child (AI/ChatSkill.cs: its word and buff in its constructor; override Cast(p) for more than its buff
+           on each player, or Cast() for one cast for all), a Summondb field, in Summondb.skills. No case in addToDB: ChatSkill.Read votes.

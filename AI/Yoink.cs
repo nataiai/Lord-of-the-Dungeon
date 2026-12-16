@@ -26,4 +26,11 @@ public class LootYoink : MonoBehaviour
         if(velocity==Vector2.zero || TryGetComponent(out Loot l) && !l.enabled){Destroy(this); return;} // stopped, or falling in a Hole
         Slide.Step(rb, ref velocity, radius, deceleration, bounciness, true, null, from);
     }
+
+    // Loot.Drop, for each loot it makes. from: what dropped it (an enemy or chest, a crate, a thrown weapon landing)
+    public static void OnDrop(Loot loot, Transform from){
+        if(loot==null)return;
+        if(from.TryGetComponent(out ThrownWeapon _)){loot.transform.localScale = from.lossyScale; return;} // a thrown weapon landing: keeps its size, no slide
+        Push(loot.gameObject, default, from); // slides away, out of a chest too (AI/Yoink.cs)
+    }
 }

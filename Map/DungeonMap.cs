@@ -8,7 +8,6 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
     [HideInInspector] public DungeonRoom[] allRooms;
     public int width,height; // pixel of each cell
     [HideInInspector] public RoomTrigger[] roomTrigger;
-    public Dictionary<RoomTrigger,RoomTrigger> triggerMap = new();
 
     void OnValidate()=>allRooms = FindObjectsByType<DungeonRoom>(FindObjectsInactive.Include,FindObjectsSortMode.None);
 
@@ -16,31 +15,67 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
         roomTrigger = FindObjectsByType<RoomTrigger>(FindObjectsInactive.Include,FindObjectsSortMode.None);
         fillTriggerMap();
         foreach(var r in allRooms)if(r.bounds.Contains(GameManager.Instance.playerPos)&&r.gameObject.activeInHierarchy)currentRoom = r;
+        var copies = new GameObject("Room copies (resetOnDeath)");
+        copies.SetActive(false);
+        foreach(var r in allRooms)r.Copy(copies.transform);
     }
     void fillTriggerMap(){
+        foreach(var a in roomTrigger)if(a.pairRoomTriger)RoomTrigger.Connect(a, a.pairRoomTriger); // set by hand
         foreach(var a in roomTrigger){
-            float m = float.MaxValue;
-            RoomTrigger mr = null;
-            foreach(var b in roomTrigger){
-                float d = (a.transform.position - b.transform.position).magnitude;
-                if(a.transform.parent != b.transform.parent && d<m){m=d; mr = b;}
-            }
-            triggerMap[a] = mr;
+            if(a.pairRoomTriger)continue; // set by hand
+            var b = nearest(a);
+            if(b && !b.pairRoomTriger && nearest(b)==a)RoomTrigger.Connect(a, b); // else a has no pair
         }
     }
-    public void roomTriggerExit(RoomTrigger trigger){
-        Vector2 toPartner = triggerMap[trigger].transform.position - trigger.transform.position;
-        if(Vector2.Dot(toPartner,GameManager.Instance.player.rb.velocity)>0)switchRoom(trigger);
+    RoomTrigger nearest(RoomTrigger a){ // in another room
+        float m = float.MaxValue;
+        RoomTrigger mr = null;
+        foreach(var b in roomTrigger){
+            float d = (a.transform.position - b.transform.position).magnitude;
+            if(a.transform.parent != b.transform.parent && d<m){m=d; mr = b;}
+        }
+        return mr;
+    }
+    public void roomTriggerExit(RoomTrigger trigger, Player player){
+        if(!trigger.pairRoomTriger || !trigger.gameObject.activeInHierarchy)return; // inactive: its room was just turned off
+        if(!player.isActiveAndEnabled)return; // it falls (Hole) or is turned off
+        Vector2 toPartner = trigger.pairRoomTriger.transform.position - trigger.transform.position;
+        var players = GameManager.Instance.players;
+        var door = trigger.GetComponent<Collider2D>();
+        int on = othersOn(door, player);
+        Vector2 back = door.ClosestPoint(player.center)-player.center;
+        bool farSide = Vector2.Dot(toPartner,back)<-.01f; // it left by the side facing the other room
+        bool lifted = player.Has(BuffType.floating) && Vector2.Dot(player.rb.velocity.normalized,back.normalized)>-.5f; // a float took it off, not a walk
+        if((player.isStunned || lifted) && farSide){ // a knockback stops on the door, like at a wall
+            player.rb.position += back;
+            player.push = Vector2.zero;
+            return;
+        }
+        if(Vector2.Dot(toPartner,player.rb.velocity)>0 && farSide){
+            if(on<players.Length-1){ // waits on the door for the others
+                player.rb.position += back;
+                return;
+            }
+            if(players.Length>1)foreach(var p in players)p.transform.position = p.rb.position + toPartner; // rb: where a hold put it
+            switchRoom(trigger);
+        }
+        else if(on==0)trigger.transform.parent.GetComponent<DungeonRoom>().Trap(); // doors close behind
+    }
+    int othersOn(Collider2D door, Player player){ // now, not at the last physics step
+        int n = 0;
+        foreach(var p in GameManager.Instance.players)if(p!=player && (!p.isActiveAndEnabled || door.Distance(p.bodyCollider).isOverlapped))n++; // one turned off doesn't hold the door
+        return n;
     }
     public void switchRoom(RoomTrigger trigger){
-        currentRoom = triggerMap[trigger].transform.parent.GetComponent<DungeonRoom>();
+        currentRoom = trigger.pairRoomTriger.transform.parent.GetComponent<DungeonRoom>();
         currentRoom.gameObject.SetActive(true);
         trigger.transform.parent.gameObject.SetActive(false);
         foreach(var p in FindObjectsByType<Player>(FindObjectsSortMode.None))p.roomEntryPos = p.transform.position;
-        GameManager.Instance.UpdateMusic();
+        SoundPlayer.instance.UpdateMusic();
         PathFinding.Invalidate();
         GameManager.Instance.summondb.NewRoom();
     }
+    public void ResetRooms(){foreach(var r in allRooms)r.ResetRoom(); PathFinding.Invalidate();} // the player died
     public DungeonRoom _findRoom(Vector2 pos){ // buggy, use with care
         foreach(var r in allRooms)if(r.bounds.Contains(pos))return r;
         return null;

@@ -6,6 +6,8 @@ using UnityEngine.SceneManagement;
 [System.Serializable]
 public partial class HoldingWeapons{ // one hand
     public Weapon weapon;
+    [Tooltip("Its own icons, e.g. at its feet. Empty: none (player 1 has the HUD). The weapon, reload fill, charge fill")]
+    public UnityEngine.UI.Image icon, iconFill, iconCharge;
     [PlayModeOnly] public float lastUse;
     public bool isOnCooldown=>lastUse+cooldown>Time.time;
     public bool isUsable=>weapon!=null&&!isOnCooldown;
@@ -14,12 +16,12 @@ public partial class HoldingWeapons{ // one hand
     public void Unequip(){weapon = PrefabDatabase.Instance.fist; }
     public void Use(Character user){if(isUsable)ForceUse(user);}
     public float getReloadPercent()=>weapon==null?1:Mathf.Min((Time.time-lastUse)/weapon.cooldown,1); // for ui
-    public void ForceUse(Character player){
+    public HitBox ForceUse(Character player){
         lastUse = Time.time;
         Vector2 looking4dir = Direction.vec2MoveDict[player.animFacing];
         PlayAnim(player);
         if(weapon.useSound!=null)SoundPlayer.PlaySound(weapon.useSound);
-        SpawnHitBox(player, looking4dir, Experimental.I.fourWayAttack ? looking4dir : player.looking);
+        return SpawnHitBox(player, looking4dir, Experimental.I.fourWayAttack ? looking4dir : player.looking);
     }
     // dir: where it spawns and points, flyDir: where it flies. damage, size: x normal
     public HitBox SpawnHitBox(Character player, Vector2 dir, Vector2 flyDir, float damage=1, float size=1){
@@ -35,7 +37,7 @@ public partial class HoldingWeapons{ // one hand
         hitBox.knockback = weapon.knocback;
         hitBox.playerPos = playerPos;
         hitBox.setVelocity(flyDir * weapon.velocity);
-        AIHooks.OnAttack(hitBox, this, player, flyDir);
+        if(AIHooks.OnAttack(hitBox, this, player, flyDir))Unequip(); // a key used up in a lock
         return hitBox;
     }
     public void PlayAnim(Character player)=>PlayAnim(player, player.animFacing);
@@ -65,8 +67,9 @@ public class Player : Character
     public float _initSpeed=1;
     public float initSpeed=>_initSpeed;
     public override Team team=>Team.Player;
+    protected override bool walksInKnockback => Experimental.I.walkInKnockback;
     public int _maxHP = 4;
-    public override int maxHP{get=>_maxHP;set{_maxHP=value;GameManager.Instance.ui.UpdateMaxHP(maxHP);}}
+    public override int maxHP{get=>GameManager.Instance.player._maxHP;set=>GameManager.Instance.player._maxHP=value;}
     bool enableInvincible => Experimental.I.enableInvincible;
     public float speedBoost;
     [PlayModeOnly] public int state;
@@ -84,21 +87,24 @@ public class Player : Character
     public HoldingWeapons lWeapon,rWeapon;
     [SerializeField] Armor activeArmor;
     [SerializeField] float knockbackResistance;
-    Controller controller;
+    [PlayModeOnly] public Controller controller;
     public float invincibleCooldownTime;
     [PlayModeOnly] public float invincibleTime;
     public bool isInvincible => invincibleTime>Time.time;
+    public bool immune => enableInvincible && isInvincible || Has(BuffType.invincible); // no damage, no knockback
     [PlayModeOnly] public bool forceAnim;
     [Tooltip("Fall down animation when it falls in a hole (a state with this clip's name in its Animator). Empty: it shrinks away")]
     public AnimationClip fallClip;
     [PlayModeOnly] public Vector2 roomEntryPos;
+    Vector2 startPos;
 
-    public override int HP{get=>_HP;set{_HP=value;GameManager.Instance.ui.UpdateHP(HP);}}
+    public override int HP{get=>GameManager.Instance.player._HP;set=>GameManager.Instance.player._HP=value;}
 
     void Start(){
         HP = maxHP;
         controller = GameManager.Instance.controller;
-        roomEntryPos = transform.position;
+        if(TryGetComponent(out Controller own))controller = own;
+        roomEntryPos = startPos = transform.position;
         invincibleTime = Time.time;
     }
     void Update(){
@@ -108,14 +114,18 @@ public class Player : Character
         if(Experimental.I.lookFollowMovement){if(isMoving)looking = movement;}
         else if(controller.looking.magnitude>0)looking = controller.looking;
         else if(!isLooking)looking = movement;
-        if(!StuntMech(8*Floating.Friction(this)))rb.velocity = movement * initSpeed;
+        float recover = 8*Floating.Friction(this);
+        rb.velocity = movement * initSpeed;
+        StuntMech(recover);
         if(ThrownWeapon.TryThrow(this)){UpdateAnim(); return;}
         TryAttack(lWeapon, controller.attackLeft);
         TryAttack(rWeapon, controller.attackRight);
         UpdateAnim();
     }
     void TryAttack(HoldingWeapons hand, ControllerButton button){
-        if(WeaponCharge.Blocks(this, hand, button))return; // charge skills (AI/WeaponCharge.cs)
+        var charge = WeaponCharge.Check(this, hand, button); // charge skills (AI/WeaponCharge.cs)
+        if(charge==Charge.Fired){ForceAnim(hand);return;}
+        if(charge==Charge.Held)return;
         if(!hand.isUsable || !button.isPressed)return;
         ForceAttack(hand);
     }
@@ -128,18 +138,17 @@ public class Player : Character
         cooldown = hand.cooldown;
         state = (int)hand.weapon.type;
     }
-    public void InstantItemUse(InstantItem item){
-        if(item==null)return;
-        if(item.usableItemType==ItemType.Heal)HealWithEffect(item.healAmount);
-    }
     public void Respawn(){
         transform.position = roomEntryPos;
+        push = Vector2.zero; // no slide out of a hole
         currentAnim = null;
     }
-    void Died(){
+    protected override void Died(){
         HP = maxHP; //test
-        transform.position = roomEntryPos = new Vector2(0,0);
-        GameManager.Instance._re();
+        var p1 = GameManager.Instance.player.startPos;
+        foreach(var p in GameManager.Instance.players)p.transform.position = p.roomEntryPos = new Vector2(0,0)+p.startPos-p1; // co-op: apart, as they started
+        foreach(var p in GameManager.Instance.players)p.ClearBuffs(); // chat buffs end at death too
+        base.Died();
     }
 
     void UpdateAnim(){
@@ -185,17 +194,19 @@ public class Player : Character
         anim.speed = cooldown!=0?Mathf.Max(toAnim.length / cooldown, 1):1;
     }
 
+    public override int DamageTo(Character c, int dmg)=>c is Player && Experimental.I.teamDamage>-1 ? Experimental.I.teamDamage : dmg;
     public override void recieveDamage(int dmg, bool isMagical=false){
         base.recieveDamage(dmg,isMagical);
         SoundPlayer.PlaySound(SoundPlayer.instance.sd_player_hit);
-        if(enableInvincible && isInvincible)return;
-        if(Has(BuffType.invincible | (isMagical?BuffType.magicShield:BuffType.physicalShield)))return;
+        if(immune || Has(isMagical?BuffType.magicShield:BuffType.physicalShield))return;
         HP-=dmg;
+    }
+    public override void TakeHit(Weapon w, GameObject effect, int dmg, Vector2 from, float knockback, bool isMagical=false){
+        if(immune)return;
+        base.TakeHit(w, effect, dmg, from, knockback, isMagical);
         invincibleTime = invincibleCooldownTime+Time.time;
     }
     public override void receiveKnockback(Vector2 pos,float force){
-        if(enableInvincible && isInvincible)return;
-        if(Has(BuffType.invincible))return;
         receiveKnockback(pos,force,knockbackResistance);
     }
 }

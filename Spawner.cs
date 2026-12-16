@@ -24,7 +24,7 @@ public class Spawner : MonoBehaviour // on a room's floor tilemap
             var f = q.Dequeue();
             float dist = (f-oriPos).magnitude;
             if(dist>range)continue;
-            if(dist>.5)result.Add(f);
+            if(FarFromPlayers(f))result.Add(f);
             foreach(var d in Direction.vec2MoveDict){
                 var n = f+d*0.5f;
                 if(seen.Add(n)&&Physics2D.OverlapPoint(n)==null&&bounds.Contains(n))q.Enqueue(n);
@@ -32,4 +32,5 @@ public class Spawner : MonoBehaviour // on a room's floor tilemap
         }
         return Instantiate(enemy, result.Count>0?result[Random.Range(0,result.Count)]:oriPos, Quaternion.identity);
     }
+    static bool FarFromPlayers(Vector2 f)=>System.Array.TrueForAll(GameManager.Instance.players, p=>Vector2.Distance(f,p.transform.position)>.5);
 }

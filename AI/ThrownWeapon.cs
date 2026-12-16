@@ -19,7 +19,7 @@ public class ThrownWeapon : MonoBehaviour
 
     // Player.Update: true = Throw is held (it throws on a weapon button), so no attacks this frame
     public static bool TryThrow(Player p){
-        var c = GameManager.Instance.controller;
+        var c = p.controller;
         if(!Experimental.I.throwing || !c.throwHold.isPressed)return false;
         TryThrow(p, p.lWeapon, c.attackLeft);
         TryThrow(p, p.rWeapon, c.attackRight);
@@ -31,7 +31,6 @@ public class ThrownWeapon : MonoBehaviour
         Throw(w, p, p.isLooking ? p.looking : Direction.vec2MoveDict[p.animFacing], hand.lootScale);
         hand.Unequip(); // an empty hand is a fist
         hand.lastUse = Time.time; // no swing straight after
-        GameManager.Instance.ui.UpdateWeap();
     }
 
     // scale: the size it had as loot (zero = 1), so it looks the same flying and landed
@@ -46,7 +45,7 @@ public class ThrownWeapon : MonoBehaviour
         var bySr = by.GetComponentInChildren<SpriteRenderer>();
         if(bySr!=null){sr.sortingLayerID = bySr.sortingLayerID; sr.sortingOrder = bySr.sortingOrder+1;}
         var t = go.AddComponent<ThrownWeapon>();
-        if(weapon.throwSettings.shadowHeight>0)t.shadow = Shadow(sr, go.transform).transform;
+        if(weapon.throwSettings.shadowHeight>0)t.shadow = SpriteCopy.Shadow(sr, go.transform).transform;
         t.radius = Mathf.Max(weapon.throwSettings.size,0.05f);
         var col = go.AddComponent<CircleCollider2D>();
         col.radius = t.radius/Mathf.Max(go.transform.lossyScale.x,0.01f); col.isTrigger = true; // throwSettings.size stays its real size
@@ -56,16 +55,6 @@ public class ThrownWeapon : MonoBehaviour
         t.velocity = dir.normalized*weapon.throwSettings.initSpeed;
         if(weapon.useSound!=null)SoundPlayer.PlaySound(weapon.useSound);
         return t;
-    }
-    // a dark copy of sr under it. Floating and Berserk (AI/ChatSkill.cs) use it too
-    public static SpriteRenderer Shadow(SpriteRenderer sr, Transform parent){
-        var shadow = new GameObject("shadow").AddComponent<SpriteRenderer>();
-        shadow.transform.SetParent(parent, false);
-        shadow.sprite = sr.sprite;
-        shadow.color = new Color(0,0,0,.4f);
-        shadow.sortingLayerID = sr.sortingLayerID;
-        shadow.sortingOrder = 3; // Order in Layer 3, like the other shadows
-        return shadow;
     }
 
     void FixedUpdate(){
@@ -84,8 +73,8 @@ public class ThrownWeapon : MonoBehaviour
 
     bool Touch(Collider2D other){ // what it does to `other`. false = stop right here
         if(weapon.isKey && Lock.TryOpen(other, weapon, out bool usedUp) && usedUp){done = true; Destroy(gameObject); return false;} // key used up
-        var touched = AIHooks.Hit(other, thrower, weapon, damage, weapon.throwSettings.knockback, rb.position, hit);
-        if(touched==AIHooks.Touched.Crate || touched==AIHooks.Touched.Enemy && weapon.throwSettings.maxHits>0 && weapon.throwSettings.maxHits<=++hitCount){Land(); return false;}
+        var touched = Boomerang.Hit(other, thrower, weapon, damage, weapon.throwSettings.knockback, rb.position, hit);
+        if(touched==Boomerang.Touched.Crate || touched==Boomerang.Touched.Enemy && weapon.throwSettings.maxHits>0 && weapon.throwSettings.maxHits<=++hitCount){Land(); return false;}
         return true;
     }
     void Land(){
