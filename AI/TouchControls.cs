@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Phone / tablet: a floating stick on the left half, L R Throw Map buttons on the right. Made by UI.Start.
-// Hidden until the first touch. Controller.Update calls Read, which overrides the keys / mouse once touch is used.
+// Hidden until the first touch. Controller.Update calls Read, which adds touch to the keys / mouse.
 public class TouchControls : MonoBehaviour
 {
     public static TouchControls Instance;
@@ -11,8 +11,11 @@ public class TouchControls : MonoBehaviour
     public float stickRadius = 120;
     public float buttonSize = 190;
     public Color color = new(1,1,1,.35f);
+    [Tooltip("Skill buttons, shown while Experimental.skillKeys is on: a tap votes like the number keys (no chat needed)")]
+    public ChatType[] skillButtons = {ChatType.floating, ChatType.earthquake};
 
     RectTransform stickBase, knob, L, R, throwBtn, mapBtn;
+    RectTransform[] skillBtns;
     GameObject canvasObj;
     Canvas canvas;
     bool used;
@@ -37,6 +40,8 @@ public class TouchControls : MonoBehaviour
         L = Circle("L", new Vector2(-400,110), s);
         throwBtn = Circle("Throw", new Vector2(-130,400), s*.8f);
         mapBtn = Circle("Map", new Vector2(-90,-280), s*.5f, Vector2.one); // under the mini map
+        skillBtns = new RectTransform[skillButtons.Length];
+        for(int i=0;i<skillBtns.Length;i++)skillBtns[i] = Circle(skillButtons[i].ToString(), new Vector2(-380-220*i, 380-110*i), s*.7f);
         stickBase = Circle("", Vector2.zero, stickRadius*2, Vector2.zero);
         knob = Circle("", Vector2.zero, stickRadius, Vector2.zero);
         stickBase.gameObject.SetActive(false);
@@ -48,6 +53,7 @@ public class TouchControls : MonoBehaviour
         var ts = UnityEngine.InputSystem.Touchscreen.current;
         if(ts==null || canvas==null)return;
         l = r = th = m = false;
+        foreach(var b in skillBtns)b.gameObject.SetActive(Experimental.I.chatSkills && Experimental.I.skillKeys);
         bool stickHeld = false;
         foreach(var t in ts.touches){
             if(!t.press.isPressed)continue;
@@ -58,10 +64,12 @@ public class TouchControls : MonoBehaviour
             var p = t.position.ReadValue();
             int id = t.touchId.ReadValue();
             if(id==stickId){stickHeld = true; Drag(p); continue;}
+            int skill = SkillAt(p);
             if(On(R,p))r = true;
             else if(On(L,p))l = true;
             else if(On(throwBtn,p))th = true;
             else if(On(mapBtn,p))m = true;
+            else if(skill>=0){if(t.press.wasPressedThisFrame)Vote(skillButtons[skill]);}
             else if(stickId<0 && p.x<Screen.width/2){stickId = id; stickStart = p; stickHeld = true; Drag(p);}
         }
         if(!stickHeld){stickId = -1; move = Vector2.zero;}
@@ -74,13 +82,19 @@ public class TouchControls : MonoBehaviour
         stickBase.position = stickStart;
         knob.position = stickStart + move*radius;
     }
+    int SkillAt(Vector2 p){
+        for(int i=0;i<skillBtns.Length;i++)if(skillBtns[i].gameObject.activeSelf && On(skillBtns[i],p))return i;
+        return -1;
+    }
+    // the mock chatter the number keys use (ChatSkill.Keys)
+    static void Vote(ChatType type)=>System.Array.Find(GameManager.Instance.summondb.skills, x=>x.chatType==type)?.Vote("keys");
     static bool On(RectTransform b, Vector2 p)=>RectTransformUtility.RectangleContainsScreenPoint(b, p, null);
 
     public static void Read(Controller c){
         var t = Instance;
         if(t==null || !t.used)return;
-        c.movement = t.move;
-        c.looking = Vector2.zero; // a tap also moves the mouse: don't look at the buttons
+        c.movement += t.move;
+        if(t.move!=Vector2.zero)c.looking = t.move;
         c.attackLeft.isPressed = t.l;
         c.attackRight.isPressed = t.r;
         c.throwHold.isPressed = t.th;
@@ -113,7 +127,9 @@ public class TouchControls : MonoBehaviour
         t.rectTransform.SetParent(rt, false);
         t.rectTransform.sizeDelta = rt.sizeDelta;
         t.text = label;
-        t.fontSize = size*.3f;
+        t.enableAutoSizing = true;
+        t.fontSizeMin = 8;
+        t.fontSizeMax = size*.3f;
         t.alignment = TMPro.TextAlignmentOptions.Center;
         t.color = new Color(1,1,1,.8f);
         t.raycastTarget = false;
