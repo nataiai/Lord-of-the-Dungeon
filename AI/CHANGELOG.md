@@ -169,3 +169,21 @@ Chat skill a new one: a ChatType at the END of the enum (saved as numbers), a ro
            a case in Chat.addToDB. Queued ones: a ChatLine child, like AI/ChatPotion.cs.
            Voted ones: a ChatSkill child (AI/ChatSkill.cs: its word and buff in its constructor; override Cast(p) for more than its buff
            on each player, or Cast() for one cast for all), a Summondb field, in Summondb.skills. No case in addToDB: ChatSkill.Read votes.
+
+Map        Experimental > Map > procGen: a new map each run from the scene's rooms, joined door to door at random
+           (a door's way out is where its partner is in the scene). procGenSeed 0 = new each run, the seed is in the Console.
+[SETUP]    each RoomTrigger: a child "Wall" (off), shown when its door leads nowhere.
+[TWEAK]    procGenRooms: then copies of the scene's rooms (not the start, not ones paired by hand) until this many. 0 = no copies.
+           The boss rooms come last, at the room most doors from the start, a rest room (roomType) just before them.
+           Treasure rooms (Room Type) are dead ends: joined last, at a door left over, with nothing behind them.
+           A boss or treasure room that fits no door: a warning in the Console.
+[TWEAK]    DungeonMap > Room Places: a row per Room Type: At (any / deadEnd / last / after: behind a room of After),
+           Copy (copies fill up to procGenRooms). No row: anywhere, never copied.
+           DungeonRoom > Gen > Chance: each room and copy of it is in the map (1 = always). Left out: stays hidden.
+[SETUP]    a new Room Type needs its music in SoundPlayer > Room Type List / Room Music List, or its room is silent.
+Tiers      Experimental > procGenTiers (with procGen): the map is built tier by tier, not by procGenRooms.
+           Lowest tier first; a room joins a room of its own tier or of the tier placed just before.
+           Musts first, then random picks (Chance rolls) until the tier's quota. A room is used once, then copied, up to its Amount.
+[TWEAK]    DungeonRoom > Gen: Tier, Amount, Must, Chance. DungeonMap > Tier Quotas: tier, quota (no row: every room, Amount each).
+Random     DungeonRoom > Gen: Enemies (prefabs), Spawn Points (objects in the room), Count (min, max).
+enemies    At the start each room gets that many, each on a different spot. Same procGenSeed, same enemies.
