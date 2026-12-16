@@ -7,10 +7,8 @@ using UnityEngine;
 public class RoomGen{
     [Tooltip("procGenTiers: lower tiers are placed first, each joins the tier before it (1.5: a junction between 1 and 2)")]
     public float tier = 1;
-    [Tooltip("procGenTiers: this many of this room, at least and at most, copies included (a room paired by hand: 1)")]
+    [Tooltip("procGenTiers: this many of this room, at least (placed first, past the tier's quota too) and at most, copies included. Rooms paired by hand: the first room's, at most 1")]
     public Vector2Int amount = new(0,1);
-    [Tooltip("procGenTiers: always placed in its tier, before the others, even past the tier's quota")]
-    public bool must;
     [Tooltip("procGen: the chance it (and each copy) is in the map (1 = always). Rooms paired by hand: each rolls, all must win")]
     [Range(0,1)] public float chance = 1;
     [Tooltip("Random enemies: picked from these (prefabs). Empty: none")]
@@ -36,6 +34,6 @@ public class RoomGen{
 [System.Serializable]
 public class TierQuota{ // DungeonMap.tierQuotas
     public float tier = 1;
-    [Tooltip("Rooms of this tier in the map, copies included (musts may go past it)")]
+    [Tooltip("Rooms of this tier in the map, copies included (an Amount at least may go past it)")]
     [Min(0)] public int quota = 3;
 }

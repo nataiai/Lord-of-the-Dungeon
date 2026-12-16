@@ -108,8 +108,8 @@ public static class DungeonGen
             foreach(var g in pool){left[g] = g.Count==1 ? g[0].gen.amount.y : 1; sum += left[g];}
             var q = quotas.Find(x=>x.tier==t);
             int quota = q!=null ? q.quota : sum, n = 0;
-            foreach(var g in pool){ // musts and each room's at least, past the quota too
-                int least = Mathf.Max(g.Count==1 ? g[0].gen.amount.x : 0, g[0].gen.must ? 1 : 0);
+            foreach(var g in pool){ // each room's at least, past the quota too
+                int least = g[0].gen.amount.x;
                 for(int i=0;i<least && left[g]>0;i++){
                     if(Put(g, free, rnd, all, unused))n++; else Debug.LogWarning("DungeonGen: no door fits "+g[0].name);
                     left[g]--;

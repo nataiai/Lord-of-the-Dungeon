@@ -183,7 +183,7 @@ Map        Experimental > Map > procGen: a new map each run from the scene's roo
 [SETUP]    a new Room Type needs its music in SoundPlayer > Room Type List / Room Music List, or its room is silent.
 Tiers      Experimental > procGenTiers (with procGen): the map is built tier by tier, not by procGenRooms.
            Lowest tier first; a room joins a room of its own tier or of the tier placed just before.
-           Musts first, then random picks (Chance rolls) until the tier's quota. A room is used once, then copied: Amount at least (placed first, like a Must) and at most.
-[TWEAK]    DungeonRoom > Gen: Tier, Amount, Must, Chance. DungeonMap > Tier Quotas: tier, quota (no row: every room, Amount each).
+           Each room's Amount at least first, then random picks (Chance rolls) until the tier's quota. A room is used once, then copied, up to its Amount at most.
+[TWEAK]    DungeonRoom > Gen: Tier, Amount (at least, at most), Chance. DungeonMap > Tier Quotas: tier, quota (no row: every room, Amount each).
 Random     DungeonRoom > Gen: Enemies (prefabs), Spawn Points (objects in the room), Count (min, max).
 enemies    At the start each room gets that many, each on a different spot. Same procGenSeed, same enemies.
