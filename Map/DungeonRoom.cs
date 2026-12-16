@@ -13,6 +13,7 @@ public class DungeonRoom : MonoBehaviour
     public bool resetOnDeath;
     [Tooltip("Tier, amount, random enemies (AI/RoomGen.cs)")]
     public RoomGen gen = new();
+    void OnValidate()=>gen.Validate(); // min <= max
     DungeonRoom original; // a hidden copy from the start
     readonly List<Door> trapped = new();
     bool d_; // shown since the copy
