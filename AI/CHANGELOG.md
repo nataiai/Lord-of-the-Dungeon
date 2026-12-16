@@ -189,3 +189,6 @@ Random     DungeonRoom > Gen: Enemies (prefabs), Spawn Points (objects in the ro
 enemies    At the start each room gets that many, each on a different spot. Same procGenSeed, same enemies.
 Locked     a locked Door at a RoomTrigger locks the Door behind it in the next room too (same key); opening one opens both.
 doors      Hand-made map and procGen. [TWEAK] DungeonMap > Door Range: how near a RoomTrigger its Door is (0 = off).
+Auto doors a room with an EventAllEnemiesDefeated child gets a door at each exit (paired RoomTrigger) that has none,
+           where the scene's doors stand from their trigger (per direction; none: on the trigger). It starts open. AI/DoorPlace.cs
+[SETUP]    GameManager > Doors: 4 door prefabs, up, right, down, left (empty: that way gets none).

@@ -21,7 +21,7 @@ public class Door : Lock
         if(IsLocked(db.keyId) && !IsLocked(da.keyId))da.LockAs(db);
     }
     void LockAs(Door d){keyId = d.keyId; consumeKey = d.consumeKey; if(isOpen)CloseDoor();}
-    static Door Near(RoomTrigger t, float range){
+    public static Door Near(RoomTrigger t, float range){
         Door near = null;
         foreach(var d in t.room.GetComponentsInChildren<Door>(true)){
             float dist = Vector2.Distance(d.transform.position, t.transform.position);

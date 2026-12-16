@@ -21,6 +21,7 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
         roomTrigger = FindObjectsByType<RoomTrigger>(FindObjectsInactive.Include,FindObjectsSortMode.None);
         if(Experimental.I.procGen)DungeonGen.Make(this); else fillTriggerMap();
         DungeonGen.SpawnEnemies(this); // random enemies (AI/RoomGen.cs)
+        DoorPlace.Fill(this);
         foreach(var t in roomTrigger)if(t.pairRoomTriger)Door.Link(t, t.pairRoomTriger, doorRange);
         foreach(var r in allRooms)if(r.bounds.Contains(GameManager.Instance.playerPos)&&r.gameObject.activeInHierarchy)currentRoom = r;
         var copies = new GameObject("Room copies (resetOnDeath)");
