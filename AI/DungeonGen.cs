@@ -105,12 +105,15 @@ public static class DungeonGen
             var pool = groups.FindAll(g=>g[0].gen.tier==t);
             var left = new Dictionary<List<DungeonRoom>,int>();
             int sum = 0;
-            foreach(var g in pool){left[g] = g.Count==1 ? g[0].gen.amount : 1; sum += left[g];}
+            foreach(var g in pool){left[g] = g.Count==1 ? g[0].gen.amount.y : 1; sum += left[g];}
             var q = quotas.Find(x=>x.tier==t);
             int quota = q!=null ? q.quota : sum, n = 0;
-            foreach(var g in pool)if(g[0].gen.must){
-                if(Put(g, free, rnd, all, unused))n++; else Debug.LogWarning("DungeonGen: no door fits "+g[0].name);
-                left[g]--;
+            foreach(var g in pool){ // musts and each room's at least, past the quota too
+                int least = Mathf.Max(g.Count==1 ? g[0].gen.amount.x : 0, g[0].gen.must ? 1 : 0);
+                for(int i=0;i<least && left[g]>0;i++){
+                    if(Put(g, free, rnd, all, unused))n++; else Debug.LogWarning("DungeonGen: no door fits "+g[0].name);
+                    left[g]--;
+                }
             }
             var pick = pool.FindAll(g=>left[g]>0);
             while(n<quota && pick.Count>0){
