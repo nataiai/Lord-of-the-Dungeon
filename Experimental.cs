@@ -27,6 +27,8 @@ public partial class Experimental : MonoBehaviour{ // Weapons switches: AI/Field
     public bool miniMap = false;
     [Tooltip("On: the big map (M / gamepad Select) pauses the game (AI/MiniMap.cs)")]
     public bool bigMapPauses = true;
+    [Tooltip("Phone / tablet: touch stick and buttons after the first touch (AI/TouchControls.cs). Off: hidden, touch does nothing")]
+    public bool touchControls = true;
 
     [Header("Enemy AI")]
     [Tooltip("Off: no pathfinding, enemies walk straight at the player")]

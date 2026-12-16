@@ -52,6 +52,7 @@ public class TouchControls : MonoBehaviour
     void Update(){
         var ts = UnityEngine.InputSystem.Touchscreen.current;
         if(ts==null || canvas==null)return;
+        if(!Experimental.I.touchControls){used = false; canvasObj.SetActive(false); return;} // shows again on the next touch
         l = r = th = m = false;
         foreach(var b in skillBtns)b.gameObject.SetActive(Experimental.I.chatSkills && Experimental.I.skillKeys);
         bool stickHeld = false;
