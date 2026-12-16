@@ -44,7 +44,7 @@ public class GameManager: MonoBehaviour{
         if(ui==null)ui = Instantiate(uiPrefab, new Vector2(0,0), Quaternion.identity);
         players = FindObjectsByType<Player>(FindObjectsSortMode.None);
         QualitySettings.vSyncCount = 0;
-        Application.targetFrameRate = FPS;
+        Application.targetFrameRate = Application.platform==RuntimePlatform.WebGLPlayer ? -1 : FPS;
     }
     void Start(){
         soundPlayer = FindFirstObjectByType<SoundPlayer>();

@@ -22,6 +22,7 @@ public class UnifiedChat : MonoBehaviour
 
     public static bool TryConnect(string channel)=>Experimental.I.unifiedChat && Open(channel);
     static bool Open(string channel){ // Twitch: name or link. YouTube (desktop only): link or @handle
+        if(string.IsNullOrWhiteSpace(channel))channel = UrlChannel();
         if(string.IsNullOrWhiteSpace(channel))return false;
         channel = channel.Trim();
         var c = new GameObject("UnifiedChat").AddComponent<UnifiedChat>();
@@ -42,6 +43,8 @@ public class UnifiedChat : MonoBehaviour
         c.StartCoroutine(c.Keep(()=>c.StartCoroutine(c.Probe(irc)), irc.Ping));
         return true;
     }
+    // WebGL: nothing typed (no phone keyboard): the page link's ?channel=name
+    static string UrlChannel()=>UnityWebRequest.UnEscapeURL(Find(Application.absoluteURL, @"[?&](?:channel|cn)=([^&#]+)") ?? "");
     static string TwitchName(string channel)=>(Find(channel, @"twitch\.tv/(?:popout/)?(\w+)") ?? channel.Trim().TrimStart('#')).ToLowerInvariant();
     void Update(){while(inbox.TryDequeue(out var l))OnIrcLine(l);}
     void OnDestroy()=>tcp?.Close();
