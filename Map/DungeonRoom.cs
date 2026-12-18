@@ -8,7 +8,7 @@ public class DungeonRoom : MonoBehaviour
     [SerializeField] Spawner spawner;
     public RoomType roomType=RoomType.enemies; // picks the music
     [PlayModeOnly] public int potionsSpawned;
-    public Bounds bounds => spawner.bounds;
+    public Bounds bounds => spawner ? spawner.bounds : default; // no spawner: empty
     [Tooltip("Player died: this room comes back as it was at the start (enemies, doors, loot)")]
     public bool resetOnDeath;
     DungeonRoom original; // a hidden copy from the start
