@@ -19,6 +19,7 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
         var copies = new GameObject("Room copies (resetOnDeath)");
         copies.SetActive(false);
         foreach(var r in allRooms)r.Copy(copies.transform);
+        foreach(var r in allRooms)r.gameObject.SetActive(r==currentRoom); // only currentRoom is active
     }
     void fillTriggerMap(){
         foreach(var a in roomTrigger)if(a.pairRoomTriger)RoomTrigger.Connect(a, a.pairRoomTriger); // set by hand
