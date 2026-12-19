@@ -174,7 +174,7 @@ Map        Experimental > Map > procGen: a new map each run from the scene's roo
            (a door's way out is where its partner is in the scene). procGenSeed 0 = new each run, the seed is in the Console.
 [SETUP]    each RoomTrigger: a child "Wall" (off), shown when its door leads nowhere.
 [TWEAK]    procGenRooms: then copies of the scene's rooms (not the start, not ones paired by hand) until this many. 0 = no copies.
-           The boss rooms come last, at the room most doors from the start, a rest room (roomType) just before them.
+           The boss rooms come last, at the room most doors from the start.
            Treasure rooms (Room Type) are dead ends: joined last, at a door left over, with nothing behind them.
            A boss or treasure room that fits no door: a warning in the Console.
 [TWEAK]    DungeonMap > Room Places: a row per Room Type: At (any / deadEnd / last / after: behind a room of After),

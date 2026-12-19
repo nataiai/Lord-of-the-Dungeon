@@ -44,8 +44,6 @@ public static class DungeonGen
         Add(start, free, 0);
         int count = start.Count;
         var last = groups.FindAll(g=>Is(g, Place.last));
-        var rest = groups.Find(g=>!last.Contains(g) && g.Exists(r=>r.roomType==RoomType.rest));
-        if(rest!=null)last.Insert(0, rest); // just before the boss
         groups.RemoveAll(last.Contains);
         foreach(var g in last)count += g.Count;
         var ends = groups.FindAll(g=>g.TrueForAll(r=>Row(r.roomType)?.at==Place.deadEnd)); // a dead end inside a junction: not one
@@ -214,7 +212,7 @@ public class RoomPlace{
     public static List<RoomPlace> Defaults()=>new(){
         new(){type = RoomType.enemies, copy = true},
         new(){type = RoomType.traps, copy = true},
-        new(){type = RoomType.rest, copy = true}, // the first one: just before the boss
+        new(){type = RoomType.rest, copy = true},
         new(){type = RoomType.treasure, at = Place.deadEnd},
         new(){type = RoomType.boss, at = Place.last},
     };
