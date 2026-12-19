@@ -45,7 +45,7 @@ public static class DungeonGen
         if(rest!=null)last.Insert(0, rest); // just before the boss
         groups.RemoveAll(last.Contains);
         foreach(var g in last)count += g.Count;
-        var ends = groups.FindAll(g=>Is(g, Place.deadEnd));
+        var ends = groups.FindAll(g=>g.TrueForAll(r=>Row(r.roomType)?.at==Place.deadEnd)); // a dead end inside a junction: not one
         groups.RemoveAll(ends.Contains);
         foreach(var g in ends)count += g.Count;
         var all = new List<DungeonRoom>(map.allRooms);
@@ -88,7 +88,7 @@ public static class DungeonGen
         if(far)fits.RemoveAll(p=>depth[p[0].room]<most);
         var f = fits[rnd.Next(fits.Count)];
         Vector3 move = f[0].transform.position + (Vector3)way[f[0]] - f[1].transform.position;
-        foreach(var r in g)r.transform.position += move;
+        foreach(var r in g)if(!g.Contains(r.transform.parent ? r.transform.parent.GetComponentInParent<DungeonRoom>() : null))r.transform.position += move; // a room inside one moves with it
         RoomTrigger.Connect(f[0], f[1]);
         free.Remove(f[0]);
         Add(g, end ? new List<RoomTrigger>() : free, depth[f[0].room]+1);
