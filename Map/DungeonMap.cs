@@ -15,6 +15,7 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
         roomTrigger = FindObjectsByType<RoomTrigger>(FindObjectsInactive.Include,FindObjectsSortMode.None);
         fillTriggerMap();
         foreach(var r in allRooms)if(r.bounds.Contains(GameManager.Instance.playerPos)&&r.gameObject.activeInHierarchy)currentRoom = r;
+        if(currentRoom==null)currentRoom=GameManager.Instance.initRoom;
         var copies = new GameObject("Room copies (resetOnDeath)");
         copies.SetActive(false);
         foreach(var r in allRooms)r.Copy(copies.transform);
