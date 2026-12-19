@@ -89,6 +89,7 @@ public static class DungeonGen
         var f = fits[rnd.Next(fits.Count)];
         Vector3 move = f[0].transform.position + (Vector3)way[f[0]] - f[1].transform.position;
         foreach(var r in g)if(!g.Contains(r.transform.parent ? r.transform.parent.GetComponentInParent<DungeonRoom>() : null))r.transform.position += move; // a room inside one moves with it
+        foreach(var r in g)if(r.spawner)r.spawner.bounds.center += move; // set at Awake, before the move
         RoomTrigger.Connect(f[0], f[1]);
         free.Remove(f[0]);
         Add(g, end ? new List<RoomTrigger>() : free, depth[f[0].room]+1);

@@ -5,7 +5,7 @@ public enum RoomType{rest,enemies,traps,boss,treasure} // new ones at the end (s
 
 public class DungeonRoom : MonoBehaviour
 {
-    [SerializeField] Spawner spawner;
+    public Spawner spawner;
     public RoomType roomType=RoomType.enemies; // picks the music
     [PlayModeOnly] public int potionsSpawned;
     public Bounds bounds => spawner ? spawner.bounds : default; // no spawner: empty
