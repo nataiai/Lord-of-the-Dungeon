@@ -30,8 +30,6 @@ public class GameManager: MonoBehaviour{
     SoundPlayer soundPlayer;
     public void UpdateMusic()=>soundPlayer.UpdateMusic();
     public DungeonRoom initRoom;
-    [Tooltip("Doors by direction: up, right, down, left. A room with an EventAllEnemiesDefeated child gets one at each exit with none (AI/DoorPlace.cs)")]
-    public Door[] doors = new Door[4];
     float tmp;
     int spawnTurn, potionTurn; // co-op: chat spawns take turns, one by each player
     bool _connectOnce=false;
