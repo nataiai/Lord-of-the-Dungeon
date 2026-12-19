@@ -8,7 +8,8 @@ public static class DungeonGen
     static readonly Dictionary<RoomTrigger,Vector2> way = new(); // to where its partner stands in the scene
     static readonly Dictionary<DungeonRoom,int> depth = new(); // doors from the start
     static System.Random rnd = new(); // the seed's, for the enemies too
-    static System.Func<RoomTrigger,bool> open; // tiers: the free doors a room may join
+    static System.Func<RoomTrigger,bool> open;
+    static List<List<DungeonRoom>> waiting = new(); // groups not placed yet // tiers: the free doors a room may join
     static List<RoomPlace> kinds; // DungeonMap.roomPlaces. Not there: anywhere, never copied
     static RoomPlace Row(RoomType t)=>kinds.Find(k=>k.type==t);
     static bool Is(List<DungeonRoom> g, Place at)=>g.Exists(r=>Row(r.roomType)?.at==at);
@@ -48,6 +49,7 @@ public static class DungeonGen
         var ends = groups.FindAll(g=>g.TrueForAll(r=>Row(r.roomType)?.at==Place.deadEnd)); // a dead end inside a junction: not one
         groups.RemoveAll(ends.Contains);
         foreach(var g in ends)count += g.Count;
+        waiting = new(groups); waiting.AddRange(last); waiting.AddRange(ends);
         var all = new List<DungeonRoom>(map.allRooms);
         if(Experimental.I.procGenTiers){left.AddRange(Tiers(groups, free, rnd, all, map.tierQuotas)); groups.Clear();}
         var copyable = groups.FindAll(g=>g.Count==1 && Row(g[0].roomType) is RoomPlace k && k.copy && g[0].gen.chance>0);
@@ -86,12 +88,22 @@ public static class DungeonGen
         int most = 0;
         foreach(var p in fits)most = Mathf.Max(most, depth[p[0].room]);
         if(far)fits.RemoveAll(p=>depth[p[0].room]<most);
+        int Need(RoomTrigger a){ // rooms still to place that could only use an exit facing like a
+            int n = 0;
+            foreach(var w in waiting)if(w!=g)foreach(var r in w)foreach(var b in Doors(r))
+                if(!b.pairRoomTriger && way.TryGetValue(b, out var v) && Vector2.Dot(way[a].normalized, v.normalized)<-.9f)n++;
+            return n;
+        }
+        int least = int.MaxValue;
+        foreach(var p in fits)least = Mathf.Min(least, Need(p[0]));
+        fits.RemoveAll(p=>Need(p[0])>least); // takes the exit the others need least
         var f = fits[rnd.Next(fits.Count)];
         Vector3 move = f[0].transform.position + (Vector3)way[f[0]] - f[1].transform.position;
         foreach(var r in g)if(!g.Contains(r.transform.parent ? r.transform.parent.GetComponentInParent<DungeonRoom>() : null))r.transform.position += move; // a room inside one moves with it
         foreach(var r in g)if(r.spawner)r.spawner.bounds.center += move; // set at Awake, before the move
         RoomTrigger.Connect(f[0], f[1]);
         free.Remove(f[0]);
+        waiting.Remove(g);
         Add(g, end ? new List<RoomTrigger>() : free, depth[f[0].room]+1);
         return true;
     }
