@@ -145,8 +145,7 @@ public class Player : Character
     }
     protected override void Died(){
         HP = maxHP; //test
-        var p1 = GameManager.Instance.player.startPos;
-        foreach(var p in GameManager.Instance.players)p.transform.position = p.roomEntryPos = new Vector2(0,0)+p.startPos-p1; // co-op: apart, as they started
+        foreach(var p in GameManager.Instance.players)p.transform.position = p.roomEntryPos = p.startPos; // where it was placed
         foreach(var p in GameManager.Instance.players)p.ClearBuffs(); // chat buffs end at death too
         base.Died();
     }
