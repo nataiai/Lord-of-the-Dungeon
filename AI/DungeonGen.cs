@@ -56,6 +56,7 @@ public static class DungeonGen
         if(Experimental.I.procGenTiers){left.AddRange(Tiers(groups, free, rnd, all, map.tierQuotas)); groups.Clear();}
         var copyable = groups.FindAll(g=>g.Count==1 && Row(g[0].roomType) is RoomPlace k && k.copy && g[0].gen.chance>0);
         for(int i=groups.Count-1;i>0;i--){int j = rnd.Next(i+1); (groups[i],groups[j]) = (groups[j],groups[i]);}
+        groups.Sort((a,b)=>Exits(b)-Exits(a)); // more exits first: more room for the rest
         for(bool more=true;more;){ // a room that fits nowhere yet may fit one placed after it
             more = false;
             for(int i=0;i<groups.Count;i++)if(Join(groups[i], free, rnd)){count += groups[i].Count; groups.RemoveAt(i--); more = true;}
@@ -179,6 +180,7 @@ public static class DungeonGen
         float x = v.x/Mathf.Max(b.extents.x,.01f), y = v.y/Mathf.Max(b.extents.y,.01f);
         return Mathf.Abs(x)>Mathf.Abs(y) ? new Vector2(Mathf.Sign(x),0) : new Vector2(0,Mathf.Sign(y));
     }
+    static int Exits(List<DungeonRoom> g){int n = 0; foreach(var r in g)foreach(var t in Doors(r))if(!t.pairRoomTriger)n++; return n;}
     static void Add(List<DungeonRoom> g, List<RoomTrigger> free, int d){
         foreach(var r in g)depth[r] = d;
         foreach(var r in g)foreach(var t in Doors(r))if(!t.pairRoomTriger && way.ContainsKey(t))free.Add(t);
