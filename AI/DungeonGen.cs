@@ -27,7 +27,7 @@ public static class DungeonGen
         way.Clear();
         foreach(var t in map.roomTrigger){
             if(hand.Contains(t))continue;
-            if(t.pairRoomTriger)way[t] = t.pairRoomTriger.transform.position - t.transform.position;
+            way[t] = Side(t)*Experimental.I.procGenGap;
             t.pairRoomTriger = null;
         }
         var groups = Groups(map.allRooms);
@@ -146,6 +146,13 @@ public static class DungeonGen
             t.pairRoomTriger = null;
         }
         return c;
+    }
+    static Vector2 Side(RoomTrigger t){ // the room's edge it's on: left, right, up or down
+        var b = new Bounds(t.room.transform.position, Vector3.zero);
+        foreach(var r in t.room.GetComponentsInChildren<Renderer>(true))b.Encapsulate(r.bounds);
+        Vector2 v = t.transform.position - b.center;
+        float x = v.x/Mathf.Max(b.extents.x,.01f), y = v.y/Mathf.Max(b.extents.y,.01f);
+        return Mathf.Abs(x)>Mathf.Abs(y) ? new Vector2(Mathf.Sign(x),0) : new Vector2(0,Mathf.Sign(y));
     }
     static void Add(List<DungeonRoom> g, List<RoomTrigger> free, int d){
         foreach(var r in g)depth[r] = d;

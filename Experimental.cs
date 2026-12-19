@@ -42,6 +42,9 @@ public partial class Experimental : MonoBehaviour{ // Weapons switches: AI/Field
     [ShowIf("procGen", true)]
     [Tooltip("On: rooms by tier (DungeonRoom > Gen, DungeonMap > Tier Quotas), not by procGenRooms (AI/RoomGen.cs)")]
     public bool procGenTiers = false;
+    [ShowIf("procGen", true)]
+    [Tooltip("Between the centres of two joined RoomTriggers (the rooms can stand anywhere in the scene)")]
+    public float procGenGap = 1;
 
     [Header("Enemy AI")]
     [Tooltip("Off: no pathfinding, enemies walk straight at the player")]
