@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum RoomType{rest,enemies,traps,boss}
+public enum RoomType{rest,enemies,traps,boss,treasure} // new ones at the end (saved as numbers)
 
 public class DungeonRoom : MonoBehaviour
 {
@@ -11,6 +11,9 @@ public class DungeonRoom : MonoBehaviour
     public Bounds bounds => spawner ? spawner.bounds : default; // no spawner: empty
     [Tooltip("Player died: this room comes back as it was at the start (enemies, doors, loot)")]
     public bool resetOnDeath;
+    [Tooltip("Tier, amount, random enemies (AI/RoomGen.cs)")]
+    public RoomGen gen = new();
+    void OnValidate()=>gen.Validate(); // min <= max
     DungeonRoom original; // a hidden copy from the start
     readonly List<Door> trapped = new();
     bool d_; // shown since the copy

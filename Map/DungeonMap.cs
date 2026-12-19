@@ -7,13 +7,23 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
     public DungeonRoom currentRoom;
     [HideInInspector] public DungeonRoom[] allRooms;
     public int width,height; // pixel of each cell
+    [Tooltip("procGen: where each Room Type goes, its chance, if copies fill the map (AI/DungeonGen.cs)")]
+    public List<RoomPlace> roomPlaces = RoomPlace.Defaults();
+    [Tooltip("procGenTiers: how many rooms each tier has. No row: every room of it, Gen > Amount each (AI/RoomGen.cs)")]
+    public List<TierQuota> tierQuotas = new();
+    [Tooltip("A Door this near a RoomTrigger is that door's: locked on one side, locked on both. 0 = off")]
+    public float doorRange = 2;
     [HideInInspector] public RoomTrigger[] roomTrigger;
 
     void OnValidate()=>allRooms = FindObjectsByType<DungeonRoom>(FindObjectsInactive.Include,FindObjectsSortMode.None);
 
     void Start(){
         roomTrigger = FindObjectsByType<RoomTrigger>(FindObjectsInactive.Include,FindObjectsSortMode.None);
-        fillTriggerMap();
+        if(Experimental.I.procGen)DungeonGen.Make(this); else fillTriggerMap();
+        DungeonGen.SpawnEnemies(this); // random enemies (AI/RoomGen.cs)
+        DoorPlace.Fill(this);
+        foreach(var t in roomTrigger)t.door = Door.Near(t, doorRange);
+        foreach(var t in roomTrigger)if(t.pairRoomTriger)Door.Link(t, t.pairRoomTriger, doorRange);
         foreach(var r in allRooms)if(r.bounds.Contains(GameManager.Instance.playerPos)&&r.gameObject.activeInHierarchy)currentRoom = r;
         if(currentRoom==null)currentRoom=GameManager.Instance.initRoom;
         var copies = new GameObject("Room copies (resetOnDeath)");
@@ -21,7 +31,7 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
         foreach(var r in allRooms)r.Copy(copies.transform);
         foreach(var r in allRooms)r.gameObject.SetActive(r==currentRoom);
     }
-    void fillTriggerMap(){
+    public void fillTriggerMap(){
         foreach(var a in roomTrigger)if(a.pairRoomTriger)RoomTrigger.Connect(a, a.pairRoomTriger); // set by hand
         foreach(var a in roomTrigger){
             if(a.pairRoomTriger)continue; // set by hand
