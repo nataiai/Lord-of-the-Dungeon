@@ -37,7 +37,6 @@ public class Door : Lock
         coll.enabled = false;
         PlayOnce.ThenHide(this, anim);
     }
-    public bool Covers(RoomTrigger t)=>!isOpen && coll.bounds.Intersects(t.GetComponent<Collider2D>().bounds);
     public bool isOpen => !gameObject.activeSelf || !coll.enabled;
     public void CloseDoor(){ // DungeonRoom.Trap
         StopAllCoroutines(); // no ThenHide

@@ -22,6 +22,7 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
         if(Experimental.I.procGen)DungeonGen.Make(this); else fillTriggerMap();
         DungeonGen.SpawnEnemies(this); // random enemies (AI/RoomGen.cs)
         DoorPlace.Fill(this);
+        foreach(var t in roomTrigger)t.door = Door.Near(t, doorRange);
         foreach(var t in roomTrigger)if(t.pairRoomTriger)Door.Link(t, t.pairRoomTriger, doorRange);
         foreach(var r in allRooms)if(r.bounds.Contains(GameManager.Instance.playerPos)&&r.gameObject.activeInHierarchy)currentRoom = r;
         var copies = new GameObject("Room copies (resetOnDeath)");
@@ -78,7 +79,7 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
     public void switchRoom(RoomTrigger trigger){
         currentRoom = trigger.pairRoomTriger.transform.parent.GetComponent<DungeonRoom>();
         currentRoom.gameObject.SetActive(true);
-        foreach(var d in currentRoom.GetComponentsInChildren<Door>())if(d.Covers(trigger.pairRoomTriger))d.OpenNow(); // came in on it: no stuck
+        if(trigger.pairRoomTriger.door)trigger.pairRoomTriger.door.OpenNow(); // came in on it: no stuck
         trigger.transform.parent.gameObject.SetActive(false);
         foreach(var p in FindObjectsByType<Player>(FindObjectsSortMode.None))p.roomEntryPos = p.transform.position;
         SoundPlayer.instance.UpdateMusic();

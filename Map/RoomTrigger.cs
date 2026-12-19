@@ -7,6 +7,7 @@ public class RoomTrigger : MonoBehaviour
 {
     [Tooltip("Empty: the nearest RoomTrigger of another room, if that one is nearest to this too. No pair: does nothing")]
     public RoomTrigger pairRoomTriger;
+    [HideInInspector] public Door door; // its room's door on it (DungeonMap.Start)
     public DungeonRoom room => transform.parent.GetComponent<DungeonRoom>();
 
     public static void Connect(RoomTrigger a, RoomTrigger b){a.pairRoomTriger = b; b.pairRoomTriger = a;}
