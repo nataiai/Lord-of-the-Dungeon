@@ -9,7 +9,8 @@ public static class DungeonGen
     static readonly Dictionary<DungeonRoom,int> depth = new(); // doors from the start
     static System.Random rnd = new(); // the seed's, for the enemies too
     static System.Func<RoomTrigger,bool> open;
-    static List<List<DungeonRoom>> waiting = new(); // groups not placed yet // tiers: the free doors a room may join
+    static List<List<DungeonRoom>> waiting = new(); // groups not placed yet
+    static readonly Dictionary<DungeonRoom,DungeonRoom> made = new(); // a copy: the scene room it's of // tiers: the free doors a room may join
     static List<RoomPlace> kinds; // DungeonMap.roomPlaces. Not there: anywhere, never copied
     static RoomPlace Row(RoomType t)=>kinds.Find(k=>k.type==t);
     static bool Is(List<DungeonRoom> g, Place at)=>g.Exists(r=>Row(r.roomType)?.at==at);
@@ -39,6 +40,7 @@ public static class DungeonGen
         var start = groups.Find(g=>g.Contains(GameManager.Instance.initRoom));
         groups.Remove(start);
         depth.Clear();
+        made.Clear();
         Add(start, free, 0);
         int count = start.Count;
         var last = groups.FindAll(g=>Is(g, Place.last));
@@ -66,10 +68,14 @@ public static class DungeonGen
             Object.DestroyImmediate(c.gameObject);
             copyable.RemoveAt(i); // fits nowhere
         }
-        foreach(var g in last)if(!Join(g, free, rnd, far:true))Debug.LogWarning("DungeonGen: no door fits "+g[0].name);
-        foreach(var g in ends)if(!Join(g, free, rnd, end:true))Debug.LogWarning("DungeonGen: no door fits "+g[0].name); // after the boss
-        foreach(var g in groups){Debug.LogWarning("DungeonGen: no door fits "+g[0].name); left.Add(g);}
+        foreach(var g in last)if(!Join(g, free, rnd, far:true))left.Add(g);
+        foreach(var g in ends)if(!Join(g, free, rnd, end:true))left.Add(g); // after the boss
+        left.AddRange(groups);
         foreach(var g in left)all.RemoveAll(g.Contains);
+        foreach(var r in map.allRooms){ // each room's Amount at least, copies included
+            int n = all.FindAll(x=>x==r || made.TryGetValue(x, out var o) && o==r).Count;
+            if(n<r.gen.amount.min)Debug.LogWarning("DungeonGen: "+r.name+" "+n+"/"+r.gen.amount.min+" (Amount at least)");
+        }
         map.allRooms = all.ToArray();
         map.roomTrigger = Object.FindObjectsByType<RoomTrigger>(FindObjectsInactive.Include,FindObjectsSortMode.None);
         foreach(var t in map.roomTrigger){
@@ -124,7 +130,7 @@ public static class DungeonGen
             foreach(var g in pool){ // each room's at least, past the quota too
                 int least = g[0].gen.amount.min;
                 for(int i=0;i<least && left[g]>0;i++){
-                    if(Put(g, free, rnd, all, unused))n++; else Debug.LogWarning("DungeonGen: no door fits "+g[0].name);
+                    if(Put(g, free, rnd, all, unused))n++;
                     left[g]--;
                 }
             }
@@ -152,6 +158,7 @@ public static class DungeonGen
     public static void SpawnEnemies(DungeonMap map){foreach(var r in map.allRooms)r.gen.Spawn(r, rnd);} // DungeonMap.Start
     static DungeonRoom Copy(DungeonRoom r){ // hidden like r; its doors keep their way out, not their pair
         var c = Object.Instantiate(r, r.transform.parent);
+        made[c] = made.TryGetValue(r, out var o) ? o : r;
         var from = new List<RoomTrigger>(Doors(r));
         int i = 0;
         foreach(var t in Doors(c)){
