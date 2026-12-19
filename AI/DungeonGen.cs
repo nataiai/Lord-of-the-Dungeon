@@ -168,9 +168,13 @@ public static class DungeonGen
         return c;
     }
     static Vector2 Side(RoomTrigger t){ // the room's edge it's on: left, right, up or down
-        var b = t.room.bounds; // its Spawner's; none: its renderers (not its pivot, it may stand anywhere)
-        if(b.size==Vector3.zero)foreach(var r in t.room.GetComponentsInChildren<Renderer>(true))
-            if(b.size==Vector3.zero)b = r.bounds; else b.Encapsulate(r.bounds);
+        var b = new Bounds(t.room.transform.position, Vector3.zero);
+        bool any = false;
+        foreach(var m in t.room.GetComponentsInChildren<UnityEngine.Tilemaps.Tilemap>(true)){ // its tiles: right even while it's off (renderers aren't)
+            m.CompressBounds();
+            var w = new Bounds(m.transform.TransformPoint(m.localBounds.center), Vector3.Scale(m.localBounds.size, m.transform.lossyScale));
+            if(!any){b = w; any = true;} else b.Encapsulate(w);
+        }
         Vector2 v = t.transform.position - b.center;
         float x = v.x/Mathf.Max(b.extents.x,.01f), y = v.y/Mathf.Max(b.extents.y,.01f);
         return Mathf.Abs(x)>Mathf.Abs(y) ? new Vector2(Mathf.Sign(x),0) : new Vector2(0,Mathf.Sign(y));
