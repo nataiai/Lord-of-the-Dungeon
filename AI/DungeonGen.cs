@@ -6,15 +6,21 @@ using UnityEngine;
 public static class DungeonGen
 {
     static readonly Dictionary<RoomTrigger,Vector2> way = new(); // to where its partner stands in the scene
-    static readonly Dictionary<DungeonRoom,int> depth = new(); // doors from the start
     static System.Random rnd = new(); // the seed's, for the enemies too
-    static System.Func<RoomTrigger,bool> open;
-    static List<List<DungeonRoom>> waiting = new(); // groups not placed yet
-    static readonly Dictionary<DungeonRoom,DungeonRoom> made = new(); // a copy: the scene room it's of // tiers: the free doors a room may join
+    static readonly Dictionary<DungeonRoom,DungeonRoom> made = new(); // a copy: the scene room it's of
     static List<RoomPlace> kinds; // DungeonMap.roomPlaces. Not there: anywhere, never copied
     static RoomPlace Row(RoomType t)=>kinds.Find(k=>k.type==t);
     static bool Is(List<DungeonRoom> g, Place at)=>g.Exists(r=>Row(r.roomType)?.at==at);
     static bool Lucky(List<DungeonRoom> g, System.Random rnd)=>g.TrueForAll(r=>rnd.NextDouble()<r.gen.chance);
+    static List<Part> parts; // the search (Find): each group of the scene, copies of it too
+    static List<TierQuota> quotas;
+    static readonly List<Put> put = new(); // placed now
+    static readonly List<(Exit a, Exit b)> pairs = new(); // joined now
+    static List<Put> bestPut; // no full map: the one with the most Amount at least, then the fewest open doors
+    static List<(Exit a, Exit b)> bestPairs;
+    static int bestShort, bestOpen, steps, limit, budget; // budget: doors that may lead nowhere
+    static bool cut, stop, any, more; // cut: the budget stopped a try. stop: procGenSteps. any: Amount at least can't all be met
+    // more: procGenMoreExits, the first try
 
     // DungeonMap.Start, instead of fillTriggerMap
     public static void Make(DungeonMap map){
@@ -23,6 +29,7 @@ public static class DungeonGen
         var rnd = new System.Random(seed);
         DungeonGen.rnd = rnd;
         kinds = map.roomPlaces;
+        quotas = map.tierQuotas;
         var hand = new HashSet<RoomTrigger>();
         foreach(var t in map.roomTrigger)if(t.pairRoomTriger){hand.Add(t); hand.Add(t.pairRoomTriger);}
         map.fillTriggerMap(); // the scene's pairs give each door its way out
@@ -33,48 +40,65 @@ public static class DungeonGen
             t.pairRoomTriger = null;
         }
         var groups = Groups(map.allRooms);
-        var left = new List<List<DungeonRoom>>(); // not lucky: hidden, out of the map
-        foreach(var g in groups)if(!g.Contains(GameManager.Instance.initRoom) && !Lucky(g, rnd))left.Add(g);
-        groups.RemoveAll(left.Contains);
-        var free = new List<RoomTrigger>(); // doors of placed rooms that lead nowhere yet
         var start = groups.Find(g=>g.Contains(GameManager.Instance.initRoom));
-        groups.Remove(start);
-        depth.Clear();
         made.Clear();
-        Add(start, free, 0);
-        int count = start.Count;
-        var last = groups.FindAll(g=>Is(g, Place.last));
-        groups.RemoveAll(last.Contains);
-        foreach(var g in last)count += g.Count;
-        var ends = groups.FindAll(g=>g.TrueForAll(r=>Row(r.roomType)?.at==Place.deadEnd)); // a dead end inside a junction: not one
-        groups.RemoveAll(ends.Contains);
-        foreach(var g in ends)count += g.Count;
-        waiting = new(groups); waiting.AddRange(last); waiting.AddRange(ends);
+        parts = new();
+        foreach(var g in groups)parts.Add(New(g, g==start, rnd));
+        foreach(var p in parts)foreach(var o in parts)if(!o.late && o.g!=start && o.max>0 && o.tier<p.tier)p.low = Mathf.Max(p.low, o.tier);
+        foreach(var p in parts)p.twin = parts.Find(o=>o.key==p.key);
+        var s = parts.Find(p=>p.g==start);
+        bestPut = null; bestShort = int.MaxValue; steps = 0; stop = false;
+        bool found = false, less = Experimental.I.procGenLess;
+        int first = 1000; // the first try's steps
+        bool Try(){ // again in a new order with twice the steps, till one try ends by itself: a bad first pick can't hold it up
+            for(int n=first;;n*=2){
+                for(int i=parts.Count-1;i>0;i--){int j = rnd.Next(i+1); (parts[i],parts[j]) = (parts[j],parts[i]);}
+                more = Experimental.I.procGenMoreExits && n==first;
+                foreach(var p in parts)p.n = 0;
+                put.Clear(); pairs.Clear(); cut = false; limit = steps+n;
+                if(Find(Free(Lay(s, Vector2.zero, 0), -1), new(), 0))return true;
+                if(stop || steps<=limit)return false; // tried all
+            }
+        }
+        for(budget = less ? 0 : int.MaxValue;;budget++){ // gen less: rather fewer rooms than doors to nowhere
+            if(found = Try())break;
+            if(stop || !cut || !less)break; // !cut: more open doors won't help
+        }
+        bool hit = stop;
+        if(!found){ // no map has every Amount at least (or procGenSteps): as many as it gets
+            any = true; stop = false; budget = int.MaxValue;
+            Try();
+            any = false;
+        }
+        if(hit)Debug.LogWarning("DungeonGen: stopped after "+Experimental.I.procGenSteps+" steps (procGenSteps), the best map so far");
+        if(!found){put.Clear(); put.AddRange(bestPut); pairs.Clear(); pairs.AddRange(bestPairs);}
         var all = new List<DungeonRoom>(map.allRooms);
-        if(Experimental.I.procGenTiers){left.AddRange(Tiers(groups, free, rnd, all, map.tierQuotas)); groups.Clear();}
-        var copyable = groups.FindAll(g=>g.Count==1 && Row(g[0].roomType) is RoomPlace k && k.copy && g[0].gen.chance>0);
-        for(int i=groups.Count-1;i>0;i--){int j = rnd.Next(i+1); (groups[i],groups[j]) = (groups[j],groups[i]);}
-        groups.Sort((a,b)=>Exits(b)-Exits(a)); // more exits first: more room for the rest
-        for(bool more=true;more;){ // a room that fits nowhere yet may fit one placed after it
-            more = false;
-            for(int i=0;i<groups.Count;i++)if(Join(groups[i], free, rnd)){count += groups[i].Count; groups.RemoveAt(i--); more = true;}
+        var rooms = new Dictionary<Put,List<DungeonRoom>>();
+        var used = new HashSet<Part>();
+        foreach(var q in put){ // copies before the moves
+            if(used.Add(q.p)){rooms[q] = q.p.g; continue;}
+            var c = Copy(q.p.g[0]);
+            all.Add(c);
+            rooms[q] = new(){c};
         }
-        while(count<Experimental.I.procGenRooms && copyable.Count>0){
-            int i = rnd.Next(copyable.Count);
-            if(!Lucky(copyable[i], rnd))continue; // a copy too
-            var c = Copy(copyable[i][0]);
-            if(Join(new List<DungeonRoom>{c}, free, rnd)){all.Add(c); count++; continue;}
-            Object.DestroyImmediate(c.gameObject);
-            copyable.RemoveAt(i); // fits nowhere
+        foreach(var q in put){
+            var g = rooms[q];
+            foreach(var r in g)if(!g.Contains(r.transform.parent ? r.transform.parent.GetComponentInParent<DungeonRoom>(true) : null))r.transform.position += (Vector3)q.move; // a room inside one moves with it
+            foreach(var r in g)if(r.spawner)r.spawner.bounds.center += (Vector3)q.move; // set at Awake, before the move
         }
-        foreach(var g in last)if(!Join(g, free, rnd, far:true))left.Add(g);
-        foreach(var g in ends)if(!Join(g, free, rnd, end:true))left.Add(g); // after the boss
-        left.AddRange(groups);
-        foreach(var g in left)all.RemoveAll(g.Contains);
+        RoomTrigger At(Put q, int i)=>Nth(rooms[q][q.p.exits[i].room], q.p.exits[i].door);
+        foreach(var (a,b) in pairs)RoomTrigger.Connect(At(a.q, a.i), At(b.q, b.i));
+        foreach(var p in parts)if(!used.Contains(p))foreach(var r in p.g){ // left out: hidden, out of the map
+            all.Remove(r); r.gameObject.SetActive(false);
+        }
         foreach(var r in map.allRooms){ // each room's Amount at least, copies included
             int n = all.FindAll(x=>x==r || made.TryGetValue(x, out var o) && o==r).Count;
             if(n<r.gen.amount.min)Debug.LogWarning("DungeonGen: "+r.name+" "+n+"/"+r.gen.amount.min+" (Amount at least)");
         }
+        var nowhere = new List<string>();
+        foreach(var q in put)if(!q.p.end)for(int i=0;i<q.p.exits.Count;i++)
+            if(At(q, i) is RoomTrigger t && !t.pairRoomTriger)nowhere.Add(t.room.name+" "+t.name);
+        if(nowhere.Count>0)Debug.LogWarning("DungeonGen: "+nowhere.Count+" doors lead nowhere, no room fits: "+string.Join(", ", nowhere));
         map.allRooms = all.ToArray();
         map.roomTrigger = Object.FindObjectsByType<RoomTrigger>(FindObjectsInactive.Include,FindObjectsSortMode.None);
         foreach(var t in map.roomTrigger){
@@ -82,78 +106,158 @@ public static class DungeonGen
             if(wall && !t.pairRoomTriger)wall.gameObject.SetActive(true);
         }
     }
-    // moves g so one of its doors meets a free one and pairs them. false: none of its doors faces a free one
-    // end: a dead end, its other doors stay shut
-    static bool Join(List<DungeonRoom> g, List<RoomTrigger> free, System.Random rnd, bool far = false, bool end = false){
-        var fits = new List<RoomTrigger[]>();
-        foreach(var a in free)if(open==null || open(a))foreach(var r in g)foreach(var b in Doors(r))
-            if(!b.pairRoomTriger && way.TryGetValue(b, out var back) && Vector2.Dot(way[a].normalized, back.normalized)<-.9f)fits.Add(new[]{a,b}); // b faces a
-        foreach(var r in g)if(Row(r.roomType) is RoomPlace k && k.at==Place.after)fits.RemoveAll(p=>p[0].room.roomType!=k.after);
-        if(fits.Count==0)return false;
-        int most = 0;
-        foreach(var p in fits)most = Mathf.Max(most, depth[p[0].room]);
-        if(far)fits.RemoveAll(p=>depth[p[0].room]<most);
-        int Need(RoomTrigger a){ // rooms still to place that could only use an exit facing like a
-            int n = 0;
-            foreach(var w in waiting)if(w!=g)foreach(var r in w)foreach(var b in Doors(r))
-                if(!b.pairRoomTriger && way.TryGetValue(b, out var v) && Vector2.Dot(way[a].normalized, v.normalized)<-.9f)n++;
-            return n;
+    // depth first: a free door gets each room that fits it in turn, undone when the rest can't be finished
+    static bool Find(List<Exit> free, List<Exit> later, int open){
+        if(stop || steps>limit)return false;
+        if(++steps>Experimental.I.procGenSteps && Experimental.I.procGenSteps>0 && !any){stop = true; return false;}
+        int need = 0;
+        foreach(var p in parts)need += Mathf.Max(0, p.min-p.n);
+        int left = open+free.Count+later.Count;
+        if(need<bestShort || need==bestShort && left<bestOpen){bestShort = need; bestOpen = left; bestPut = new(put); bestPairs = new(pairs);}
+        bool late = parts.TrueForAll(p=>p.late || p.n>=p.min) || any && free.Count==0;
+        if(late && later.Count>0){free = new(free); free.AddRange(later); later = new();}
+        if(free.Count==0)return need==0 || any;
+        int most = 0, least = any ? 0 : Least(free, later, out most);
+        if(least>most)return false; // too few doors for the rooms that must come
+        if(open+least>budget){cut = true; return false;}
+        var can = new List<Part>(); // the rooms that may come now, one of each twin
+        bool less = any && Experimental.I.procGenLess; // as many as it gets: of those that must come
+        foreach(var p in parts)if(p.n<p.max && (!p.late || late) && (p.n<p.min || !less && More(p)))
+            if(!can.Exists(o=>o.twin==p.twin && o.n==p.n && o.min==p.min && o.max==p.max))can.Add(p);
+        int deep = 0;
+        foreach(var x in free)deep = Mathf.Max(deep, x.q.depth);
+        Exit e = null;
+        List<(Part p, int j, Vector2 move)> fits = null;
+        int ties = 0;
+        foreach(var x in free){
+            var f = Fits(x, can, deep);
+            if(fits==null || f.Count<fits.Count){e = x; fits = f; ties = 1;}
+            else if(f.Count==fits.Count && rnd.Next(++ties)==0){e = x; fits = f;} // one of them at random
+            if(!Experimental.I.procGenNeedLeast || fits.Count==0)break; // the door the fewest rooms fit first
         }
-        int least = int.MaxValue;
-        foreach(var p in fits)least = Mathf.Min(least, Need(p[0]));
-        fits.RemoveAll(p=>Need(p[0])>least); // takes the exit the others need least
-        var f = fits[rnd.Next(fits.Count)];
-        Vector3 move = f[0].transform.position + (Vector3)way[f[0]] - f[1].transform.position;
-        foreach(var r in g)if(!g.Contains(r.transform.parent ? r.transform.parent.GetComponentInParent<DungeonRoom>() : null))r.transform.position += move; // a room inside one moves with it
-        foreach(var r in g)if(r.spawner)r.spawner.bounds.center += move; // set at Awake, before the move
-        RoomTrigger.Connect(f[0], f[1]);
-        free.Remove(f[0]);
-        waiting.Remove(g);
-        Add(g, end ? new List<RoomTrigger>() : free, depth[f[0].room]+1);
-        return true;
-    }
-    // procGenTiers: tier by tier, lowest first; each joins its own tier or the one placed before. Returns the rooms left out
-    static List<List<DungeonRoom>> Tiers(List<List<DungeonRoom>> groups, List<RoomTrigger> free, System.Random rnd, List<DungeonRoom> all, List<TierQuota> quotas){
-        var unused = new List<List<DungeonRoom>>(groups);
-        var tiers = new SortedSet<float>();
-        foreach(var g in groups)tiers.Add(g[0].gen.tier);
-        float before = float.MinValue;
-        foreach(var t in tiers){
-            open = a=>a.room.gen.tier<=t && a.room.gen.tier>=before;
-            var pool = groups.FindAll(g=>g[0].gen.tier==t);
-            var left = new Dictionary<List<DungeonRoom>,int>();
-            int sum = 0;
-            foreach(var g in pool){left[g] = g.Count==1 ? g[0].gen.amount.max : 1; sum += left[g];}
-            var q = quotas.Find(x=>x.tier==t);
-            int quota = q!=null ? q.quota : sum, n = 0;
-            foreach(var g in pool){ // each room's at least, past the quota too
-                int least = g[0].gen.amount.min;
-                for(int i=0;i<least && left[g]>0;i++){
-                    if(Put(g, free, rnd, all, unused))n++;
-                    left[g]--;
-                }
-            }
-            var pick = pool.FindAll(g=>left[g]>0);
-            while(n<quota && pick.Count>0){
-                var g = pick[rnd.Next(pick.Count)];
-                bool lucky = Lucky(g, rnd);
-                if(lucky && Put(g, free, rnd, all, unused))n++;
-                else if(lucky){pick.Remove(g); continue;} // fits nowhere
-                if(--left[g]<=0)pick.Remove(g);
-            }
-            if(n>0)before = t;
+        for(int i=fits.Count-1;i>0;i--){int k = rnd.Next(i+1); (fits[i],fits[k]) = (fits[k],fits[i]);}
+        if(more)for(int i=1;i<fits.Count;i++) // more exits first: more room for the rest
+            for(int k=i;k>0 && fits[k].p.exits.Count>fits[k-1].p.exits.Count;k--)(fits[k],fits[k-1]) = (fits[k-1],fits[k]);
+        var rest = new List<Exit>(free);
+        rest.Remove(e);
+        foreach(var (p, j, move) in fits){
+            var q = Lay(p, move, e.q.depth+1);
+            int n = pairs.Count;
+            pairs.Add((e, new Exit{q = q, i = j}));
+            var next = new List<Exit>(rest);
+            var to = new List<Exit>(later);
+            if(!p.end)foreach(var x in Free(q, j))if(!Loop(x, next) && !Loop(x, to))next.Add(x); // a dead end: its other doors stay shut
+            if(Find(next, to, open))return true;
+            pairs.RemoveRange(n, pairs.Count-n);
+            put.RemoveAt(put.Count-1);
+            p.n--;
         }
-        open = null;
-        return unused;
-    }
-    // the room itself the first time, then a copy of it
-    static bool Put(List<DungeonRoom> g, List<RoomTrigger> free, System.Random rnd, List<DungeonRoom> all, List<List<DungeonRoom>> unused){
-        if(unused.Contains(g)){if(!Join(g, free, rnd))return false; unused.Remove(g); return true;}
-        var c = Copy(g[0]);
-        if(Join(new List<DungeonRoom>{c}, free, rnd)){all.Add(c); return true;}
-        Object.DestroyImmediate(c.gameObject);
+        if(!late && parts.Exists(p=>p.late && p.n<p.max && Faces(p, e)))return Find(rest, new(later){e}, open); // kept for a late one
+        if(open<budget)return Find(rest, later, open+1); // leads nowhere
+        cut = true;
         return false;
     }
+    // the rooms that may join x now, by which door, moved where
+    static List<(Part p, int j, Vector2 move)> Fits(Exit x, List<Part> can, int deep){
+        var r = x.q.p.g[x.q.p.exits[x.i].room];
+        var fits = new List<(Part p, int j, Vector2 move)>();
+        foreach(var p in can){
+            if(p.after is RoomType a && r.roomType!=a)continue;
+            if(Experimental.I.procGenTiers && !p.late && (r.gen.tier>p.tier || r.gen.tier<p.low))continue; // its own tier or the one before
+            if(p.far && x.q.depth<deep)continue; // last: most doors from the start
+            for(int j=0;j<p.exits.Count;j++){
+                var d = p.exits[j];
+                if(Vector2.Dot(x.way.normalized, d.way.normalized)>=-.9f)continue; // d faces x
+                var move = x.at + x.way - d.at;
+                if(!Experimental.I.procGenNoOverlap || !Hits(p, move))fits.Add((p, j, move));
+            }
+        }
+        return fits;
+    }
+    static bool More(Part p){ // one past its Amount at least
+        int n = 0;
+        if(Experimental.I.procGenTiers){
+            for(int i=1;i<put.Count;i++)if(put[i].p.tier==p.tier)n++; // not the start
+            var q = quotas.Find(x=>x.tier==p.tier);
+            return q==null || n<q.quota;
+        }
+        foreach(var q in put)n += q.p.g.Count;
+        return p.n==0 || n<Experimental.I.procGenRooms; // a copy
+    }
+    // doors that will lead nowhere at least: ups and downs (lefts and rights) that don't add up, with the rooms that still must come
+    // most: doors left at the end at most (each room joined takes one, brings the rest)
+    static int Least(List<Exit> free, List<Exit> later, out int most){
+        var c = new int[4];
+        int fx = 0, fy = 0; // what the rooms that may come can even out
+        most = free.Count+later.Count;
+        foreach(var x in free)c[Dir(x.way)]++;
+        foreach(var x in later)c[Dir(x.way)]++;
+        foreach(var p in parts){
+            int must = Mathf.Max(0, p.min-p.n), may = p.max-p.n-must;
+            if(p.end){fx += must+may; fy += must+may; most -= must; continue;} // takes one door, any way
+            for(int d=0;d<4;d++)c[d] += must*p.dirs[d];
+            most += must*(p.exits.Count-2) + may*Mathf.Max(0, p.exits.Count-2);
+            fx += may*Mathf.Abs(p.dirs[0]-p.dirs[2]);
+            fy += may*Mathf.Abs(p.dirs[1]-p.dirs[3]);
+        }
+        return Mathf.Max(0, Mathf.Abs(c[0]-c[2])-fx) + Mathf.Max(0, Mathf.Abs(c[1]-c[3])-fy);
+    }
+    static int Dir(Vector2 w)=>Mathf.Abs(w.x)>Mathf.Abs(w.y) ? (w.x>0 ? 0 : 2) : (w.y>0 ? 1 : 3); // right, up, left, down
+    static bool Faces(Part p, Exit x)=>p.exits.Exists(d=>Vector2.Dot(x.way.normalized, d.way.normalized)<-.9f);
+    static bool Hits(Part p, Vector2 move){ // over a placed room
+        foreach(var q in put)if(Over(q.p.box, q.move, p.box, move))
+            foreach(var a in q.p.area)foreach(var b in p.area)if(Over(a, q.move, b, move))return true;
+        return false;
+    }
+    static bool Over(Bounds a, Vector2 ma, Bounds b, Vector2 mb){
+        Vector2 lo = Vector2.Max((Vector2)a.min+ma, (Vector2)b.min+mb), hi = Vector2.Min((Vector2)a.max+ma, (Vector2)b.max+mb);
+        return hi.x-lo.x>.01f && hi.y-lo.y>.01f;
+    }
+    static bool Loop(Exit x, List<Exit> free){ // x meets a free door: joined too
+        if(!Experimental.I.procGenLoops)return false;
+        var y = free.Find(f=>(f.at+f.way-x.at).sqrMagnitude<.0001f && Vector2.Dot(f.way, x.way)<0);
+        if(y==null)return false;
+        free.Remove(y);
+        pairs.Add((y, x));
+        return true;
+    }
+    static Put Lay(Part p, Vector2 move, int depth){var q = new Put{p = p, move = move, depth = depth}; put.Add(q); p.n++; return q;}
+    static List<Exit> Free(Put q, int skip){ // its doors but the one it joined by
+        var l = new List<Exit>();
+        for(int i=0;i<q.p.exits.Count;i++)if(i!=skip)l.Add(new Exit{q = q, i = i, at = q.p.exits[i].at+q.move, way = q.p.exits[i].way});
+        return l;
+    }
+    static Part New(List<DungeonRoom> g, bool start, System.Random rnd){
+        var p = new Part{g = g, tier = g[0].gen.tier};
+        for(int i=0;i<g.Count;i++){
+            int j = 0;
+            foreach(var t in Doors(g[i])){
+                if(way.TryGetValue(t, out var w)){p.exits.Add((i, j, t.transform.position, w)); p.dirs[Dir(w)]++;}
+                j++;
+            }
+            p.area.Add(Area(g[i]));
+            if(i==0)p.box = p.area[0]; else p.box.Encapsulate(p.area[i]);
+        }
+        var o = (Vector2)p.area[0].min;
+        foreach(var r in g)p.key += r.roomType+" "+r.gen.tier+" "+Key((Vector2)Area(r).min-o)+Key(Area(r).size)+";";
+        foreach(var e in p.exits)p.key += Key(e.at-o)+Key(e.way);
+        if(start){p.min = p.max = 1; return p;}
+        bool end(DungeonRoom r)=>Row(r.roomType)?.at==Place.deadEnd;
+        p.end = Experimental.I.procGenEndsAll ? g.TrueForAll(end) : g.Exists(end); // a dead end inside a junction: not one
+        p.far = !p.end && Is(g, Place.last);
+        p.late = p.end || p.far;
+        foreach(var r in g)if(Row(r.roomType) is RoomPlace k && k.at==Place.after)p.after = k.after;
+        bool tiers = Experimental.I.procGenTiers;
+        var a = g[0].gen.amount;
+        int most = g.Count>1 ? 1 : tiers || Experimental.I.procGenRooms>0 && Row(g[0].roomType) is RoomPlace c && c.copy ? a.max : 1;
+        p.min = Mathf.Min(g.Count>1 ? (g.Exists(r=>r.gen.amount.min>0) ? 1 : 0) : a.min, most);
+        p.max = p.min;
+        for(int i=p.min;i<most;i++)if(Lucky(g, rnd))p.max++; // each copy too
+        if(!tiers && p.max>0)p.min = Mathf.Max(p.min, 1); // the scene's rooms, then copies
+        p.key += p.end+" "+p.far+" "+p.after;
+        return p;
+    }
+    static string Key(Vector2 v)=>Mathf.RoundToInt(v.x*100)+","+Mathf.RoundToInt(v.y*100)+" ";
     public static void SpawnEnemies(DungeonMap map){foreach(var r in map.allRooms)r.gen.Spawn(r, rnd);} // DungeonMap.Start
     static DungeonRoom Copy(DungeonRoom r){ // hidden like r; its doors keep their way out, not their pair
         var c = Object.Instantiate(r, r.transform.parent);
@@ -167,21 +271,20 @@ public static class DungeonGen
         return c;
     }
     static Vector2 Side(RoomTrigger t){ // the room's edge it's on: left, right, up or down
-        var b = new Bounds(t.room.transform.position, Vector3.zero);
-        bool any = false;
-        foreach(var m in t.room.GetComponentsInChildren<UnityEngine.Tilemaps.Tilemap>(true)){ // its tiles: right even while it's off (renderers aren't)
-            m.CompressBounds();
-            var w = new Bounds(m.transform.TransformPoint(m.localBounds.center), Vector3.Scale(m.localBounds.size, m.transform.lossyScale));
-            if(!any){b = w; any = true;} else b.Encapsulate(w);
-        }
+        var b = Area(t.room);
         Vector2 v = t.transform.position - b.center;
         float x = v.x/Mathf.Max(b.extents.x,.01f), y = v.y/Mathf.Max(b.extents.y,.01f);
         return Mathf.Abs(x)>Mathf.Abs(y) ? new Vector2(Mathf.Sign(x),0) : new Vector2(0,Mathf.Sign(y));
     }
-    static int Exits(List<DungeonRoom> g){int n = 0; foreach(var r in g)foreach(var t in Doors(r))if(!t.pairRoomTriger)n++; return n;}
-    static void Add(List<DungeonRoom> g, List<RoomTrigger> free, int d){
-        foreach(var r in g)depth[r] = d;
-        foreach(var r in g)foreach(var t in Doors(r))if(!t.pairRoomTriger && way.ContainsKey(t))free.Add(t);
+    static Bounds Area(DungeonRoom r){
+        var b = new Bounds(r.transform.position, Vector3.zero);
+        bool any = false;
+        foreach(var m in r.GetComponentsInChildren<UnityEngine.Tilemaps.Tilemap>(true)){ // its tiles: right even while it's off (renderers aren't)
+            m.CompressBounds();
+            var w = new Bounds(m.transform.TransformPoint(m.localBounds.center), Vector3.Scale(m.localBounds.size, m.transform.lossyScale));
+            if(!any){b = w; any = true;} else b.Encapsulate(w);
+        }
+        return b;
     }
     static List<List<DungeonRoom>> Groups(DungeonRoom[] rooms){ // rooms paired by hand go together
         var all = new List<List<DungeonRoom>>();
@@ -197,6 +300,24 @@ public static class DungeonGen
     static IEnumerable<RoomTrigger> Doors(DungeonRoom r){ // its own, not those of a room inside it
         foreach(Transform c in r.transform)if(c.TryGetComponent(out RoomTrigger t))yield return t;
     }
+    static RoomTrigger Nth(DungeonRoom r, int i){foreach(var t in Doors(r))if(i--==0)return t; return null;}
+
+    // the scene's group of rooms paired by hand as the search places it, copies too
+    class Part{
+        public List<DungeonRoom> g;
+        public readonly List<(int room, int door, Vector2 at, Vector2 way)> exits = new(); // at: in the scene
+        public readonly List<Bounds> area = new(); // its rooms' tiles in the scene
+        public Bounds box; // around them
+        public readonly int[] dirs = new int[4]; // its exits each way (Dir)
+        public int min, max, n; // n: placed now
+        public float tier, low = float.MinValue; // low: the tier before (tiers: it joins one of these two)
+        public bool end, far, late; // late: once the others' Amount at least is met
+        public RoomType? after;
+        public string key; // its shape and rules
+        public Part twin; // the first with the same key: either one does
+    }
+    class Put{public Part p; public Vector2 move; public int depth;} // a Part placed, depth: doors from the start
+    class Exit{public Put q; public int i; public Vector2 at, way;} // a door of one
 }
 
 public enum Place{any, deadEnd, last, after}

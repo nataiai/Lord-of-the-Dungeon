@@ -185,6 +185,11 @@ Tiers      Experimental > procGenTiers (with procGen): the map is built tier by 
            Lowest tier first; a room joins a room of its own tier or of the tier placed just before.
            Each room's Amount at least first, then random picks (Chance rolls) until the tier's quota. A room is used once, then copied, up to its Amount at most.
 [TWEAK]    DungeonRoom > Gen: Tier, Amount (at least, at most), Chance. DungeonMap > Tier Quotas: tier, quota (no row: every room, Amount each).
+Search     procGen tries each room that fits at each free door and undoes what can't be finished (AI/DungeonGen.cs Find), until
+           every Amount at least is met with the fewest doors to nowhere (a warning lists them). Only if no map has them all: a warning
+           per room short. Rooms don't overlap; extra rooms and copies only where they leave no door open (quotas, procGenRooms: at most).
+[TWEAK]    Experimental > Map > procGenLess, procGenNoOverlap, procGenLoops, procGenMoreExits, procGenNeedLeast, procGenEndsAll: its rules.
+           procGenSteps: a cap on the search (0 = none; hit: a warning, the best map so far).
 Random     DungeonRoom > Gen: Enemies (prefabs), Spawn Points (objects in the room), Count (min, max).
 enemies    At the start each room gets that many, each on a different spot. Same procGenSeed, same enemies.
 Locked     a locked Door at a RoomTrigger locks the Door behind it in the next room too (same key); opening one opens both.

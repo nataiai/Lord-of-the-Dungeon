@@ -7,7 +7,7 @@ using UnityEngine;
 public class RoomGen{
     [Tooltip("procGenTiers: lower tiers are placed first, each joins the tier before it (1.5: a junction between 1 and 2)")]
     public float tier = 1;
-    [Tooltip("procGenTiers: this many of this room, at least (placed first, past the tier's quota too) and at most, copies included. Rooms paired by hand: the first room's, at most 1")]
+    [Tooltip("procGen: this many of this room, at least (past the tier's quota too) and at most, copies included. Rooms paired by hand: the first room's, at most 1")]
     public IntRange amount = new(){min = 0, max = 1};
     [Tooltip("procGen: the chance it (and each copy) is in the map (1 = always). Rooms paired by hand: each rolls, all must win")]
     [Range(0,1)] public float chance = 1;

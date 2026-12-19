@@ -37,7 +37,7 @@ public partial class Experimental : MonoBehaviour{ // Weapons switches: AI/Field
     [Tooltip("Same seed, same map. 0 = a new map each run (its seed is in the Console)")]
     public int procGenSeed = 0;
     [ShowIf("procGen", true)]
-    [Tooltip("Rooms in the map: the scene's rooms, then copies of them until this many. 0 = no copies")]
+    [Tooltip("Rooms in the map: the scene's rooms, then copies of them until this many (each up to its Gen > Amount at most). 0 = no copies")]
     public int procGenRooms = 0;
     [ShowIf("procGen", true)]
     [Tooltip("On: rooms by tier (DungeonRoom > Gen, DungeonMap > Tier Quotas), not by procGenRooms (AI/RoomGen.cs)")]
@@ -45,6 +45,27 @@ public partial class Experimental : MonoBehaviour{ // Weapons switches: AI/Field
     [ShowIf("procGen", true)]
     [Tooltip("Between the centres of two joined RoomTriggers (the rooms can stand anywhere in the scene)")]
     public float procGenGap = 1;
+    [ShowIf("procGen", true)]
+    [Tooltip("On: rather fewer rooms (and copies) than doors that lead nowhere. Off: the first map found")]
+    public bool procGenLess = true;
+    [ShowIf("procGen", true)]
+    [Tooltip("On: rooms never overlap")]
+    public bool procGenNoOverlap = true;
+    [ShowIf("procGen", true)]
+    [Tooltip("On: two free doors that meet are joined (a loop)")]
+    public bool procGenLoops = true;
+    [ShowIf("procGen", true)]
+    [Tooltip("On: rooms with more exits are tried first (the first try, 1000 steps)")]
+    public bool procGenMoreExits = true;
+    [ShowIf("procGen", true)]
+    [Tooltip("On: the door the fewest rooms fit is filled first (a dead end shows early). Off: the oldest")]
+    public bool procGenNeedLeast = true;
+    [ShowIf("procGen", true)]
+    [Tooltip("On: rooms paired by hand are a dead end (Room Places) only if all are. Off: if one is")]
+    public bool procGenEndsAll = true;
+    [ShowIf("procGen", true)]
+    [Tooltip("The search stops after this many tries and takes the best map so far (a warning). 0 = no limit")]
+    public int procGenSteps = 0;
 
     [Header("Enemy AI")]
     [Tooltip("Off: no pathfinding, enemies walk straight at the player")]
