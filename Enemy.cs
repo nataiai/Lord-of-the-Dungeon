@@ -14,6 +14,7 @@ public class Enemy : Character
     public Loot loot;
     [Tooltip("Optional. Weapon to drop, no Loot prefab needed")]
     public Weapon weaponLoot;
+    public Weapon[] weaponLoots;
     protected SpriteRenderer sr;
     Collider2D col;
     Color originalSRcolor;
@@ -120,7 +121,8 @@ public class Enemy : Character
         sr.color = Color.white;
         if(deathBreathTime==0){
             base.Died();
-            Loot.Drop(loot, weaponLoot, transform);
+            if(weaponLoots!=null&&weaponLoots.Length>0)Loot.Drop(weaponLoots,transform);
+            else Loot.Drop(loot, weaponLoot, transform);
             if(isDead){
                 GameManager.Instance.summondb.Unlock(enemyData);
                 AddSummonTemplate(); // fills summonableEnemy from kills; comment out to fill it by hand
@@ -134,7 +136,7 @@ public class Enemy : Character
         if(db.getEnemy(enemyData.enemyName)!=null)return;
         sr.color = originalSRcolor;
         var t = Instantiate(this); t.gameObject.SetActive(false); t.name = enemyData.enemyName+" (summon template)";
-        t.loot = null; t.weaponLoot = null;
+        t.loot = null; t.weaponLoot = null; t.weaponLoots=null;
         db.summonableEnemy.Add(t);
     }
     public override void recieveDamage(int dmg,bool isMagical){

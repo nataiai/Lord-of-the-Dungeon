@@ -60,7 +60,7 @@ public class Loot : MonoBehaviour
         if(skill!=ChatType.invalid && !GameManager.Instance.availableSkill.Contains(skill))GameManager.Instance.availableSkill.Add(skill);
         Destroy(gameObject);
     }
-
+    public static void Drop(Weapon[] weapons, Transform from)=>Loot.Drop(null,weapons[Random.Range(0,weapons.Length)],from);
     public static void Drop(Loot prefab, Weapon weapon, Transform from){
         if(prefab!=null){var p = Instantiate(prefab, from.position, Quaternion.identity); p.transform.parent = from.parent; LootYoink.OnDrop(p, from);}
         if(weapon==null)return;

@@ -5,6 +5,7 @@ public enum RoomType{rest,enemies,traps,boss,treasure} // new ones at the end (s
 
 public class DungeonRoom : MonoBehaviour
 {
+    public string roomName;
     public Spawner spawner;
     public RoomType roomType=RoomType.enemies; // picks the music
     [PlayModeOnly] public int potionsSpawned;
@@ -19,7 +20,10 @@ public class DungeonRoom : MonoBehaviour
 
     void OnValidate(){gen.Validate(); if(!spawner || spawner.GetComponentInParent<DungeonRoom>(true) is DungeonRoom o && o!=this && o.transform.IsChildOf(transform))spawner = System.Array.Find(GetComponentsInChildren<Spawner>(true), s=>s.GetComponentInParent<DungeonRoom>(true)==this);} // empty: its child's, not a room inside it
     
-    void OnEnable()=>d_ = true;
+    void OnEnable(){
+        if(!string.IsNullOrEmpty(roomName))GameManager.Instance.ui.ShowText(roomName);
+        d_ = true;
+    }
 
     public void Spawn(Enemy enemy, Vector2 oriPos,float range){
         var enemies = transform.Find("Enemies");

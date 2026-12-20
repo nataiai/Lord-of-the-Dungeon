@@ -271,6 +271,7 @@ public static class DungeonGen
         return c;
     }
     static Vector2 Side(RoomTrigger t){ // the room's edge it's on: left, right, up or down
+        if(t.direction!=RoomTriggerDirection.Auto)return Direction.vec2MoveDict[(int)t.direction-1];
         var b = Area(t.room);
         Vector2 v = t.transform.position - b.center;
         float x = v.x/Mathf.Max(b.extents.x,.01f), y = v.y/Mathf.Max(b.extents.y,.01f);

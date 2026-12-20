@@ -2,11 +2,14 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+public enum RoomTriggerDirection{Auto,Up=1,Right=2,Down=3,Left=4}
+
 [RequireComponent(typeof(Collider2D))]
 public class RoomTrigger : MonoBehaviour
 {
     [Tooltip("Empty: the nearest RoomTrigger of another room, if that one is nearest to this too. No pair: does nothing")]
     public RoomTrigger pairRoomTriger;
+    public RoomTriggerDirection direction;
     [HideInInspector] public Door door; // its room's door on it (DungeonMap.Start)
     public DungeonRoom room => transform.parent.GetComponent<DungeonRoom>();
 
