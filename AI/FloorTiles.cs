@@ -7,15 +7,19 @@ using UnityEngine;
 public class FloorTiles{
     [Tooltip("Tiles that block like a wall")]
     public UnityEngine.Tilemaps.TileBase[] walls = {};
+    [Tooltip("The room's tilemap with the wall collider: painted walls are added there, unseen. No such tilemap: a hidden one is made")]
+    public string wallMap = "InvisibleWall";
     [Tooltip("Tiles to fall in. The area is the sprite's Custom Physics Shape: a whole tile, a half, a corner")]
     public UnityEngine.Tilemaps.TileBase[] holes = {};
     public SpikeTiles[] spikes = {};
 
     public void Fill(DungeonRoom r){ // DungeonMap.Start
-        foreach(var map in r.GetComponentsInChildren<UnityEngine.Tilemaps.Tilemap>(true)){
-            if(map.GetComponentInParent<DungeonRoom>(true)!=r)continue; // a room inside it
-            if(map.GetComponent<UnityEngine.Tilemaps.TilemapCollider2D>())continue; // has its own
-            Copy(map, walls, "Walls");
+        var maps = System.Array.FindAll(r.GetComponentsInChildren<UnityEngine.Tilemaps.Tilemap>(true),
+            m=>m.GetComponentInParent<DungeonRoom>(true)==r); // not of a room inside it
+        var wall = System.Array.Find(maps, m=>m.name==wallMap);
+        foreach(var map in maps){
+            if(map==wall || map.GetComponent<UnityEngine.Tilemaps.TilemapCollider2D>())continue; // has its own
+            Copy(map, walls, "Walls", wall);
             var hole = Copy(map, holes, "Holes");
             if(hole){hole.isTrigger = true; hole.gameObject.AddComponent<Hole>();}
             foreach(var s in spikes){
@@ -28,9 +32,8 @@ public class FloorTiles{
             }
         }
     }
-    // these tiles of `from` on a hidden tilemap with a collider. null: none painted
-    static UnityEngine.Tilemaps.TilemapCollider2D Copy(UnityEngine.Tilemaps.Tilemap from, UnityEngine.Tilemaps.TileBase[] tiles, string name){
-        UnityEngine.Tilemaps.Tilemap to = null;
+    // these tiles of `from` on `to` (none: a new one), unseen, with a collider. null: none painted
+    static UnityEngine.Tilemaps.TilemapCollider2D Copy(UnityEngine.Tilemaps.Tilemap from, UnityEngine.Tilemaps.TileBase[] tiles, string name, UnityEngine.Tilemaps.Tilemap to=null){
         foreach(var cell in from.cellBounds.allPositionsWithin){
             var tile = from.GetTile(cell);
             if(!tile || System.Array.IndexOf(tiles, tile)<0)continue;
@@ -41,9 +44,11 @@ public class FloorTiles{
                 to.transform.localScale = from.transform.localScale;
                 to.tileAnchor = from.tileAnchor;
             }
-            to.SetTile(new UnityEngine.Tilemaps.TileChangeData(cell, tile, Color.white, from.GetTransformMatrix(cell)), true); // flipped, turned too
+            if(to.HasTile(cell))continue; // painted by hand
+            to.SetTile(new UnityEngine.Tilemaps.TileChangeData(cell, tile, Color.clear, from.GetTransformMatrix(cell)), true); // flipped, turned too
         }
-        return to ? to.gameObject.AddComponent<UnityEngine.Tilemaps.TilemapCollider2D>() : null;
+        if(!to)return null;
+        return to.TryGetComponent(out UnityEngine.Tilemaps.TilemapCollider2D col) ? col : to.gameObject.AddComponent<UnityEngine.Tilemaps.TilemapCollider2D>();
     }
 }
 
