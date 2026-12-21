@@ -116,13 +116,15 @@ public class Enemy : Character
         Gizmos.color = Color.yellow;
         Gizmos.DrawLine(center, center+way);
     }
-
+    protected void Drop(){
+        if(weaponLoots!=null&&weaponLoots.Length>0)Loot.Drop(weaponLoots,transform);
+        else Loot.Drop(loot, weaponLoot, transform);
+    }
     protected override void Died(){
         sr.color = Color.white;
         if(deathBreathTime==0){
             base.Died();
-            if(weaponLoots!=null&&weaponLoots.Length>0)Loot.Drop(weaponLoots,transform);
-            else Loot.Drop(loot, weaponLoot, transform);
+            Drop();
             if(isDead){
                 GameManager.Instance.summondb.Unlock(enemyData);
                 AddSummonTemplate(); // fills summonableEnemy from kills; comment out to fill it by hand

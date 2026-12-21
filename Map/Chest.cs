@@ -22,7 +22,7 @@ public class Chest : Enemy, ILock
         if(opened || !isDead)return;
         opened = true;
         if(sd_open_chest!=null)SoundPlayer.PlaySound(sd_open_chest);
-        Loot.Drop(loot, weaponLoot, transform);
+        Drop();
         loot = null; weaponLoot = null;
         myRender.sprite = openSprite;
     }

@@ -18,6 +18,7 @@ public class EnemySO : ScriptableObject
     public BuffType buffResistance;
     public float attackKnockback;
     public bool ignoreCollide;
+    public bool ignoreFloor;
     public float noticeRange=9999f;
     [Tooltip("Fall down animation when it falls in a hole (a state with this clip's name in its Animator). Empty: it shrinks away")]
     public AnimationClip fallClip;

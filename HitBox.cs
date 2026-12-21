@@ -28,7 +28,7 @@ public class HitBox : MonoBehaviour
     }
     void Update(){if(weapon.destroyTimer!=0 && Time.time-startTime>weapon.destroyTimer)Destroy(gameObject);}
 
-    void OnTriggerEnter2D(Collider2D other){
+    void OnTriggerEnter2D(Collider2D other){ // AI TODO: enemy.notice=true when hit by player weapons
         if(other.TryGetComponent(out Character enemy) && CanHit(enemy)){
             if(!hitEnemy.Add(enemy))return;
             enemy.TakeHit(weapon, hitEffect, owner ? owner.DamageTo(enemy, damage) : damage, playerPos, knockback);

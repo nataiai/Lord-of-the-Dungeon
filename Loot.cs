@@ -67,6 +67,7 @@ public class Loot : MonoBehaviour
         var go = new GameObject(weapon.name+" loot");
         go.transform.position = from.position;
         go.transform.parent = from.parent;
+        go.transform.localScale/=2; // sprite too large
         var sr = go.AddComponent<SpriteRenderer>();
         sr.sprite = weapon.uiWep;
         var fromSr = from.GetComponentInChildren<SpriteRenderer>();

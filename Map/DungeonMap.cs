@@ -70,7 +70,10 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
             if(players.Length>1)foreach(var p in players)p.transform.position = p.rb.position + toPartner; // rb: where a hold put it
             switchRoom(trigger);
         }
-        else if(on==0)trigger.transform.parent.GetComponent<DungeonRoom>().Trap(); // doors close behind
+        else if(on==0){
+            trigger.transform.parent.GetComponent<DungeonRoom>().Trap(); // doors close behind
+            foreach(var p in players)p.roomEntryPos = p.transform.position;
+        }
     }
     int othersOn(Collider2D door, Player player){ // now, not at the last physics step
         int n = 0;

@@ -24,7 +24,9 @@ MonoBehaviour:
   isMagical: 1
   knockbackResistance: 0.01
   knocbackRecovery: 4
+  buffResistance: 0
   attackKnockback: 5
   ignoreCollide: 1
+  ignoreFloor: 1
   noticeRange: 9999
   fallClip: {fileID: 0}

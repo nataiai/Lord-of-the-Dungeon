@@ -21,8 +21,12 @@ MonoBehaviour:
     attackMagic: 1
     defensePhysic: 1
     defenseMagic: 1
+  isMagical: 0
   knockbackResistance: 0.5
   knocbackRecovery: 4
+  buffResistance: 0
   attackKnockback: 2
   ignoreCollide: 0
+  ignoreFloor: 1
   noticeRange: 7
+  fallClip: {fileID: 0}
