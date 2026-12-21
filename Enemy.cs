@@ -24,7 +24,7 @@ public class Enemy : Character
     float born;
     float cooldownTimer;
     bool justSpawn;
-    protected bool notice;
+    [PlayModeOnly] public bool notice;
     [Tooltip("Tick if the sprite art faces left. It is flipped to face the player")]
     [SerializeField] bool spriteFacesLeft;
     protected virtual bool facesPlayer => true; // false: never flipped (Chest)
@@ -148,10 +148,6 @@ public class Enemy : Character
         HurtColor();
         dmg -= isMagical?enemyData.combatStat.defenseMagic:enemyData.combatStat.defensePhysic;
         HP -= Mathf.Max(dmg,1);
-    }
-    public override void TakeHit(Weapon w, GameObject effect, int dmg, Vector2 from, float knockback, bool isMagical=false){
-        if(w!=null)notice = true; // a weapon, from any distance
-        base.TakeHit(w, effect, dmg, from, knockback, isMagical);
     }
     protected virtual void HurtColor(){hurtTime = Time.time+0.1f; sr.color = Color.red;}
 
