@@ -59,6 +59,7 @@ public class GameManager: MonoBehaviour{
         }
         ChatSkill.Keys(summondb.skills); // test keys
         ChatVote.Auto(summondb.skills);
+        if(Input.GetKeyDown(KeyCode.G))player.ToggleGod();
         var potion = summondb.GetPotionToSpawn(); // before GetToSpawn
         if(potion!=null)currentRoom.SpawnPotion(potion,TurnPos(potionTurn++),spawnRangeFromPlayer);
         var summon = summondb.GetToSpawn();
