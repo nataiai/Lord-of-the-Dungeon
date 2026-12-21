@@ -19,6 +19,14 @@ public partial class Experimental : MonoBehaviour{ // Weapons switches: AI/Field
     public int teamDamage = 1;
     [Tooltip("On: the player can walk while knocked back (it steers the push, up to its walk speed). Off: it waits until the push slows down")]
     public bool walkInKnockback = true;
+    [Tooltip("To test: G (phone: the God button) turns god mode on / off. Untick: neither does anything")]
+    public bool godMode = true;
+    [ShowIf("godMode", true)]
+    [Tooltip("God mode: every player hit does this much")]
+    public int godDamage = 100;
+    [ShowIf("godMode", true)]
+    [Tooltip("God mode: the player's max HP, filled up when it turns on")]
+    public int godHP = 20;
     [Tooltip("Turn the mouse off: no mouse aim or clicks")]
     public bool disableMouse = true;
     [Tooltip("On: hold a weapon button to charge its skill, let go to use it (AI/WeaponCharge.cs)")]

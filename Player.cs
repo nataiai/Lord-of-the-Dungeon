@@ -69,7 +69,9 @@ public class Player : Character
     public override Team team=>Team.Player;
     protected override bool walksInKnockback => Experimental.I.walkInKnockback;
     public int _maxHP = 4;
-    public override int maxHP{get=>GameManager.Instance.player._maxHP;set=>GameManager.Instance.player._maxHP=value;}
+    bool _god; // player 1's counts for all, like the HP
+    public static bool god => Experimental.I.godMode && GameManager.Instance.player._god;
+    public override int maxHP{get=>god ? Experimental.I.godHP : GameManager.Instance.player._maxHP;set=>GameManager.Instance.player._maxHP=value;}
     bool enableInvincible => Experimental.I.enableInvincible;
     public float speedBoost;
     [PlayModeOnly] public int state;
@@ -137,6 +139,11 @@ public class Player : Character
         forceAnim = true;
         cooldown = hand.cooldown;
         state = (int)hand.weapon.type;
+    }
+    public void ToggleGod(){ // to test
+        if(!Experimental.I.godMode)return;
+        _god = !_god;
+        HP = maxHP;
     }
     public void Respawn(){
         transform.position = roomEntryPos;

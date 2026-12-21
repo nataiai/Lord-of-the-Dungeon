@@ -67,6 +67,9 @@ Enemies    Experimental > Enemy reset, while you're out of their room (worked ou
 
 Doors      a knockback can't push a player on a door through it: it stops there, like at a wall.
 
+God mode   G (phone: the God button): every player hit does 100, max HP 20. Again: off. To test only.
+[TWEAK]    Experimental > Player > godMode (off: G and the button do nothing), godDamage, godHP
+
 Mini map   top right all the time. M (gamepad Select): the big map, moved with the move keys / stick (player can't move or attack).
            Shows rooms you've been in (the one you're in brighter), doors (yellow = leads to a room you haven't been in),
            a ? just past each door to a room you haven't entered, and you (red). AI/MiniMap.cs, made by UI.Start.
