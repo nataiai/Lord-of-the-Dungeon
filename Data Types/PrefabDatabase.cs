@@ -11,4 +11,6 @@ public class PrefabDatabase : ScriptableObject
         _instance ??= Resources.Load<PrefabDatabase>("PrefabDatabase");
 
     public Weapon fist;
+    [Tooltip("Tiles that are walls, holes or spikes wherever they're painted (AI/FloorTiles.cs)")]
+    public FloorTiles floorTiles = new();
 }

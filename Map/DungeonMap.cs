@@ -20,6 +20,7 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
     void Start(){
         roomTrigger = FindObjectsByType<RoomTrigger>(FindObjectsInactive.Include,FindObjectsSortMode.None);
         if(Experimental.I.procGen)DungeonGen.Make(this); else fillTriggerMap();
+        foreach(var r in allRooms)PrefabDatabase.Instance.floorTiles.Fill(r); // painted walls, holes, spikes
         DungeonGen.SpawnEnemies(this); // random enemies (AI/RoomGen.cs)
         foreach(var t in roomTrigger)t.door = Door.Near(t, doorRange);
         foreach(var t in roomTrigger)if(t.pairRoomTriger)Door.Link(t, t.pairRoomTriger, doorRange);

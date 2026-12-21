@@ -192,5 +192,7 @@ Search     procGen tries each room that fits at each free door and undoes what c
            procGenSteps: a cap on the search (0 = none; hit: a warning, the best map so far).
 Random     DungeonRoom > Gen: Enemies (prefabs), Spawn Points (objects in the room), Count (min, max).
 enemies    At the start each room gets that many, each on a different spot. Same procGenSeed, same enemies.
+Floor      PrefabDatabase > Floor Tiles: tiles that are walls, holes or spikes wherever they're painted, e.g. on Ground
+tiles      (AI/FloorTiles.cs, AI/Spike.cs). Not on a tilemap that has its own TilemapCollider2D.
 Locked     a locked Door at a RoomTrigger locks the Door behind it in the next room too (same key); opening one opens both.
 doors      Hand-made map and procGen. [TWEAK] DungeonMap > Door Range: how near a RoomTrigger its Door is (0 = off).

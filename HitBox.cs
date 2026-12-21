@@ -29,6 +29,7 @@ public class HitBox : MonoBehaviour
     void Update(){if(weapon.destroyTimer!=0 && Time.time-startTime>weapon.destroyTimer)Destroy(gameObject);}
 
     void OnTriggerEnter2D(Collider2D other){
+        if(other.GetComponent<Hole>() || other.GetComponent<Spike>())return; // the floor: flies over
         if(other.TryGetComponent(out Character enemy) && CanHit(enemy)){
             if(!hitEnemy.Add(enemy))return;
             if(owner is Player && enemy is Enemy e)e.notice = true;

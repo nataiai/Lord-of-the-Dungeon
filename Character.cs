@@ -73,7 +73,7 @@ public abstract class Character : MonoBehaviour // remove abstract and fix comba
     }
 
     public bool Has(BuffType t){foreach(var b in GetComponents<BuffEffect>())if((b.buff.type&t)!=0)return true; return false;}
-    public virtual bool ignoresFloor => Has(BuffType.floating); // holes, earthquakes
+    public virtual bool ignoresFloor => Has(BuffType.floating); // holes, spikes, earthquakes
     public void ClearBuffs(){foreach(var b in GetComponents<BuffEffect>())Destroy(b);}
     public virtual bool Heal(int heal=1){if(Has(BuffType.berserk))return false; HP+=heal;if(HP>maxHP)HP=maxHP; return true;}
     [PlayModeOnly] public bool isHealing;
