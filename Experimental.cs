@@ -55,8 +55,8 @@ public partial class Experimental : MonoBehaviour{ // Weapons switches: AI/Field
     [Tooltip("On: two free doors that meet are joined (a loop)")]
     public bool procGenLoops = true;
     [ShowIf("procGen", true)]
-    [Tooltip("On: rooms with more exits are tried first (the first try, 1000 steps)")]
-    public bool procGenMoreExits = true;
+    [Tooltip("On: rooms with more exits are tried first (the first try, 1000 steps). Off: more different maps")]
+    public bool procGenMoreExits = false;
     [ShowIf("procGen", true)]
     [Tooltip("On: the door the fewest rooms fit is filled first (a dead end shows early). Off: the oldest")]
     public bool procGenNeedLeast = true;

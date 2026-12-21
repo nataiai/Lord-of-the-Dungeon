@@ -29,6 +29,7 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
         copies.SetActive(false);
         foreach(var r in allRooms)r.Copy(copies.transform);
         foreach(var r in allRooms)r.gameObject.SetActive(r==currentRoom);
+        currentRoom.ShowName();
     }
     public void fillTriggerMap(){
         foreach(var a in roomTrigger)if(a.pairRoomTriger)RoomTrigger.Connect(a, a.pairRoomTriger); // set by hand
@@ -70,9 +71,9 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
             if(players.Length>1)foreach(var p in players)p.transform.position = p.rb.position + toPartner; // rb: where a hold put it
             switchRoom(trigger);
         }
-        else if(on==0){
-            trigger.transform.parent.GetComponent<DungeonRoom>().Trap(); // doors close behind
-            foreach(var p in players)p.roomEntryPos = p.transform.position;
+        else{
+            player.roomEntryPos = player.transform.position; // its own: another may be over a hole
+            if(on==0)trigger.transform.parent.GetComponent<DungeonRoom>().Trap(); // doors close behind
         }
     }
     int othersOn(Collider2D door, Player player){ // now, not at the last physics step
@@ -83,6 +84,7 @@ public class DungeonMap : MonoBehaviour // only currentRoom is active
     public void switchRoom(RoomTrigger trigger){
         currentRoom = trigger.pairRoomTriger.transform.parent.GetComponent<DungeonRoom>();
         currentRoom.gameObject.SetActive(true);
+        currentRoom.ShowName();
         var entered = trigger.pairRoomTriger.GetComponent<Collider2D>().bounds;
         foreach(var d in currentRoom.GetComponentsInChildren<Door>())
             if(d.GetComponentInChildren<Collider2D>() is Collider2D c && c.bounds.Intersects(entered))d.OpenNow(); // a door on the way in: not stuck in it

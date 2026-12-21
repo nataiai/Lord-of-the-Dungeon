@@ -7,12 +7,8 @@ public class Hole : MonoBehaviour
 {
     const float fallShrinkTime = .5f; // when it has no fall clip
     List<Behaviour> victims=new();
-    void OnDisable(){ //AI TODO: fix coroutine stop when game obj 's disabled
-        foreach(Behaviour faller in victims)
-            if(faller is not Player player){
-                if(faller is Character c)c.recieveDamage(1000);
-                else Destroy(faller.transform.gameObject);
-            }
+    void OnDisable(){ // the room turned off: their Fall stopped halfway
+        foreach(var v in victims)if(v)Destroy(v.gameObject);
         victims.Clear();
     }
     void Awake(){
@@ -26,7 +22,7 @@ public class Hole : MonoBehaviour
         ((MonoBehaviour)faller).StartCoroutine(Fall(faller, other)); // a player's fall goes on if the room turns off
     }
     IEnumerator Fall(Behaviour faller, Collider2D col){
-        victims.Add(faller);
+        if(faller is not Player)victims.Add(faller);
         faller.enabled = col.enabled = false;
         if(faller.TryGetComponent(out Rigidbody2D rb))rb.velocity = Vector2.zero;
         Transform t = faller.transform;

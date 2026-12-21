@@ -149,6 +149,10 @@ public class Enemy : Character
         dmg -= isMagical?enemyData.combatStat.defenseMagic:enemyData.combatStat.defensePhysic;
         HP -= Mathf.Max(dmg,1);
     }
+    public override void TakeHit(Weapon w, GameObject effect, int dmg, Vector2 from, float knockback, bool isMagical=false){
+        if(w!=null)notice = true; // a weapon, from any distance
+        base.TakeHit(w, effect, dmg, from, knockback, isMagical);
+    }
     protected virtual void HurtColor(){hurtTime = Time.time+0.1f; sr.color = Color.red;}
 
     public override void receiveKnockback(Vector2 pos,float force)=>receiveKnockback(pos,force,enemyData.knockbackResistance);

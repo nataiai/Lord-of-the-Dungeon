@@ -77,6 +77,7 @@ public class GameManager: MonoBehaviour{
         map.ResetRooms(); // trapped doors open, resetOnDeath rooms as at the start
         initRoom.gameObject.SetActive(true);
         map.currentRoom = initRoom;
+        initRoom.ShowName();
         summondb.NewRoom();
     }
     public void TeleportSkill(int x, int y){
