@@ -22,8 +22,10 @@ public static class PathFinding
         public readonly Dictionary<Vector2Int,Dictionary<Vector2Int,int>> fields = new(); // target cell -> steps to it from each cell
         public readonly Dictionary<Vector2Int,bool> walls = new();
     }
-    static readonly Dictionary<Vector2Int,Grid> grids = new(); // one per body size (0.1 steps): each enemy is checked with its own width and height
+    static readonly Dictionary<(Vector2Int,bool),Grid> grids = new(); // one per body size (0.1 steps): each enemy is checked with its own width and height
     static Grid g; // the grid of the walker asking now
+    static bool flies; // it goes over holes
+    static bool Flies(Collider2D walker)=>walker.TryGetComponent(out Character c) && c.ignoresFloor;
     static readonly Collider2D[] hits = new Collider2D[16];
     static readonly RaycastHit2D[] castHits = new RaycastHit2D[16];
     static ContactFilter2D solid; // no Enemy layer (crowds would fill hits[] and hide the wall behind them). Triggers too: holes are triggers
@@ -39,7 +41,7 @@ public static class PathFinding
     static Grid GridFor(Vector2 body){
         body = Vector2.Max(body - Vector2.one*skin, Vector2.one*minBody);
         var key = new Vector2Int(Mathf.RoundToInt(body.x*10), Mathf.RoundToInt(body.y*10));
-        if(!grids.TryGetValue(key, out var grid))grids[key] = grid = new Grid{body = (Vector2)key/10f};
+        if(!grids.TryGetValue((key,flies), out var grid))grids[(key,flies)] = grid = new Grid{body = (Vector2)key/10f};
         return grid;
     }
 
@@ -51,6 +53,7 @@ public static class PathFinding
         if(Time.time>wallsAt+wallRefresh || (dirtyFrame>=0 && Time.frameCount>=dirtyFrame)){foreach(var x in grids.Values){x.walls.Clear(); x.fields.Clear();} wallsAt=Time.time; dirtyFrame=-1;}
         if(Time.time>builtAt+refresh){foreach(var x in grids.Values)x.fields.Clear(); builtAt=Time.time;}
         Vector2 body = walker.bounds.size;
+        flies = Flies(walker);
         int seed = walker.GetInstanceID(); // so stuck walkers don't all turn the same way
         var way = Way(from,to,bounds,body+Vector2.one*2*margin) // keeping space from walls
                ?? Way(from,to,bounds,body)                       // too tight: just the body
@@ -137,12 +140,13 @@ public static class PathFinding
         return false;
     }
     static bool IsWall(Collider2D col){
-        if(col.isTrigger)return col.GetComponent<Hole>(); // walkers go around holes; other triggers (doors, loot, hitboxes) are open. Flyers don't pathfind
+        if(col.isTrigger)return !flies && col.GetComponent<Hole>(); // walkers go around holes; other triggers (doors, loot, hitboxes) are open
         var ch = col.GetComponentInParent<Character>(); return ch==null || ch is Enemy e && !e.fights;
     }
 
     public static void DrawGizmos(Collider2D walker){ // Scene view: cells blocked for this walker's size (with the margin) in red
         if(!walker)return;
+        flies = Flies(walker);
         Gizmos.color = new Color(1,0,0,.35f);
         foreach(var w in GridFor((Vector2)walker.bounds.size+Vector2.one*2*margin).walls)if(w.Value)Gizmos.DrawCube(ToPos(w.Key),Vector3.one*cell*.9f);
     }

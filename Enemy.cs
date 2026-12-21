@@ -9,6 +9,7 @@ public class Enemy : Character
     public override Team team=>Team.Enemy;
     public override CombatStat combatStat{get=>enemyData.combatStat;set{}}
     public override int maxHP{get=>enemyData.maxHP;set{}}
+    public override bool ignoresFloor => enemyData.ignoreFloor || enemyData.ignoreCollide || base.ignoresFloor;
     [SerializeField] protected Animator anim;
     [SerializeField] AnimationClip[] enemyIdle, enemyWalk, enemyAttack;
     public Loot loot;

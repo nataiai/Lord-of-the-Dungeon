@@ -17,8 +17,7 @@ public class Hole : MonoBehaviour
     }
     void OnTriggerStay2D(Collider2D other){
         Behaviour faller = other.TryGetComponent(out Character c) ? c : (Behaviour)other.GetComponent<Loot>();
-        if(faller==null || !faller.enabled || c is Enemy e && (e.enemyData.ignoreCollide || e.enemyData.ignoreFloor))return;
-        if(c!=null && c.Has(BuffType.floating))return;
+        if(faller==null || !faller.enabled || c!=null && c.ignoresFloor)return;
         ((MonoBehaviour)faller).StartCoroutine(Fall(faller, other)); // a player's fall goes on if the room turns off
     }
     IEnumerator Fall(Behaviour faller, Collider2D col){

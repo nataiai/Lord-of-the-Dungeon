@@ -151,8 +151,8 @@ public class Earthquake : ChatSkill{
     public override void Cast()=>GameManager.Instance.StartCoroutine(Shakes()); // once for all, not per player
     IEnumerator Shakes(){
         for(int i=0;i<shakes;i++){
-            foreach(var e in Object.FindObjectsByType<Enemy>(FindObjectsSortMode.None))if(e.fights && !e.Has(BuffType.floating) && !e.enemyData.ignoreCollide && !e.enemyData.ignoreFloor)Shake(e); // only the room you're in is on. Ghosts float
-            foreach(var p in GameManager.Instance.players)if(!p.immune && !p.Has(BuffType.floating))Shake(p);
+            foreach(var e in Object.FindObjectsByType<Enemy>(FindObjectsSortMode.None))if(e.fights && !e.ignoresFloor)Shake(e); // only the room you're in is on. Ghosts float
+            foreach(var p in GameManager.Instance.players)if(!p.immune && !p.ignoresFloor)Shake(p);
             yield return new WaitForSeconds(shakeTime/shakes);
         }
     }
