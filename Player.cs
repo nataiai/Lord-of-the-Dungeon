@@ -13,7 +13,7 @@ public partial class HoldingWeapons{ // one hand
     public bool isUsable=>weapon!=null&&!isOnCooldown;
     public float cooldown=>weapon.cooldown;
     BaseWeapon anim;
-    public void Unequip(){weapon = PrefabDatabase.Instance.fist; }
+    public void Unequip(){weapon = PrefabDatabase.Instance.fist; lockedUntil = 0;}
     public void Use(Character user){if(isUsable)ForceUse(user);}
     public float getReloadPercent()=>weapon==null?1:Mathf.Min((Time.time-lastUse)/weapon.cooldown,1); // for ui
     public HitBox ForceUse(Character player){
@@ -99,7 +99,7 @@ public class Player : Character
     public AnimationClip fallClip;
     [PlayModeOnly] public Vector2 roomEntryPos;
     [PlayModeOnly] public Vector2 forceWalk; // not zero: walks this way by itself (AI/WeaponRoom.cs)
-    Vector2 startPos;
+    [PlayModeOnly] public Vector2 startPos; // a death puts it here (GameManager.SetRespawn)
 
     public override int HP{get=>GameManager.Instance.player._HP;set=>GameManager.Instance.player._HP=value;}
 

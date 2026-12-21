@@ -129,6 +129,9 @@ Players    every active Player in the scene plays. GameManager > Player is playe
            Moving aims (arrow keys don't aim any more). A gamepad no longer takes over WASD: alone with one, pick Gamepad.
 
 Death      HP is shared. Everyone goes back to the start, each where it started (not all on one spot).
+Respawn    a RespawnPoint: step on it, press a weapon button, and every player comes back there from then on (AI/RespawnPoint.cs).
+[SETUP]    an object in a room with a trigger Collider2D and RespawnPoint, on open floor. Chosen Look: an object shown while it's chosen.
+[TWEAK]    RespawnPoint > spacing (co-op). UI > respawnAsk, respawnSet: its texts
 
 Off        a Player turned off (or falling in a Hole) does nothing at doors, doesn't hold one for the others, isn't chased.
 
@@ -203,7 +206,8 @@ vote       a dialogue shows the weapons, chat types a name (or "vote name"), tim
            to the winner, it throws its old weapon where it looks and takes the new one. The others vanish. Once per room.
 [SETUP]    add WeaponRoom to the DungeonRoom (sets Room Type weaponVote), fill Weapons, and put WeaponSpot objects in the room where
            the weapons stand. A spot with a Weapon keeps it, an empty one gets one of the room's. Music: see a new Room Type above.
-[TWEAK]    WeaponRoom: dialogue, vote time, ghost, walk. Weapon > Title (what chat types), Description (the dialogue).
+           It can't be swapped or thrown until the next vote, or for Lock Time seconds; a death keeps it. (Experimental > Weapons > lockVoted)
+[TWEAK]    WeaponRoom: dialogue, vote time, ghost, walk, lock time. Weapon > Title (what chat types), Description (the dialogue).
            Experimental > Chat > autoVote (made-up chatters, weapons and / or skills), voteBox (the plain vote counts).
 Locked     a locked Door at a RoomTrigger locks the Door behind it in the next room too (same key); opening one opens both.
 doors      Hand-made map and procGen. [TWEAK] DungeonMap > Door Range: how near a RoomTrigger its Door is (0 = off).

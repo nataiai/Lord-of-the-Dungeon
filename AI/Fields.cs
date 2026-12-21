@@ -11,6 +11,8 @@ public partial class Experimental{
     public bool boomerangReturns = true;
     [Tooltip("Off: dropped loot stays where it falls instead of sliding away (AI/Yoink.cs)")]
     public bool yoink = true;
+    [Tooltip("On: the weapon chat voted can't be swapped or thrown for a time (WeaponRoom > Lock Time)")]
+    public bool lockVoted = true;
     [Tooltip("Off: every Lock (doors too) starts unlocked, no keys needed (AI/Lock.cs)")]
     public bool locks = true;
 }
@@ -134,4 +136,10 @@ public partial class HoldingWeapons{
     [System.NonSerialized] public Vector3 lootScale; // size of the loot it was picked up from: a throw keeps that size (zero = 1)
     [System.NonSerialized] public bool charging;
     [System.NonSerialized] public float chargeStart;
+    float lockedUntil;
+    public bool isLocked => Experimental.I.lockVoted && Time.time<lockedUntil; // no swap, no throw
+    public void ForceEquip(Weapon w, Vector3 scale, float lockTime){ // even while locked. lockTime 0: until the next one
+        weapon = w; lootScale = scale;
+        lockedUntil = lockTime>0 ? Time.time+lockTime : Mathf.Infinity;
+    }
 }

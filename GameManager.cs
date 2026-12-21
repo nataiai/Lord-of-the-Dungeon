@@ -30,6 +30,7 @@ public class GameManager: MonoBehaviour{
     SoundPlayer soundPlayer;
     public void UpdateMusic()=>soundPlayer.UpdateMusic();
     public DungeonRoom initRoom;
+    public Vector2? respawnPos; // the RespawnPoint the players chose (AI/RespawnPoint.cs)
     float tmp;
     int spawnTurn, potionTurn; // co-op: chat spawns take turns, one by each player
     bool _connectOnce=false;
@@ -68,6 +69,13 @@ public class GameManager: MonoBehaviour{
     void Spawn(Enemy enemy)=>currentRoom.Spawn(enemy,TurnPos(spawnTurn++),spawnRangeFromPlayer);
     Vector2 TurnPos(int turn)=>players[turn%players.Length].transform.position;
 
+    public Vector2 SideBySide(Vector2 at, float spacing, int player)=>at + Vector2.right*spacing*(player-(players.Length-1)/2f);
+    public void SetRespawn(DungeonRoom room, Vector2 at, float spacing){
+        initRoom = room;
+        respawnPos = at;
+        for(int i=0;i<players.Length;i++)players[i].startPos = SideBySide(at, spacing, i);
+    }
+
     public void _Connect(){
         if(_connectOnce)return;
         _connectOnce = true;
@@ -80,6 +88,7 @@ public class GameManager: MonoBehaviour{
         initRoom.gameObject.SetActive(true);
         map.currentRoom = initRoom;
         initRoom.ShowName();
+        UpdateMusic();
         summondb.NewRoom();
     }
     public void TeleportSkill(int x, int y){

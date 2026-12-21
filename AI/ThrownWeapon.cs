@@ -26,7 +26,7 @@ public class ThrownWeapon : MonoBehaviour
         return true;
     }
     static void TryThrow(Player p, HoldingWeapons hand, ControllerButton button){
-        if(CanThrow(hand.weapon) && !hand.isOnCooldown && button.isPressedOnce("throw"))ThrowHand(p, hand); // a boomerang still out can't
+        if(CanThrow(hand.weapon) && !hand.isLocked && !hand.isOnCooldown && button.isPressedOnce("throw"))ThrowHand(p, hand); // a boomerang still out can't
     }
     public static bool CanThrow(Weapon w)=>w!=null && w.throwSettings.canThrow && w!=PrefabDatabase.Instance.fist && w.type!=WeaponType.CQC; // fist can't
     public static void ThrowHand(Player p, HoldingWeapons hand){ // where it looks

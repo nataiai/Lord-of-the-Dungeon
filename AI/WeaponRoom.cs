@@ -25,6 +25,8 @@ public class WeaponRoom : MonoBehaviour
     public float spacing = 1;
     [Tooltip("Seconds to walk there. Still not there: they take it from where they are")]
     public float walkTime = 8;
+    [Tooltip("Seconds they can't swap or throw it, deaths too. 0 = until the next vote. Off: Experimental > lockVoted")]
+    [Min(0)] public float lockTime;
     ChatVote vote;
     bool holding, done; // holding: the players do nothing by themselves
     readonly List<GameObject> ghosts = new(); // one per player
@@ -109,7 +111,7 @@ public class WeaponRoom : MonoBehaviour
             walking = false;
             for(int i=0;i<players.Length;i++){
                 var p = players[i];
-                Vector2 goal = to + Vector2.right*spacing*(i-(players.Length-1)/2f);
+                Vector2 goal = GameManager.Instance.SideBySide(to, spacing, i);
                 bool there = Vector2.Distance(p.center, goal)<reach;
                 p.forceWalk = there ? Vector2.zero : PathFinding.Direction(p.center, goal, bounds, p.bodyCollider);
                 if(!there)walking = true;
@@ -121,8 +123,7 @@ public class WeaponRoom : MonoBehaviour
         var hand = p.rWeapon;
         if(ThrownWeapon.CanThrow(hand.weapon))ThrownWeapon.ThrowHand(p, hand);
         else if(hand.weapon!=null && hand.weapon.type!=WeaponType.CQC)Loot.Drop(null, hand.weapon, p.transform);
-        hand.weapon = spot.weapon;
-        hand.lootScale = spot.image.transform.lossyScale;
+        hand.ForceEquip(spot.weapon, spot.image.transform.lossyScale, lockTime);
     }
     void Hold(Player p){ // like a dialogue: no walking, no attacks, no damage
         if(p.forceWalk==Vector2.zero)p.froze();
