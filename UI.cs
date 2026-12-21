@@ -25,6 +25,12 @@ public class UI : MonoBehaviour
     public string castText = "{0} +{1}: {2}!";
     [Tooltip("Seconds a cast stays on Chat Text")]
     public float castTextTime = 4;
+    [Tooltip("A room vote's box (Experimental > voteBox): where and how big, 1 = the whole screen")]
+    public Rect voteBox = new(.02f,.3f,.25f,.35f);
+    [Tooltip("Its first line: {0} seconds left. Then each option: {0} its name, {1} votes")]
+    public string voteBoxTitle = "VOTE {0:0}s", voteBoxLine = "{0}  {1}";
+    [Tooltip("Its letters, 1 = the screen's height")]
+    public float voteBoxLetters = .03f;
     TMP_Text dialogueTextLabel;
     string[] dialogueTextToShow;
     public float dialogueSpeed = 30; // typewriter: letters per second
@@ -110,6 +116,15 @@ public class UI : MonoBehaviour
         dialogueTextToShow=text;
         dialogueStart=Time.time;
         GameManager.Instance.controller.attackLeft.isPressedOnce("dialogue");
+    }
+    public bool inDialogue => dialogueTextToShow!=null && dialogueTextToShow.Length>0;
+    void OnGUI(){ // a room vote, for now
+        var v = ChatVote.current;
+        if(v==null || !Experimental.I.voteBox)return;
+        string t = string.Format(voteBoxTitle, v.timeLeft);
+        for(int i=0;i<v.options.Count;i++)t += "\n"+string.Format(voteBoxLine, v.options[i], v.Votes(i));
+        var style = new GUIStyle(GUI.skin.box){fontSize = (int)(voteBoxLetters*Screen.height), alignment = TextAnchor.UpperLeft};
+        GUI.Box(new Rect(voteBox.x*Screen.width, voteBox.y*Screen.height, voteBox.width*Screen.width, voteBox.height*Screen.height), t, style);
     }
     void UpdateDialogue(){
         if(dialogueTextToShow==null||dialogueTextToShow.Length==0){

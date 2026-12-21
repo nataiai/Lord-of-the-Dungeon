@@ -195,5 +195,12 @@ enemies    At the start each room gets that many, each on a different spot. Same
 Floor      PrefabDatabase > Floor Tiles: tiles that are walls, holes or spikes wherever they're painted, e.g. on Ground
 tiles      (AI/FloorTiles.cs, AI/Spike.cs). Not on a tilemap that has its own TilemapCollider2D.
            Walls are added to the room's InvisibleWall tilemap (Wall Map).
+Weapon     a room where chat votes the right hand weapon of every player (AI/WeaponRoom.cs, AI/ChatVote.cs). They walk in and can't move,
+vote       a dialogue shows the weapons, chat types a name (or "vote name"), time's up: a ghost flies into each player and walks it
+           to the winner, it throws its old weapon where it looks and takes the new one. The others vanish. Once per room.
+[SETUP]    add WeaponRoom to the DungeonRoom (sets Room Type weaponVote), fill Weapons, and put WeaponSpot objects in the room where
+           the weapons stand. A spot with a Weapon keeps it, an empty one gets one of the room's. Music: see a new Room Type above.
+[TWEAK]    WeaponRoom: dialogue, vote time, ghost, walk. Weapon > Title (what chat types), Description (the dialogue).
+           Experimental > Chat > autoVote (made-up chatters, weapons and / or skills), voteBox (the plain vote counts).
 Locked     a locked Door at a RoomTrigger locks the Door behind it in the next room too (same key); opening one opens both.
 doors      Hand-made map and procGen. [TWEAK] DungeonMap > Door Range: how near a RoomTrigger its Door is (0 = off).

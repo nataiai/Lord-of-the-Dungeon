@@ -1,0 +1,136 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+// Chat votes the players' right hand weapon (AI/CHANGELOG.md > Weapon vote):
+// they walk in and can't move, a dialogue shows the weapons, chat votes, a ghost flies into each player and walks it to the winner,
+// it throws its old weapon and takes the new one
+[RequireComponent(typeof(DungeonRoom))]
+public class WeaponRoom : MonoBehaviour
+{
+    [Tooltip("What the empty WeaponSpots in this room get, picked at random")]
+    public List<Weapon> weapons = new();
+    [Tooltip("The dialogue, before the weapons")]
+    [TextArea] public string[] intro = {"Those souls want to choose my weapon! Chat, type its name."};
+    [Tooltip("Then one for each weapon: {0} its name, {1} its Description")]
+    public string weaponText = "{0}: {1}";
+    [Tooltip("Seconds chat votes, after the dialogue (votes during it count too)")]
+    [Min(0)] public float voteTime = 30;
+    [Tooltip("Enemy Name of who flies into the players (GameManager's Summonable Enemy). Empty: nobody")]
+    public string ghostName = "ghost";
+    public float ghostSpeed = 4;
+    [Tooltip("This near the weapon is there")]
+    public float reach = .3f;
+    [Tooltip("Co-op: they stand this far apart at the weapon")]
+    public float spacing = 1;
+    [Tooltip("Seconds to walk there. Still not there: they take it from where they are")]
+    public float walkTime = 8;
+    ChatVote vote;
+    bool holding, done; // holding: the players do nothing by themselves
+    readonly List<GameObject> ghosts = new(); // one per player
+    Player[] players => GameManager.Instance.players;
+
+    void Reset()=>GetComponent<DungeonRoom>().roomType = RoomType.weaponVote; // added in the editor
+    void OnEnable()=>StartCoroutine(Run());
+    void OnDisable(){ // not done: starts again next time
+        vote?.Close();
+        foreach(var g in ghosts)if(g)Destroy(g);
+        ghosts.Clear();
+        if(holding)Release();
+    }
+    void Update(){if(holding)foreach(var p in players)Hold(p);}
+
+    IEnumerator Run(){
+        yield return null; // at the start: the game is ready, the other rooms are off
+        if(done)yield break;
+        var spots = Fill();
+        if(spots.Count==0)yield break;
+        holding = true;
+        var ui = GameManager.Instance.ui;
+        vote = new ChatVote(spots.ConvertAll(s=>s.weapon.label), voteTime);
+        ui.Dialogue(Texts(spots));
+        while(ui.inDialogue){vote.end = Time.time+voteTime; yield return null;}
+        while(vote.timeLeft>0)yield return null;
+        var spot = spots[vote.Winner()];
+        vote.Close();
+        ui.ShowText(spot.weapon.label);
+        yield return Ghosts(spot.transform.position);
+        yield return Walk(spot.transform.position);
+        foreach(var p in players)Take(p, spot);
+        foreach(var s in spots)s.Show(null);
+        SoundPlayer.PlaySound(SoundPlayer.instance.sd_pickup_wep);
+        done = true;
+        Release();
+    }
+    List<WeaponSpot> Fill(){ // every spot shows its weapon. Returns those that have one
+        var spots = new List<WeaponSpot>(GetComponentsInChildren<WeaponSpot>());
+        var left = weapons.FindAll(w=>w && !spots.Exists(s=>s.weapon==w)); // each weapon once
+        foreach(var s in spots){
+            var w = s.weapon;
+            if(!w && left.Count>0){w = left[Random.Range(0, left.Count)]; left.Remove(w);}
+            s.Show(w);
+        }
+        return spots.FindAll(s=>s.weapon);
+    }
+    string[] Texts(List<WeaponSpot> spots){
+        var t = new List<string>(intro);
+        foreach(var s in spots){
+            var w = s.weapon;
+            t.Add(string.IsNullOrEmpty(w.description) ? w.label : string.Format(weaponText, w.label, w.description));
+        }
+        return t.ToArray();
+    }
+    IEnumerator Ghosts(Vector3 from){ // one flies into each player
+        var ghost = GameManager.Instance.summonableEnemy.Find(e=>e && e.enemyData.enemyName.Trim().ToLowerInvariant()==ghostName.ToLowerInvariant());
+        if(!ghost)yield break;
+        foreach(var p in players)ghosts.Add(Ghost(ghost, from));
+        while(ghosts.Exists(g=>g)){
+            for(int i=0;i<ghosts.Count;i++){
+                var g = ghosts[i];
+                if(!g)continue;
+                g.transform.position = Vector2.MoveTowards(g.transform.position, players[i].center, ghostSpeed*Time.deltaTime);
+                if((Vector2)g.transform.position==players[i].center)Destroy(g);
+            }
+            yield return null;
+        }
+        ghosts.Clear();
+    }
+    GameObject Ghost(Enemy prefab, Vector3 at){ // only its looks: it doesn't fight, nothing hits it
+        var e = Instantiate(prefab, at, Quaternion.identity, transform);
+        e.gameObject.SetActive(true);
+        if(e.TryGetComponent(out Rigidbody2D rb))rb.simulated = false;
+        Destroy(e);
+        return e.gameObject;
+    }
+    IEnumerator Walk(Vector2 to){ // all together, side by side
+        var bounds = GameManager.Instance.currentRoom.bounds;
+        bool walking = true;
+        for(float t=0; walking && t<walkTime; t+=Time.deltaTime){
+            walking = false;
+            for(int i=0;i<players.Length;i++){
+                var p = players[i];
+                Vector2 goal = to + Vector2.right*spacing*(i-(players.Length-1)/2f);
+                bool there = Vector2.Distance(p.center, goal)<reach;
+                p.forceWalk = there ? Vector2.zero : PathFinding.Direction(p.center, goal, bounds, p.bodyCollider);
+                if(!there)walking = true;
+            }
+            yield return null;
+        }
+    }
+    void Take(Player p, WeaponSpot spot){
+        var hand = p.rWeapon;
+        if(ThrownWeapon.CanThrow(hand.weapon))ThrownWeapon.ThrowHand(p, hand);
+        else if(hand.weapon!=null && hand.weapon.type!=WeaponType.CQC)Loot.Drop(null, hand.weapon, p.transform);
+        hand.weapon = spot.weapon;
+        hand.lootScale = spot.image.transform.lossyScale;
+    }
+    void Hold(Player p){ // like a dialogue: no walking, no attacks, no damage
+        if(p.forceWalk==Vector2.zero)p.froze();
+        p.invincibleTime = Time.time+1;
+        p.lWeapon.lastUse = p.rWeapon.lastUse = Time.time;
+    }
+    void Release(){
+        holding = false;
+        foreach(var p in players)if(p)p.forceWalk = Vector2.zero;
+    }
+}

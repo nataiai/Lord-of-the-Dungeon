@@ -32,6 +32,7 @@ public abstract class Chat : MonoBehaviour
     public void addToDB(string username,string msg){
         msg = msg.Replace("\U000E0000",""); // Chatterino adds that to a repeat
         string[] words = msg.Split(' ', System.StringSplitOptions.RemoveEmptyEntries);
+        if(ChatVote.current!=null && ChatVote.current.Read(username,msg))return; // weapon vote (AI/WeaponRoom.cs)
         ChatSkill.Read(summondb.skills,username,Categorize(msg),msg); // skill votes (and who's active)
         switch(Categorize(msg)){
             case ChatType.summon: summondb.Add(username,new SummonCommand(words[1],username)); break;

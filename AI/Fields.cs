@@ -16,6 +16,11 @@ public partial class Experimental{
 }
 
 public partial class Weapon{
+    [Tooltip("Its name in a weapon vote, what chat types. Empty: the file's name")]
+    public string title;
+    public string label => string.IsNullOrEmpty(title) ? name : title;
+    [Tooltip("What the weapon vote's dialogue says about it. Empty: only its name")]
+    [TextArea] public string description;
     [Tooltip("Throw (AI/ThrownWeapon.cs): hold Throw (Q / gamepad X) + this weapon's button. Fist can't be thrown")]
     public ThrowSettings throwSettings = new();
 

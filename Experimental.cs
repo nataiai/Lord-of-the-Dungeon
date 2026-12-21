@@ -130,6 +130,16 @@ public partial class Experimental : MonoBehaviour{ // Weapons switches: AI/Field
     [ShowIf("chatSkills", true)]
     [Tooltip("Letters a skill word needs: 3 = \"ber\" votes berserk, \"b\" doesn't")]
     public int skillMinLetters = 3;
+    [Tooltip("Made-up chatters vote at random, to test or play alone. Weapons: weapon vote rooms. Skills: chat skills")]
+    public AutoVote autoVote;
+    [ShowIf("autoVote", AutoVote.Weapons)]
+    [Tooltip("Seconds between their votes in a weapon vote room")]
+    public float autoVoteEvery = 1;
+    [ShowIf("autoVote", AutoVote.Skills)]
+    [Tooltip("Seconds between their skill votes")]
+    public float autoSkillEvery = 15;
+    [Tooltip("The plain box with a room vote's counts, for now. Off: hidden (UI > Vote Box)")]
+    public bool voteBox = true;
 
     [Header("Inspector")]
     [Tooltip("On: [PlayModeOnly] fields show (and can be edited) while playing. Off: always hidden")]
