@@ -25,5 +25,5 @@ public class WeaponSpot : MonoBehaviour
         if(body){sr.sortingLayerID = body.sortingLayerID; sr.sortingOrder = body.sortingOrder-1;}
         return sr;
     }
-    void OnDrawGizmos(){Gizmos.color = Color.cyan; Gizmos.DrawWireSphere(transform.position, size);}
+    void OnDrawGizmos(){if(hideFlags!=HideFlags.None)return; Gizmos.color = Color.cyan; Gizmos.DrawWireSphere(transform.position, size);}
 }

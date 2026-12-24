@@ -36,29 +36,36 @@ public class WeaponRoom : MonoBehaviour
     readonly List<GameObject> ghosts = new(); // one per player
     Player[] players => GameManager.Instance.players;
 
-    // DungeonRoom.OnValidate: type weaponVote has a WeaponRoom, another type doesn't
+    // DungeonRoom.OnValidate: type weaponVote shows its WeaponRoom (made the first time), another type hides it, data kept
     public static void FollowType(DungeonRoom room){
 #if UNITY_EDITOR
         if(Fits(room))return;
-        UnityEditor.EditorApplication.delayCall += ()=>{ // OnValidate can't add or delete things itself
+        UnityEditor.EditorApplication.delayCall += ()=>{ // OnValidate can't add things itself
             if(!room || Fits(room))return;
             if(Application.isPlaying || UnityEditor.EditorUtility.IsPersistent(room))return; // a prefab file: when it's opened
-            if(room.roomType==RoomType.weaponVote)UnityEditor.Undo.AddComponent<WeaponRoom>(room.gameObject); // then Reset
-            else Remove(room);
+            if(room.GetComponent<WeaponRoom>())Show(room, room.roomType==RoomType.weaponVote);
+            else UnityEditor.Undo.AddComponent<WeaponRoom>(room.gameObject); // then Reset
         };
 #endif
     }
 #if UNITY_EDITOR
-    static bool Fits(DungeonRoom room)=>(room.roomType==RoomType.weaponVote)==(room.GetComponent<WeaponRoom>()!=null);
-    static void Remove(DungeonRoom room){
+    static bool Fits(DungeonRoom room){
+        var w = room.GetComponent<WeaponRoom>();
+        bool shown = w && w.hideFlags==HideFlags.None;
+        return shown==(room.roomType==RoomType.weaponVote);
+    }
+    static void Show(DungeonRoom room, bool show){
+        Flag(room.GetComponent<WeaponRoom>(), show ? HideFlags.None : HideFlags.HideInInspector);
         foreach(var s in room.GetComponentsInChildren<WeaponSpot>(true)){
             if(s.GetComponentInParent<DungeonRoom>(true)!=room)continue; // a room inside it
-            if(UnityEditor.PrefabUtility.IsPartOfPrefabInstance(s))continue; // only its prefab can delete it
+            Flag(s, show ? HideFlags.None : HideFlags.HideInInspector);
             bool plain = s.transform.childCount==0 && s.GetComponents<Component>().Length==2; // Transform, WeaponSpot
-            UnityEditor.Undo.DestroyObjectImmediate(plain ? s.gameObject : s); // your own object stays
+            if(plain)Flag(s.gameObject, show ? HideFlags.None : HideFlags.HideInHierarchy); // your own object stays in sight
         }
-        UnityEditor.Undo.DestroyObjectImmediate(room.GetComponent<WeaponRoom>());
+        UnityEditor.ActiveEditorTracker.sharedTracker.ForceRebuild(); // the Inspector now
+        UnityEditor.EditorApplication.DirtyHierarchyWindowSorting();
     }
+    static void Flag(Object o, HideFlags flags){o.hideFlags = flags; UnityEditor.EditorUtility.SetDirty(o);}
     const int newSpots = 3;
     void Reset(){ // added: ready to try
         var room = GetComponent<DungeonRoom>();
