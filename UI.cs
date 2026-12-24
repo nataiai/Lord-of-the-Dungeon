@@ -129,6 +129,11 @@ public class UI : MonoBehaviour
         dialogueStart=dialogueTyped=Time.time;
         GameManager.Instance.controller.attackLeft.isPressedOnce("dialogue");
     }
+    public float DialogueTime(string[] text){ // seconds, when nobody skips
+        float t = 0;
+        foreach(var line in text)t += line.Length/dialogueSpeed+dialogueWait;
+        return t;
+    }
     public bool inDialogue => dialogueTextToShow!=null && dialogueTextToShow.Length>0;
     void OnGUI(){ // a fade, a room vote, for now
         if(fade>0){

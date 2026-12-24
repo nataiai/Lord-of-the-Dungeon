@@ -22,9 +22,10 @@ public class WeaponRoom : MonoBehaviour
     [Min(0)] public float voteTime = 30;
     [Tooltip("Enemy Name of who flies into the players (GameManager's Summonable Enemy). Empty: nobody")]
     public string ghostName = "ghost";
-    [Tooltip("Where the ghost appears. Empty: the room's middle")]
+    [Tooltip("The side the ghost comes from. Empty: the room's middle. It starts as far as its speed (its Enemy data) needs, outside the room too")]
     public Transform ghostSpot;
-    public float ghostSpeed = 4;
+    [Tooltip("Seconds its dialogue still has when it's in the body")]
+    public float ghostEarly = 1;
     [Tooltip("Co-op: they stand this far apart at the weapon")]
     public float spacing = 1;
     [Tooltip("Seconds to fade out, then in again at the weapon")]
@@ -109,10 +110,10 @@ public class WeaponRoom : MonoBehaviour
         }
         holding = true;
         var ui = GameManager.Instance.ui;
-        ShowGhosts(ghostSpot ? ghostSpot.position : room.bounds.center);
-        ui.Dialogue(System.Array.ConvertAll(ghostText, t=>t.Replace("{0}", spots.Count.ToString())), canSkip);
+        var text = System.Array.ConvertAll(ghostText, t=>t.Replace("{0}", spots.Count.ToString()));
+        ui.Dialogue(text, canSkip);
+        yield return Ghosts(ghostSpot ? ghostSpot.position : room.bounds.center, ui.DialogueTime(text)-ghostEarly);
         while(ui.inDialogue)yield return null;
-        yield return EnterBodies();
         vote = new ChatVote(spots.ConvertAll(s=>s.weapon.label), voteTime);
         ui.Dialogue(Texts(spots), canSkip);
         while(ui.inDialogue){vote.end = Time.time+voteTime; yield return null;}
@@ -144,16 +145,16 @@ public class WeaponRoom : MonoBehaviour
         foreach(var s in spots)if(!string.IsNullOrEmpty(s.weapon.description))t.Add(string.Format(weaponText, s.weapon.label, s.weapon.description));
         return t.ToArray();
     }
-    void ShowGhosts(Vector2 at){ // one per player
+    IEnumerator Ghosts(Vector2 from, float time){ // one flies into each player, there after time
         var ghost = GameManager.Instance.summonableEnemy.Find(e=>e && e.enemyData.enemyName.Trim().ToLowerInvariant()==ghostName.ToLowerInvariant());
-        if(ghost)for(int i=0;i<players.Length;i++)ghosts.Add(Ghost(ghost, GameManager.Instance.SideBySide(at, spacing, i)));
-    }
-    IEnumerator EnterBodies(){ // each flies into its player
+        if(!ghost)yield break;
+        float speed = ghost.enemyData.initSpeed;
+        foreach(var p in players)ghosts.Add(Ghost(ghost, p.center + (from-p.center).normalized*speed*Mathf.Max(time,0)));
         while(ghosts.Exists(g=>g)){
             for(int i=0;i<ghosts.Count;i++){
                 var g = ghosts[i];
                 if(!g)continue;
-                g.transform.position = Vector2.MoveTowards(g.transform.position, players[i].center, ghostSpeed*Time.deltaTime);
+                g.transform.position = Vector2.MoveTowards(g.transform.position, players[i].center, speed*Time.deltaTime);
                 if((Vector2)g.transform.position==players[i].center)Destroy(g);
             }
             yield return null;
