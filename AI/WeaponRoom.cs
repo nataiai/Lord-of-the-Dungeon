@@ -27,6 +27,10 @@ public class WeaponRoom : MonoBehaviour
     public float walkTime = 8;
     [Tooltip("Seconds they can't swap or throw it, deaths too. 0 = until the next vote. Off: Experimental > lockVoted")]
     [Min(0)] public float lockTime;
+    [Tooltip("On: every door in the room opens once they have the weapon (not locked ones)")]
+    public bool openAllDoors = true;
+    [Tooltip("Once they have the weapon")]
+    public UnityEngine.Events.UnityEvent onPicked;
     ChatVote vote;
     bool holding, done; // holding: the players do nothing by themselves
     readonly List<GameObject> ghosts = new(); // one per player
@@ -85,9 +89,13 @@ public class WeaponRoom : MonoBehaviour
 
     IEnumerator Run(){
         yield return null; // at the start: the game is ready, the other rooms are off
-        if(done || GetComponent<DungeonRoom>().roomType!=RoomType.weaponVote)yield break; // another type: off
-        var spots = Fill();
-        if(spots.Count==0)yield break;
+        var room = GetComponent<DungeonRoom>();
+        if(room.roomType!=RoomType.weaponVote)yield break; // another type: off
+        var spots = done ? new List<WeaponSpot>() : Fill();
+        if(spots.Count==0){ // nothing to vote: not stuck in here
+            if(openAllDoors)room.OpenDoors();
+            yield break;
+        }
         holding = true;
         var ui = GameManager.Instance.ui;
         vote = new ChatVote(spots.ConvertAll(s=>s.weapon.label), voteTime);
@@ -104,6 +112,8 @@ public class WeaponRoom : MonoBehaviour
         SoundPlayer.PlaySound(SoundPlayer.instance.sd_pickup_wep);
         done = true;
         Release();
+        if(openAllDoors)room.OpenDoors();
+        onPicked?.Invoke();
     }
     List<WeaponSpot> Fill(){ // every spot shows its weapon. Returns those that have one
         var spots = new List<WeaponSpot>(GetComponentsInChildren<WeaponSpot>());

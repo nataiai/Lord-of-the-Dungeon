@@ -42,6 +42,10 @@ public class DungeonRoom : MonoBehaviour
         if(!isActiveAndEnabled || e==null || e.IsConditionTrue())return;
         foreach(var d in GetComponentsInChildren<Door>(true))if(d.isOpen){d.CloseDoor(); trapped.Add(d);}
     }
+    public void OpenDoors(){ // not locked ones
+        foreach(var d in GetComponentsInChildren<Door>())if(!d.isOpen && !Lock.IsLocked(d.keyId))d.OpenDoor();
+        PathFinding.Invalidate();
+    }
     public void ResetRoom(){ // the player died, the room is hidden
         foreach(var d in trapped)if(d)d.OpenNow();
         trapped.Clear();

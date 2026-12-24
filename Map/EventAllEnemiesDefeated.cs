@@ -14,9 +14,7 @@ public class EventAllEnemiesDefeated : MonoBehaviour
         if (IsConditionTrue())
         {
             onAllEnemiesDefeated?.Invoke();
-            if(openAllDoors)
-                foreach(var d in GetComponentInParent<DungeonRoom>().GetComponentsInChildren<Door>())
-                    if(!d.isOpen && !Lock.IsLocked(d.keyId))d.OpenDoor();
+            if(openAllDoors)GetComponentInParent<DungeonRoom>().OpenDoors();
             PathFinding.Invalidate(); // doors opened
             print("ALL ENEMIES DEFEATED!");
             SoundPlayer.PlaySound(SoundPlayer.instance.sd_door_open);
