@@ -13,7 +13,7 @@ public class WeaponRoom : MonoBehaviour
     [Tooltip("The dialogue when the ghost is there: {0} how many weapons. Empty: none")]
     [TextArea] public string[] ghostText = {"Wow, {0} weapons. Let's hoard them all."};
     [Tooltip("The dialogue once it's in the body: {0} the weapons' names")]
-    [TextArea] public string chooseText = "I got the body. It'd be a shame if its hand were nailed to one of these. Which should I choose: {0}?";
+    [TextArea] public string chooseText = "I got the body. It'd be a shame if its hand got nailed to one of these. Which should I choose: {0}?";
     [Tooltip("Then one for each weapon with a Description: {0} its name, {1} the Description")]
     public string weaponText = "{0}: {1}";
     [Tooltip("On: the player can press through these dialogues. Off: they go on by themselves (UI > Dialogue Wait)")]
