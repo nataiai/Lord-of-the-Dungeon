@@ -32,9 +32,13 @@ public class WeaponRoom : MonoBehaviour
     public Vector2 voteOffset = new(0,-1);
     [Tooltip("Around: seconds for each weapon, the way there too")]
     [Min(.1f)] public float aroundTime = 3;
-    [Tooltip("The struggle, from the ghost in the body to the weapon in the hand: seconds the player walks by itself, then seconds the ghost walks it. Player 0: only the ghost")]
-    [Min(0)] public float playerTurn = .2f, ghostTurn = .3f;
-    [Tooltip("Seconds to turn from one's way to the other's. 0 = at once")]
+    [Tooltip("The struggle, from the ghost in the body to the weapon in the hand: how much of the walk is the ghost's. 1 = all, .5 = even, under it the player gets away")]
+    [Range(0,1)] public float ghostPull = .6f;
+    [Tooltip("The pull goes up and down by about this much, never evenly. 0 = always the same")]
+    [Range(0,1)] public float pullVary = .4f;
+    [Tooltip("How fast it goes up and down")]
+    [Min(0)] public float pullSpeed = 1.5f;
+    [Tooltip("Seconds to turn to a new way. 0 = at once")]
     [Min(0)] public float smooth = .2f;
     [Tooltip("Co-op: they stand this far apart at the weapon")]
     public float spacing = 1;
@@ -212,20 +216,21 @@ public class WeaponRoom : MonoBehaviour
     }
     bool Steer(Vector2 to){ // all together, side by side. true: they are there
         var bounds = GameManager.Instance.currentRoom.bounds;
-        bool all = true, playersTurn = Time.time%(playerTurn+ghostTurn)<playerTurn;
+        bool all = true;
         for(int i=0;i<players.Length;i++){
             var p = players[i];
             Vector2 goal = GameManager.Instance.SideBySide(to, spacing, i);
             float far = Vector2.Distance(p.center, goal);
-            bool there = far<reach, struggles = playersTurn && p.controller.movement!=Vector2.zero;
-            var way = struggles ? Vector2.ClampMagnitude(p.controller.movement,1) : PathFinding.Direction(p.center, goal, bounds, p.bodyCollider);
-            if(there && !struggles)way *= far/reach; // slows down, no stop at once
+            bool there = far<reach, struggles = p.controller.movement!=Vector2.zero;
+            var way = PathFinding.Direction(p.center, goal, bounds, p.bodyCollider)*Mathf.Min(far/reach, 1);
+            if(struggles)way = Vector2.Lerp(Vector2.ClampMagnitude(p.controller.movement,1), way, Pull(i));
             p.forceWalk = Vector2.Lerp(p.forceWalk, way, smooth>0 ? 1-Mathf.Exp(-Time.deltaTime/smooth) : 1);
-            if(there && !struggles && p.forceWalk.magnitude<.1f)p.forceWalk = Vector2.zero;
+            if(there && !struggles)p.forceWalk = Vector2.zero; // stops, no sliding past it and back
             if(!there)all = false;
         }
         return all;
     }
+    float Pull(int player)=>ghostPull + pullVary*(2*Mathf.PerlinNoise(Time.time*pullSpeed, player+.5f)-1); // each player its own
     void Take(Player p, WeaponSpot spot){
         var hand = p.rWeapon;
         if(ThrownWeapon.CanThrow(hand.weapon))ThrownWeapon.ThrowHand(p, hand);

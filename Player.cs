@@ -115,7 +115,7 @@ public class Player : Character
         movement = Vector2.ClampMagnitude(controller.movement,1);
         if(Experimental.I.stopMoveOnAttack && attackState)movement = Vector2.zero;
         if(forceWalk!=Vector2.zero)movement = forceWalk;
-        if(Experimental.I.lookFollowMovement){if(isMoving)looking = movement;}
+        if(Experimental.I.lookFollowMovement){if(isMoving)looking = controller.movement!=Vector2.zero ? controller.movement : movement;}
         else if(controller.looking.magnitude>0)looking = controller.looking;
         else if(!isLooking)looking = movement;
         float recover = 8*Floating.Friction(this);
