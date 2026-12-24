@@ -4,7 +4,7 @@ using UnityEngine;
 
 // Chat votes the players' right hand weapon (AI/CHANGELOG.md > Weapon vote):
 // they walk in and can't move, a ghost comes, flies into each player and asks which weapon, chat votes,
-// they walk to the winner, throw the old weapon and take the new one
+// they throw the old weapon, walk to the winner and take it
 public enum VoteWalk{Stay,Closer,Around}
 [RequireComponent(typeof(DungeonRoom))]
 public class WeaponRoom : GhostRoom
@@ -120,6 +120,7 @@ public class WeaponRoom : GhostRoom
         var spot = spots[vote.Winner()];
         vote.Close();
         ui.ShowText(spot.weapon.label);
+        foreach(var p in players)Throw(p);
         yield return Walk(spot.transform.position);
         foreach(var p in players)Take(p, spot);
         foreach(var s in spots)s.Show(null);
@@ -151,11 +152,15 @@ public class WeaponRoom : GhostRoom
         foreach(var s in around)sum += (Vector2)s.transform.position;
         return sum/around.Count;
     }
-    void Take(Player p, WeaponSpot spot){
+    void Throw(Player p){
         var hand = p.rWeapon;
         if(ThrownWeapon.CanThrow(hand.weapon))ThrownWeapon.ThrowHand(p, hand);
         else if(hand.weapon!=null && hand.weapon.type!=WeaponType.CQC)Loot.Drop(null, hand.weapon, p.transform);
-        hand.ForceEquip(spot.weapon, spot.image.transform.lossyScale, lockTime);
+        hand.ForceEquip(PrefabDatabase.Instance.fist, default, walkTime); // locked: it doesn't pick it up again on the way
+    }
+    void Take(Player p, WeaponSpot spot){
+        Throw(p); // lockVoted off: it may have picked one up
+        p.rWeapon.ForceEquip(spot.weapon, spot.image.transform.lossyScale, lockTime);
     }
     protected override void Release(){
         around = null;

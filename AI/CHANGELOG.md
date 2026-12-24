@@ -211,7 +211,7 @@ tiles      (AI/FloorTiles.cs, AI/Spike.cs). Not on a tilemap that has its own Ti
            Walls are added to the room's InvisibleWall tilemap (Wall Map).
 Weapon     a room where chat votes the right hand weapon of every player (AI/WeaponRoom.cs, AI/ChatVote.cs). They walk in and can't move,
 vote       a ghost appears (Ghost Text), flies into each player and asks which weapon (Choose Text). Chat types a name (or "vote name"),
-           time's up: they walk to the winner, throw the old weapon where they look and take the new one. The others vanish. Once per room.
+           time's up: they throw the old weapon where they look, walk to the winner and take it. The others vanish. Once per room.
 [SETUP]    DungeonRoom > Room Type: weaponVote. It gets a WeaponRoom with every weapon (no keys) and 3 WeaponSpots in its middle: take out
            weapons, move / add spots to where they should stand. Another type: hidden and off, back as they were with weaponVote. A spot with a Weapon keeps it, an empty one gets one of the room's. Music: see a new Room Type above.
            It can't be swapped or thrown until the next vote, or for Lock Time seconds; a death keeps it. (Experimental > Weapons > lockVoted)
