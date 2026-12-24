@@ -33,6 +33,7 @@ public abstract class GhostRoom : MonoBehaviour
     readonly List<GameObject> ghosts = new(); // one per player
     float ghostAlpha;
     protected Player[] players => GameManager.Instance.players;
+    public abstract bool traps{get;} // DungeonRoom.Trap: its doors close behind them
 
     protected virtual void OnDisable(){
         foreach(var g in ghosts)if(g)Destroy(g);

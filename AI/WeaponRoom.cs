@@ -27,7 +27,7 @@ public class WeaponRoom : GhostRoom
     [Min(.1f)] public float aroundTime = 3;
     [Tooltip("Seconds they can't swap or throw it, deaths too. 0 = until the next vote. Off: Experimental > lockVoted")]
     [Min(0)] public float lockTime;
-    [Tooltip("On: every door in the room opens once they have the weapon (not locked ones)")]
+    [Tooltip("On: every door in the room opens once they have the weapon (not locked ones). Off: only those that closed behind them")]
     public bool openAllDoors = true;
     [Tooltip("Once they have the weapon")]
     public UnityEngine.Events.UnityEvent onPicked;
@@ -35,6 +35,7 @@ public class WeaponRoom : GhostRoom
     bool done;
     List<WeaponSpot> around; // not null: they walk by voteWalk
     float aroundStart;
+    public override bool traps => !done && GetComponent<DungeonRoom>().roomType==RoomType.weaponVote;
 
     // DungeonRoom.OnValidate: type weaponVote shows its WeaponRoom (made the first time), another type hides it, data kept
     public static void FollowType(DungeonRoom room){
@@ -101,7 +102,8 @@ public class WeaponRoom : GhostRoom
         if(room.roomType!=RoomType.weaponVote)yield break; // another type: off
         var spots = done ? new List<WeaponSpot>() : Fill();
         if(spots.Count==0){ // nothing to vote: not stuck in here
-            if(openAllDoors)room.OpenDoors();
+            done = true;
+            room.OpenDoors(openAllDoors);
             yield break;
         }
         var ui = GameManager.Instance.ui;
@@ -123,7 +125,7 @@ public class WeaponRoom : GhostRoom
         SoundPlayer.PlaySound(SoundPlayer.instance.sd_pickup_wep);
         done = true;
         Release();
-        if(openAllDoors)room.OpenDoors();
+        room.OpenDoors(openAllDoors);
         onPicked?.Invoke();
     }
     List<WeaponSpot> Fill(){ // every spot shows its weapon. Returns those that have one

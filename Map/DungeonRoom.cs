@@ -41,11 +41,12 @@ public class DungeonRoom : MonoBehaviour
     public void Copy(Transform hidden){if(resetOnDeath)original = Instantiate(this, transform.position, transform.rotation, hidden);} // DungeonMap.Start
     public void Trap(){ // walked in: its open doors close till its enemies are gone
         var e = GetComponentInChildren<EventAllEnemiesDefeated>();
-        if(!isActiveAndEnabled || e==null || e.IsConditionTrue())return;
+        bool ghost = TryGetComponent(out GhostRoom g) && g.traps;
+        if(!isActiveAndEnabled || !ghost && (e==null || e.IsConditionTrue()))return;
         foreach(var d in GetComponentsInChildren<Door>(true))if(d.isOpen){d.CloseDoor(); trapped.Add(d);}
     }
-    public void OpenDoors(){ // not locked ones
-        foreach(var d in GetComponentsInChildren<Door>())if(!d.isOpen && !Lock.IsLocked(d.keyId))d.OpenDoor();
+    public void OpenDoors(bool all=true){ // not locked ones. !all: only those Trap closed
+        foreach(var d in GetComponentsInChildren<Door>())if(!d.isOpen && (all || trapped.Contains(d)) && !Lock.IsLocked(d.keyId))d.OpenDoor();
         PathFinding.Invalidate();
     }
     public void ResetRoom(){ // the player died, the room is hidden
