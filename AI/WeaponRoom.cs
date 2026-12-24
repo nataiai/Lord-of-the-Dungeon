@@ -11,9 +11,9 @@ public class WeaponRoom : MonoBehaviour
     [Tooltip("What the empty WeaponSpots in this room get, picked at random")]
     public List<Weapon> weapons = new();
     [Tooltip("The dialogue when the ghost is there. Empty: none")]
-    [TextArea] public string[] ghostText = {"Oh ghost, come here"};
+    [TextArea] public string[] ghostText = {"Wow, {.Count()} weapons. Let's hoarde them all."};
     [Tooltip("The dialogue once it's in the body: {0} the weapons' names")]
-    [TextArea] public string chooseText = "I got the body, what should I choose between {0}?";
+    [TextArea] public string chooseText = "I got the body, it'd be a shame if its hand was nailed to one of these, what should I choose between {0}?";
     [Tooltip("Then one for each weapon with a Description: {0} its name, {1} the Description")]
     public string weaponText = "{0}: {1}";
     [Tooltip("On: the player can press through these dialogues. Off: they go on by themselves (UI > Dialogue Wait)")]
