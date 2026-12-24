@@ -12,12 +12,10 @@ public class WeaponRoom : MonoBehaviour
     public List<Weapon> weapons = new();
     [Tooltip("The dialogue when the ghost is there: {0} how many weapons. Empty: none")]
     [TextArea] public string[] ghostText = {"Wow, {0} weapons. Let's hoard them all."};
-    [Tooltip("The dialogue once it's in the body: {0} the weapons' names")]
+    [Tooltip("The dialogue once it's in the body, it stays until the vote is over: {0} the weapons' names")]
     [TextArea] public string chooseText = "I got the body. It'd be a shame if its hand got nailed to one of these. Which should I choose: {0}?";
-    [Tooltip("Then one for each weapon with a Description: {0} its name, {1} the Description")]
+    [Tooltip("Before it, one for each weapon with a Description: {0} its name, {1} the Description")]
     public string weaponText = "{0}: {1}";
-    [Tooltip("On: the player can press through these dialogues. Off: they go on by themselves (UI > Dialogue Wait)")]
-    public bool canSkip;
     [Tooltip("Seconds chat votes, after the dialogue (votes during it count too)")]
     [Min(0)] public float voteTime = 30;
     [Tooltip("Enemy Name of who flies into the players (GameManager's Summonable Enemy). Empty: nobody")]
@@ -111,13 +109,14 @@ public class WeaponRoom : MonoBehaviour
         holding = true;
         var ui = GameManager.Instance.ui;
         var text = System.Array.ConvertAll(ghostText, t=>t.Replace("{0}", spots.Count.ToString()));
-        ui.Dialogue(text, canSkip);
+        ui.Dialogue(text, false);
         yield return Ghosts(ghostSpot ? ghostSpot.position : room.bounds.center, ui.DialogueTime(text)-ghostEarly);
         while(ui.inDialogue)yield return null;
-        vote = new ChatVote(spots.ConvertAll(s=>s.weapon.label), voteTime);
-        ui.Dialogue(Texts(spots), canSkip);
-        while(ui.inDialogue){vote.end = Time.time+voteTime; yield return null;}
+        text = Texts(spots);
+        ui.Dialogue(text, false, true);
+        vote = new ChatVote(spots.ConvertAll(s=>s.weapon.label), ui.DialogueTime(text)+voteTime);
         while(vote.timeLeft>0)yield return null;
+        ui.Dialogue(null);
         var spot = spots[vote.Winner()];
         vote.Close();
         ui.ShowText(spot.weapon.label);
@@ -141,8 +140,9 @@ public class WeaponRoom : MonoBehaviour
         return spots.FindAll(s=>s.weapon);
     }
     string[] Texts(List<WeaponSpot> spots){
-        var t = new List<string>{chooseText.Replace("{0}", string.Join(", ", spots.ConvertAll(s=>s.weapon.label)))};
+        var t = new List<string>();
         foreach(var s in spots)if(!string.IsNullOrEmpty(s.weapon.description))t.Add(string.Format(weaponText, s.weapon.label, s.weapon.description));
+        t.Add(chooseText.Replace("{0}", string.Join(", ", spots.ConvertAll(s=>s.weapon.label))));
         return t.ToArray();
     }
     IEnumerator Ghosts(Vector2 from, float time){ // one flies into each player, there after time
@@ -197,5 +197,6 @@ public class WeaponRoom : MonoBehaviour
     void Release(){
         holding = false;
         GameManager.Instance.ui.fade = 0;
+        GameManager.Instance.ui.Dialogue(null);
     }
 }

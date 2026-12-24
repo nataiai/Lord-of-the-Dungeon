@@ -44,7 +44,7 @@ public class UI : MonoBehaviour
     [Tooltip("A dialogue that can't be skipped: seconds a line stays once it's all there")]
     public float dialogueWait = 2;
     float dialogueStart, dialogueTyped; // dialogueTyped: when the line was all there
-    bool dialogueSkip;
+    bool dialogueSkip, dialogueStay;
     TMP_Text enemyNameTextLabel;
     Coroutine d_hide;
     Image leftFill, rightFill;
@@ -123,9 +123,10 @@ public class UI : MonoBehaviour
         if(charge)charge.fillAmount=hand.getChargePercent();
         if(icon && hand.weapon!=null)icon.sprite = hand.weapon.uiWep;
     }
-    public void Dialogue(string[] text, bool canSkip=true){ // !canSkip: goes on by itself
+    public void Dialogue(string[] text, bool canSkip=true, bool stay=false){ // !canSkip: goes on by itself. stay: the last line, until Dialogue(null)
         dialogueTextToShow=text;
         dialogueSkip=canSkip;
+        dialogueStay=stay;
         dialogueStart=dialogueTyped=Time.time;
         GameManager.Instance.controller.attackLeft.isPressedOnce("dialogue");
     }
@@ -166,6 +167,7 @@ public class UI : MonoBehaviour
         bool pressed = GameManager.Instance.controller.attackLeft.isPressedOnce("dialogue"); // too early: that press is used up
         if(dialogueSkip ? pressed && since>=dialogueCooldown : typed && since>=dialogueWait){
             if(!typed){dialogueStart-=9999;return;}
+            if(dialogueStay && dialogueTextToShow.Length==1)return;
             dialogueStart=dialogueTyped=Time.time;
             if(dialogueTextToShow.Length==1)dialogueTextToShow=null;
             else dialogueTextToShow = dialogueTextToShow[1..];
