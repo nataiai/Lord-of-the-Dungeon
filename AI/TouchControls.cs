@@ -13,7 +13,7 @@ public class TouchControls : MonoBehaviour
     [Tooltip("Skill buttons, shown while Experimental.skillKeys is on: a tap votes like the number keys (no chat needed)")]
     public ChatType[] skillButtons = {ChatType.floating, ChatType.earthquake};
 
-    RectTransform stickBase, knob, L, R, throwBtn, mapBtn, godBtn;
+    RectTransform stickBase, knob, L, R, throwBtn, mapBtn, godBtn, restartBtn;
     RectTransform[] skillBtns;
     GameObject canvasObj;
     Canvas canvas;
@@ -40,6 +40,7 @@ public class TouchControls : MonoBehaviour
         throwBtn = Circle("Throw", new Vector2(130,520), s*.8f, Vector2.zero); // above the stick thumb
         mapBtn = Circle("Map", new Vector2(-90,-280), s*.5f, Vector2.one); // under the mini map
         godBtn = Circle("God", new Vector2(-90,-390), s*.5f, Vector2.one);
+        restartBtn = Circle("Restart", new Vector2(-90,-500), s*.5f, Vector2.one);
         skillBtns = new RectTransform[skillButtons.Length];
         for(int i=0;i<skillBtns.Length;i++)skillBtns[i] = Circle(skillButtons[i].ToString(), new Vector2(-380-220*i, 380-110*i), s*.7f);
         stickBase = Circle("", Vector2.zero, stickRadius*2, Vector2.zero);
@@ -56,6 +57,7 @@ public class TouchControls : MonoBehaviour
         l = r = th = m = false;
         foreach(var b in skillBtns)b.gameObject.SetActive(Experimental.I.chatSkills && Experimental.I.skillKeys);
         godBtn.gameObject.SetActive(Experimental.I.godMode);
+        restartBtn.gameObject.SetActive(Experimental.I.restart);
         bool stickHeld = false;
         foreach(var t in ts.touches){
             if(!t.press.isPressed)continue;
@@ -72,6 +74,7 @@ public class TouchControls : MonoBehaviour
             else if(On(throwBtn,p))th = true;
             else if(On(mapBtn,p))m = true;
             else if(On(godBtn,p)){if(t.press.wasPressedThisFrame)GameManager.Instance.player.ToggleGod();}
+            else if(On(restartBtn,p)){if(t.press.wasPressedThisFrame)GameManager.Instance.Restart();}
             else if(skill>=0){if(t.press.wasPressedThisFrame)Vote(skillButtons[skill]);}
             else if(stickId<0 && p.x<Screen.width/2){stickId = id; stickStart = p; stickHeld = true; Drag(p);}
         }

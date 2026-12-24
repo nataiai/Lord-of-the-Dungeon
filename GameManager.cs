@@ -63,6 +63,7 @@ public class GameManager: MonoBehaviour{
         ChatSkill.Keys(summondb.skills); // test keys
         ChatVote.Auto(summondb.skills);
         if(Input.GetKeyDown(KeyCode.G))player.ToggleGod();
+        if(Input.GetKeyDown(KeyCode.R))Restart();
         var potion = summondb.GetPotionToSpawn(); // before GetToSpawn
         if(potion!=null)currentRoom.SpawnPotion(potion,TurnPos(potionTurn++),spawnRangeFromPlayer);
         var summon = summondb.GetToSpawn();
@@ -83,6 +84,12 @@ public class GameManager: MonoBehaviour{
         _connectOnce = true;
         chat.channel = Data.cn;
         if(!testWithoutChat && !UnifiedChat.TryConnect(Data.cn))chat.Connect();
+    }
+    public void Restart(){ // the scene again, a new map
+        if(!Experimental.I.restart)return;
+        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        PathFinding.Invalidate();
+        Destroy(gameObject); // it outlives its scene: the new one has its own
     }
     public void _re(){ // back to the first room
         map.currentRoom.gameObject.SetActive(false);

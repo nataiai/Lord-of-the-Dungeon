@@ -27,6 +27,8 @@ public partial class Experimental : MonoBehaviour{ // Weapons switches: AI/Field
     [ShowIf("godMode", true)]
     [Tooltip("God mode: the player's max HP, filled up when it turns on")]
     public int godHP = 20;
+    [Tooltip("R (phone: the Restart button) starts the scene again, with a new map (procGenSeed 0). Untick: neither does anything")]
+    public bool restart = true;
     [Tooltip("Turn the mouse off: no mouse aim or clicks")]
     public bool disableMouse = true;
     [Tooltip("On: hold a weapon button to charge its skill, let go to use it (AI/WeaponCharge.cs)")]

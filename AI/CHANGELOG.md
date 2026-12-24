@@ -73,6 +73,10 @@ Dialogue   [TWEAK] UI > Dialogue Cooldown: a press does nothing this long after 
 God mode   G (phone: the God button): every player hit does 100, max HP 20. Again: off. To test only.
 [TWEAK]    Experimental > Player > godMode (off: G and the button do nothing), godDamage, godHP
 
+Restart    R (phone: the Restart button): the scene again, a new map. Chat connects again by itself.
+[SETUP]    the scene has to be in Build Settings.
+[TWEAK]    Experimental > Player > restart (off: neither does anything), Map > procGenSeed (not 0: the same map each time)
+
 Mini map   top right all the time. M (gamepad Select): the big map, moved with the move keys / stick (player can't move or attack).
            Shows rooms you've been in (the one you're in brighter), doors (yellow = leads to a room you haven't been in),
            a ? just past each door to a room you haven't entered, and you (red). AI/MiniMap.cs, made by UI.Start.

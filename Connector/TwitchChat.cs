@@ -18,6 +18,7 @@ public class TwitchChat : Chat
         // chatters = new List<Chatter>();
     }
     
+    void OnDestroy(){if(irc)irc.OnChatMessage -= OnChatMessage;}
     public void Connect() => Connect(channel);
     public void Connect(string channel){
         if(UnifiedChat.KeepLexone(irc, channel))irc.OnChatMessage += OnChatMessage;
