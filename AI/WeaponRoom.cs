@@ -26,7 +26,7 @@ public class WeaponRoom : MonoBehaviour
     [Tooltip("Its dialogue ends when it's this many seconds from the player: it fades out on the way, gone when it gets there. Then the next dialogue")]
     [UnityEngine.Serialization.FormerlySerializedAs("ghostEarly")]
     public float ghostFade = 1;
-    [Tooltip("From the ghost's dialogue to the end of the vote. Stay: they stand where they came in. Closer: they walk to the weapons' middle. Around: from weapon to weapon")]
+    [Tooltip("Once the ghost is in the body, to the end of the vote. Stay: they stand where they came in. Closer: they walk to the weapons' middle. Around: from weapon to weapon")]
     public VoteWalk voteWalk = VoteWalk.Closer;
     [Tooltip("Closer, Around: they stand this far from it, so the dialogue doesn't cover it (y -1: just below)")]
     public Vector2 voteOffset = new(0,-1);
@@ -134,12 +134,12 @@ public class WeaponRoom : MonoBehaviour
         var ui = GameManager.Instance.ui;
         var text = System.Array.ConvertAll(ghostText, t=>t.Replace("{0}", spots.Count.ToString()));
         ui.Dialogue(text, false);
-        around = spots;
-        aroundStart = Time.time;
         yield return Ghosts(ghostSpot ? ghostSpot.position : room.bounds.center, ui.DialogueTime(text)+ghostFade);
         while(ui.inDialogue)yield return null;
         text = Texts(spots);
         ui.Dialogue(text, false, true);
+        around = spots;
+        aroundStart = Time.time;
         vote = new ChatVote(spots.ConvertAll(s=>s.weapon.label), ui.DialogueTime(text)+voteTime);
         while(vote.timeLeft>0)yield return null;
         ui.Dialogue(null);
@@ -176,7 +176,7 @@ public class WeaponRoom : MonoBehaviour
         var ghost = GameManager.Instance.summonableEnemy.Find(e=>e && e.enemyData.enemyName.Trim().ToLowerInvariant()==ghostName.ToLowerInvariant());
         if(!ghost)yield break;
         float speed = ghost.enemyData.initSpeed;
-        var ways = System.Array.ConvertAll(players, p=>(from-p.center).normalized*speed); // kept, wherever they walk
+        var ways = System.Array.ConvertAll(players, p=>(from-p.center).normalized*speed);
         foreach(var p in players)ghosts.Add(Ghost(ghost, SpriteCopy.Body(p)));
         for(float left=time; left>0; left-=Time.deltaTime){
             for(int i=0;i<ghosts.Count;i++)ghosts[i].transform.position = players[i].center + ways[i]*left;
