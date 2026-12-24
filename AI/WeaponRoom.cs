@@ -32,6 +32,8 @@ public class WeaponRoom : MonoBehaviour
     public Vector2 voteOffset = new(0,-1);
     [Tooltip("Around: seconds for each weapon, the way there too")]
     [Min(.1f)] public float aroundTime = 3;
+    [Tooltip("Closer, Around: they take turns, seconds the player walks by itself, then seconds the ghost walks it. Player 0: only the ghost")]
+    [Min(0)] public float playerTurn = .2f, ghostTurn = .3f;
     [Tooltip("Co-op: they stand this far apart at the weapon")]
     public float spacing = 1;
     [Tooltip("This near the weapon is there")]
@@ -110,7 +112,11 @@ public class WeaponRoom : MonoBehaviour
     }
     void Update(){
         if(!holding)return;
-        if(around!=null && voteWalk!=VoteWalk.Stay)Steer(VoteSpot()+voteOffset);
+        if(around!=null && voteWalk!=VoteWalk.Stay){
+            Steer(VoteSpot()+voteOffset);
+            if((Time.time-aroundStart)%(playerTurn+ghostTurn)<playerTurn)foreach(var p in players)
+                if(p.controller.movement!=Vector2.zero)p.forceWalk = Vector2.ClampMagnitude(p.controller.movement,1);
+        }
         foreach(var p in players)Hold(p);
     }
     void LateUpdate(){ // after the Animator: it may set the color

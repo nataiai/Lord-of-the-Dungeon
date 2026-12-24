@@ -216,7 +216,7 @@ vote       a ghost appears (Ghost Text), flies into each player and asks which w
            weapons, move / add spots to where they should stand. Another type: hidden and off, back as they were with weaponVote. A spot with a Weapon keeps it, an empty one gets one of the room's. Music: see a new Room Type above.
            It can't be swapped or thrown until the next vote, or for Lock Time seconds; a death keeps it. (Experimental > Weapons > lockVoted)
            Then the room's closed doors open (WeaponRoom > Open All Doors), and On Picked: anything else.
-[TWEAK]    WeaponRoom: dialogues (the question stays until the vote is over), vote time, ghost (Ghost Spot: its side, Ghost Fade; its speed is its Enemy data's), Vote Walk (once the ghost is in, until the vote is over: Stay, Closer to the weapons, Around them; Vote Offset, Around Time), walk, lock time. Weapon > Title (what chat types), Description (the dialogue).
+[TWEAK]    WeaponRoom: dialogues (the question stays until the vote is over), vote time, ghost (Ghost Spot: its side, Ghost Fade; its speed is its Enemy data's), Vote Walk (once the ghost is in, until the vote is over: Stay, Closer to the weapons, Around them; Vote Offset, Around Time; Player Turn, Ghost Turn: who walks, in turns), walk, lock time. Weapon > Title (what chat types), Description (the dialogue).
            Experimental > Chat > autoVote (made-up chatters, weapons and / or skills), voteBox (the plain vote counts).
 Locked     a locked Door at a RoomTrigger locks the Door behind it in the next room too (same key); opening one opens both.
 doors      Hand-made map and procGen. [TWEAK] DungeonMap > Door Range: how near a RoomTrigger its Door is (0 = off).
