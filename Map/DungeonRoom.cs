@@ -18,7 +18,7 @@ public class DungeonRoom : MonoBehaviour
     readonly List<Door> trapped = new();
     bool d_; // shown since the copy
 
-    void OnValidate(){gen.Validate(); if(!spawner || spawner.GetComponentInParent<DungeonRoom>(true) is DungeonRoom o && o!=this && o.transform.IsChildOf(transform))spawner = System.Array.Find(GetComponentsInChildren<Spawner>(true), s=>s.GetComponentInParent<DungeonRoom>(true)==this);} // empty: its child's, not a room inside it
+    void OnValidate(){gen.Validate(); if(roomType==RoomType.weaponVote)WeaponRoom.Init(this); if(!spawner || spawner.GetComponentInParent<DungeonRoom>(true) is DungeonRoom o && o!=this && o.transform.IsChildOf(transform))spawner = System.Array.Find(GetComponentsInChildren<Spawner>(true), s=>s.GetComponentInParent<DungeonRoom>(true)==this);} // empty: its child's, not a room inside it
     
     void OnEnable()=>d_ = true;
     public void ShowName(){if(!string.IsNullOrEmpty(roomName))GameManager.Instance.ui.ShowText(roomName);} // the player is in

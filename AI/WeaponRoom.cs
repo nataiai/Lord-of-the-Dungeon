@@ -32,7 +32,36 @@ public class WeaponRoom : MonoBehaviour
     readonly List<GameObject> ghosts = new(); // one per player
     Player[] players => GameManager.Instance.players;
 
-    void Reset()=>GetComponent<DungeonRoom>().roomType = RoomType.weaponVote; // added in the editor
+    // DungeonRoom.OnValidate: its type is weaponVote now
+    public static void Init(DungeonRoom room){
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.delayCall += ()=>{ // OnValidate can't add things itself
+            if(!room || room.roomType!=RoomType.weaponVote || room.GetComponent<WeaponRoom>())return;
+            if(Application.isPlaying || UnityEditor.EditorUtility.IsPersistent(room))return; // a prefab file: when it's opened
+            UnityEditor.Undo.AddComponent<WeaponRoom>(room.gameObject); // then Reset
+        };
+#endif
+    }
+#if UNITY_EDITOR
+    const int newSpots = 3;
+    void Reset(){ // added: ready to try
+        var room = GetComponent<DungeonRoom>();
+        room.roomType = RoomType.weaponVote;
+        foreach(var id in UnityEditor.AssetDatabase.FindAssets("t:Weapon")){
+            var w = UnityEditor.AssetDatabase.LoadAssetAtPath<Weapon>(UnityEditor.AssetDatabase.GUIDToAssetPath(id));
+            if(w && w.throwSettings.canThrow && !w.isKey)weapons.Add(w); // no fist, no keys
+        }
+        if(GetComponentInChildren<WeaponSpot>(true))return;
+        Vector3 middle = transform.position;
+        if(room.spawner && room.spawner.TryGetComponent(out UnityEngine.Tilemaps.Tilemap floor))middle = floor.transform.TransformPoint(floor.localBounds.center);
+        for(int i=0;i<newSpots;i++){
+            var spot = new GameObject("WeaponSpot "+(i+1), typeof(WeaponSpot));
+            UnityEditor.Undo.RegisterCreatedObjectUndo(spot, "weapon spots");
+            spot.transform.SetParent(transform);
+            spot.transform.position = middle + Vector3.right*2*spacing*(i-(newSpots-1)/2f);
+        }
+    }
+#endif
     void OnEnable()=>StartCoroutine(Run());
     void OnDisable(){ // not done: starts again next time
         vote?.Close();
@@ -44,7 +73,7 @@ public class WeaponRoom : MonoBehaviour
 
     IEnumerator Run(){
         yield return null; // at the start: the game is ready, the other rooms are off
-        if(done)yield break;
+        if(done || GetComponent<DungeonRoom>().roomType!=RoomType.weaponVote)yield break; // another type: off
         var spots = Fill();
         if(spots.Count==0)yield break;
         holding = true;
