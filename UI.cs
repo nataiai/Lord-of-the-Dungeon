@@ -39,7 +39,12 @@ public class UI : MonoBehaviour
     TMP_Text dialogueTextLabel;
     string[] dialogueTextToShow;
     public float dialogueSpeed = 30; // typewriter: letters per second
-    float dialogueStart;
+    [Tooltip("Seconds a press does nothing after a line starts, and again once it's all there: no skipping by accident")]
+    public float dialogueCooldown = .5f;
+    [Tooltip("A dialogue that can't be skipped: seconds a line stays once it's all there")]
+    public float dialogueWait = 2;
+    float dialogueStart, dialogueTyped; // dialogueTyped: when the line was all there
+    bool dialogueSkip;
     TMP_Text enemyNameTextLabel;
     Coroutine d_hide;
     Image leftFill, rightFill;
@@ -118,9 +123,10 @@ public class UI : MonoBehaviour
         if(charge)charge.fillAmount=hand.getChargePercent();
         if(icon && hand.weapon!=null)icon.sprite = hand.weapon.uiWep;
     }
-    public void Dialogue(string[] text){
+    public void Dialogue(string[] text, bool canSkip=true){ // !canSkip: goes on by itself
         dialogueTextToShow=text;
-        dialogueStart=Time.time;
+        dialogueSkip=canSkip;
+        dialogueStart=dialogueTyped=Time.time;
         GameManager.Instance.controller.attackLeft.isPressedOnce("dialogue");
     }
     public bool inDialogue => dialogueTextToShow!=null && dialogueTextToShow.Length>0;
@@ -149,9 +155,13 @@ public class UI : MonoBehaviour
         dialogueTextLabel.SetText(dialogueTextToShow[0]);
         int shown = (int)((Time.time-dialogueStart)*dialogueSpeed); // typewriter
         dialogueTextLabel.maxVisibleCharacters = shown;
-        if(GameManager.Instance.controller.attackLeft.isPressedOnce("dialogue")){
-            if(shown<dialogueTextToShow[0].Length){dialogueStart-=9999;return;}
-            dialogueStart=Time.time;
+        bool typed = shown>=dialogueTextToShow[0].Length;
+        if(!typed)dialogueTyped=Time.time;
+        float since = Time.time-(typed ? dialogueTyped : dialogueStart);
+        bool pressed = GameManager.Instance.controller.attackLeft.isPressedOnce("dialogue"); // too early: that press is used up
+        if(dialogueSkip ? pressed && since>=dialogueCooldown : typed && since>=dialogueWait){
+            if(!typed){dialogueStart-=9999;return;}
+            dialogueStart=dialogueTyped=Time.time;
             if(dialogueTextToShow.Length==1)dialogueTextToShow=null;
             else dialogueTextToShow = dialogueTextToShow[1..];
         }

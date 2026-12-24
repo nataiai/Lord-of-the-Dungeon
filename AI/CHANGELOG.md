@@ -67,6 +67,9 @@ Enemies    Experimental > Enemy reset, while you're out of their room (worked ou
 
 Doors      a knockback can't push a player on a door through it: it stops there, like at a wall.
 
+Dialogue   [TWEAK] UI > Dialogue Cooldown: a press does nothing this long after a line starts, and again once it's all there.
+           Dialogue Wait: how long a line stays in a dialogue that can't be skipped.
+
 God mode   G (phone: the God button): every player hit does 100, max HP 20. Again: off. To test only.
 [TWEAK]    Experimental > Player > godMode (off: G and the button do nothing), godDamage, godHP
 
@@ -213,7 +216,7 @@ vote       a ghost appears (Ghost Text), flies into each player and asks which w
            weapons, move / add spots to where they should stand. Another type: hidden and off, back as they were with weaponVote. A spot with a Weapon keeps it, an empty one gets one of the room's. Music: see a new Room Type above.
            It can't be swapped or thrown until the next vote, or for Lock Time seconds; a death keeps it. (Experimental > Weapons > lockVoted)
            Then the room's closed doors open (WeaponRoom > Open All Doors), and On Picked: anything else.
-[TWEAK]    WeaponRoom: dialogues, vote time, ghost (where, how fast), fade, lock time. Weapon > Title (what chat types), Description (the dialogue).
+[TWEAK]    WeaponRoom: dialogues (Can Skip off: they go on by themselves), vote time, ghost (where, how fast), fade, lock time. Weapon > Title (what chat types), Description (the dialogue).
            Experimental > Chat > autoVote (made-up chatters, weapons and / or skills), voteBox (the plain vote counts).
 Locked     a locked Door at a RoomTrigger locks the Door behind it in the next room too (same key); opening one opens both.
 doors      Hand-made map and procGen. [TWEAK] DungeonMap > Door Range: how near a RoomTrigger its Door is (0 = off).

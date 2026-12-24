@@ -16,6 +16,8 @@ public class WeaponRoom : MonoBehaviour
     [TextArea] public string chooseText = "I got the body, what should I choose between {0}?";
     [Tooltip("Then one for each weapon with a Description: {0} its name, {1} the Description")]
     public string weaponText = "{0}: {1}";
+    [Tooltip("On: the player can press through these dialogues. Off: they go on by themselves (UI > Dialogue Wait)")]
+    public bool canSkip;
     [Tooltip("Seconds chat votes, after the dialogue (votes during it count too)")]
     [Min(0)] public float voteTime = 30;
     [Tooltip("Enemy Name of who flies into the players (GameManager's Summonable Enemy). Empty: nobody")]
@@ -108,11 +110,11 @@ public class WeaponRoom : MonoBehaviour
         holding = true;
         var ui = GameManager.Instance.ui;
         ShowGhosts(ghostSpot ? ghostSpot.position : room.bounds.center);
-        ui.Dialogue(ghostText);
+        ui.Dialogue(ghostText, canSkip);
         while(ui.inDialogue)yield return null;
         yield return EnterBodies();
         vote = new ChatVote(spots.ConvertAll(s=>s.weapon.label), voteTime);
-        ui.Dialogue(Texts(spots));
+        ui.Dialogue(Texts(spots), canSkip);
         while(ui.inDialogue){vote.end = Time.time+voteTime; yield return null;}
         while(vote.timeLeft>0)yield return null;
         var spot = spots[vote.Winner()];
