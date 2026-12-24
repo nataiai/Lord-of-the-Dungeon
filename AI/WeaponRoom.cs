@@ -10,10 +10,10 @@ public class WeaponRoom : MonoBehaviour
 {
     [Tooltip("What the empty WeaponSpots in this room get, picked at random")]
     public List<Weapon> weapons = new();
-    [Tooltip("The dialogue when the ghost is there. Empty: none")]
-    [TextArea] public string[] ghostText = {"Wow, {.Count()} weapons. Let's hoarde them all."};
+    [Tooltip("The dialogue when the ghost is there: {0} how many weapons. Empty: none")]
+    [TextArea] public string[] ghostText = {"Wow, {0} weapons. Let's hoard them all."};
     [Tooltip("The dialogue once it's in the body: {0} the weapons' names")]
-    [TextArea] public string chooseText = "I got the body, it'd be a shame if its hand was nailed to one of these, what should I choose between {0}?";
+    [TextArea] public string chooseText = "I got the body. It'd be a shame if its hand were nailed to one of these. Which should I choose: {0}?";
     [Tooltip("Then one for each weapon with a Description: {0} its name, {1} the Description")]
     public string weaponText = "{0}: {1}";
     [Tooltip("On: the player can press through these dialogues. Off: they go on by themselves (UI > Dialogue Wait)")]
@@ -110,7 +110,7 @@ public class WeaponRoom : MonoBehaviour
         holding = true;
         var ui = GameManager.Instance.ui;
         ShowGhosts(ghostSpot ? ghostSpot.position : room.bounds.center);
-        ui.Dialogue(ghostText, canSkip);
+        ui.Dialogue(System.Array.ConvertAll(ghostText, t=>t.Replace("{0}", spots.Count.ToString())), canSkip);
         while(ui.inDialogue)yield return null;
         yield return EnterBodies();
         vote = new ChatVote(spots.ConvertAll(s=>s.weapon.label), voteTime);
@@ -140,7 +140,7 @@ public class WeaponRoom : MonoBehaviour
         return spots.FindAll(s=>s.weapon);
     }
     string[] Texts(List<WeaponSpot> spots){
-        var t = new List<string>{string.Format(chooseText, string.Join(", ", spots.ConvertAll(s=>s.weapon.label)))};
+        var t = new List<string>{chooseText.Replace("{0}", string.Join(", ", spots.ConvertAll(s=>s.weapon.label)))};
         foreach(var s in spots)if(!string.IsNullOrEmpty(s.weapon.description))t.Add(string.Format(weaponText, s.weapon.label, s.weapon.description));
         return t.ToArray();
     }
