@@ -20,7 +20,7 @@ public partial class Experimental : MonoBehaviour{ // Weapons switches: AI/Field
     [Tooltip("On: the player can walk while knocked back (it steers the push, up to its walk speed). Off: it waits until the push slows down")]
     public bool walkInKnockback = true;
     [Tooltip("To test: G (phone: the God button) turns god mode on / off. Untick: neither does anything")]
-    public bool godMode = true;
+    public bool godMode = false;
     [ShowIf("godMode", true)]
     [Tooltip("God mode: every player hit does this much")]
     public int godDamage = 100;
