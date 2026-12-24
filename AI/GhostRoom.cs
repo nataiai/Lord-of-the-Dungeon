@@ -19,6 +19,8 @@ public abstract class GhostRoom : MonoBehaviour
     [Range(0,1)] public float pullVary = .4f;
     [Tooltip("How fast it goes up and down")]
     [Min(0)] public float pullSpeed = 1.5f;
+    [Tooltip("The last walk (after a vote): the pull gets stronger, all the ghost's after this many seconds. 0 = it stays as it is")]
+    [Min(0)] public float pullGrow = 4;
     [Tooltip("Seconds to turn to a new way. 0 = at once")]
     [Min(0)] public float smooth = .2f;
     [Tooltip("Co-op: they stand this far apart")]
@@ -77,10 +79,10 @@ public abstract class GhostRoom : MonoBehaviour
         Destroy(e);
         return e.gameObject;
     }
-    protected IEnumerator Walk(Vector2 to){
-        for(float t=0; !Steer(to) && t<walkTime; t+=Time.deltaTime)yield return null;
+    protected IEnumerator Walk(Vector2 to){ // stronger and stronger
+        for(float t=0; !Steer(to, pullGrow>0 ? t/pullGrow : 0) && t<walkTime; t+=Time.deltaTime)yield return null;
     }
-    protected bool Steer(Vector2 to){ // all together, side by side. true: they are there
+    protected bool Steer(Vector2 to, float grown=0){ // all together, side by side. grown: 1 = no struggling. true: they are there
         var bounds = GameManager.Instance.currentRoom.bounds;
         bool all = true;
         for(int i=0;i<players.Length;i++){
@@ -89,7 +91,7 @@ public abstract class GhostRoom : MonoBehaviour
             float far = Vector2.Distance(p.center, goal);
             bool there = far<reach, struggles = p.controller.movement!=Vector2.zero;
             var way = PathFinding.Direction(p.center, goal, bounds, p.bodyCollider)*Mathf.Min(far/reach, 1);
-            if(struggles)way = Vector2.Lerp(Vector2.ClampMagnitude(p.controller.movement,1), way, Pull(i));
+            if(struggles)way = Vector2.Lerp(Vector2.ClampMagnitude(p.controller.movement,1), way, Mathf.Lerp(Pull(i), 1, grown));
             p.forceWalk = Vector2.Lerp(p.forceWalk, way, smooth>0 ? 1-Mathf.Exp(-Time.deltaTime/smooth) : 1);
             if(there && !struggles)p.forceWalk = Vector2.zero; // stops, no sliding past it and back
             if(!there)all = false;
