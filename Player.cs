@@ -99,6 +99,9 @@ public class Player : Character
     public AnimationClip fallClip;
     [PlayModeOnly] public Vector2 roomEntryPos;
     [PlayModeOnly] public Vector2 forceWalk; // not zero: walks this way by itself (AI/WeaponRoom.cs)
+    [PlayModeOnly] public bool resists; // walks freely in a dialogue, a ghost tugs it back (AI/WeaponRoom.cs)
+    public bool walksInDialogue => resists || forceWalk!=Vector2.zero;
+    public float recover => 8*Floating.Friction(this); // how fast a push slows down
     [PlayModeOnly] public Vector2 startPos; // a death puts it here (GameManager.SetRespawn)
 
     public override int HP{get=>GameManager.Instance.player._HP;set=>GameManager.Instance.player._HP=value;}
@@ -118,7 +121,6 @@ public class Player : Character
         if(Experimental.I.lookFollowMovement){if(isMoving)looking = movement;}
         else if(controller.looking.magnitude>0)looking = controller.looking;
         else if(!isLooking)looking = movement;
-        float recover = 8*Floating.Friction(this);
         rb.velocity = movement * initSpeed;
         StuntMech(recover);
         if(ThrownWeapon.TryThrow(this)){UpdateAnim(); return;}

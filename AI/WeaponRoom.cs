@@ -32,6 +32,14 @@ public class WeaponRoom : MonoBehaviour
     public Vector2 voteOffset = new(0,-1);
     [Tooltip("Around: seconds for each weapon, the way there too")]
     [Min(.1f)] public float aroundTime = 3;
+    [Tooltip("Closer, Around. On: the player walks by itself until the vote is over, the ghost tugs it back to where it wants it. Off: the ghost walks it")]
+    public bool resist;
+    [ShowIf("resist", true)]
+    [Tooltip("How hard a tug is, times the player's walk speed. Under about 2.5 the player can get away")]
+    public float tugForce = 4;
+    [ShowIf("resist", true)]
+    [Tooltip("Seconds between tugs")]
+    public float tugEvery = .25f;
     [Tooltip("Co-op: they stand this far apart at the weapon")]
     public float spacing = 1;
     [Tooltip("This near the weapon is there")]
@@ -49,7 +57,7 @@ public class WeaponRoom : MonoBehaviour
     readonly List<GameObject> ghosts = new(); // one per player
     float ghostAlpha;
     List<WeaponSpot> around; // not null: they walk by voteWalk
-    float aroundStart;
+    float aroundStart, nextTug;
     Player[] players => GameManager.Instance.players;
 
     // DungeonRoom.OnValidate: type weaponVote shows its WeaponRoom (made the first time), another type hides it, data kept
@@ -110,7 +118,7 @@ public class WeaponRoom : MonoBehaviour
     }
     void Update(){
         if(!holding)return;
-        if(around!=null && voteWalk!=VoteWalk.Stay)Steer(VoteSpot()+voteOffset);
+        if(around!=null && voteWalk!=VoteWalk.Stay)Steer(VoteSpot()+voteOffset, resist);
         foreach(var p in players)Hold(p);
     }
     void LateUpdate(){ // after the Animator: it may set the color
@@ -206,14 +214,19 @@ public class WeaponRoom : MonoBehaviour
     IEnumerator Walk(Vector2 to){
         for(float t=0; !Steer(to) && t<walkTime; t+=Time.deltaTime)yield return null;
     }
-    bool Steer(Vector2 to){ // all together, side by side. true: they are there
+    bool Steer(Vector2 to, bool tug=false){ // all together, side by side. true: they are there
         var bounds = GameManager.Instance.currentRoom.bounds;
-        bool all = true;
+        bool all = true, now = Time.time>=nextTug;
+        if(now)nextTug = Time.time+tugEvery;
         for(int i=0;i<players.Length;i++){
             var p = players[i];
             Vector2 goal = GameManager.Instance.SideBySide(to, spacing, i);
-            bool there = Vector2.Distance(p.center, goal)<reach;
-            p.forceWalk = there ? Vector2.zero : PathFinding.Direction(p.center, goal, bounds, p.bodyCollider);
+            float far = Vector2.Distance(p.center, goal);
+            bool there = far<reach;
+            var way = there ? Vector2.zero : PathFinding.Direction(p.center, goal, bounds, p.bodyCollider);
+            p.resists = tug;
+            p.forceWalk = tug ? Vector2.zero : way;
+            if(tug && now && !there)p.receiveKnockback((Vector2)p.transform.position-way, Mathf.Min(tugForce*p.initSpeed, far*p.recover), 0); // not past it
             if(!there)all = false;
         }
         return all;
@@ -225,14 +238,14 @@ public class WeaponRoom : MonoBehaviour
         hand.ForceEquip(spot.weapon, spot.image.transform.lossyScale, lockTime);
     }
     void Hold(Player p){ // like a dialogue: no walking, no attacks, no damage
-        if(p.forceWalk==Vector2.zero)p.froze();
+        if(!p.walksInDialogue)p.froze();
         p.invincibleTime = Time.time+1;
         p.lWeapon.lastUse = p.rWeapon.lastUse = Time.time;
     }
     void Release(){
         holding = false;
         around = null;
-        foreach(var p in players)if(p)p.forceWalk = Vector2.zero;
+        foreach(var p in players)if(p){p.forceWalk = Vector2.zero; p.resists = false;}
         GameManager.Instance.ui.Dialogue(null);
     }
 }
