@@ -20,7 +20,7 @@ public class TouchControls : MonoBehaviour
     bool used;
     int stickId = -1;
     Vector2 stickStart, move;
-    bool l, r, th, m;
+    bool l, r, th, m, re;
 
     void Awake(){Instance = this;}
     void OnDestroy(){if(Instance==this)Instance = null; if(canvasObj)Destroy(canvasObj);}
@@ -54,7 +54,7 @@ public class TouchControls : MonoBehaviour
         var ts = UnityEngine.InputSystem.Touchscreen.current;
         if(ts==null || canvas==null)return;
         if(!Experimental.I.touchControls){used = false; canvasObj.SetActive(false); return;} // shows again on the next touch
-        l = r = th = m = false;
+        l = r = th = m = re = false;
         foreach(var b in skillBtns)b.gameObject.SetActive(Experimental.I.chatSkills && Experimental.I.skillKeys);
         godBtn.gameObject.SetActive(Experimental.I.godMode);
         restartBtn.gameObject.SetActive(Experimental.I.restart);
@@ -74,7 +74,7 @@ public class TouchControls : MonoBehaviour
             else if(On(throwBtn,p))th = true;
             else if(On(mapBtn,p))m = true;
             else if(On(godBtn,p)){if(t.press.wasPressedThisFrame)GameManager.Instance.player.ToggleGod();}
-            else if(On(restartBtn,p)){if(t.press.wasPressedThisFrame)GameManager.Instance.Restart();}
+            else if(On(restartBtn,p))re = true;
             else if(skill>=0){if(t.press.wasPressedThisFrame)Vote(skillButtons[skill]);}
             else if(stickId<0 && p.x<Screen.width/2){stickId = id; stickStart = p; stickHeld = true; Drag(p);}
         }
@@ -96,6 +96,7 @@ public class TouchControls : MonoBehaviour
     static void Vote(ChatType type)=>System.Array.Find(GameManager.Instance.summondb.skills, x=>x.chatType==type)?.Vote("keys");
     static bool On(RectTransform b, Vector2 p)=>RectTransformUtility.RectangleContainsScreenPoint(b, p, null);
 
+    public static bool restart => Instance!=null && Instance.used && Instance.re; // held
     public static void Read(Controller c){
         var t = Instance;
         if(t==null || !t.used)return;

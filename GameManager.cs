@@ -36,6 +36,7 @@ public class GameManager: MonoBehaviour{
     float tmp;
     int spawnTurn, potionTurn; // co-op: chat spawns take turns, one by each player
     bool _connectOnce=false;
+    float restartHeld = float.NegativeInfinity; // still held from the last restart: let go first
 
     void Awake(){
         if(Instance != null && Instance != this){Destroy(this);return;}
@@ -63,7 +64,8 @@ public class GameManager: MonoBehaviour{
         ChatSkill.Keys(summondb.skills); // test keys
         ChatVote.Auto(summondb.skills);
         if(Input.GetKeyDown(KeyCode.G))player.ToggleGod();
-        if(Input.GetKeyDown(KeyCode.R))Restart();
+        restartHeld = Input.GetKey(KeyCode.R) || TouchControls.restart ? restartHeld+Time.unscaledDeltaTime : 0;
+        if(restartHeld>Experimental.I.restartHold)Restart();
         var potion = summondb.GetPotionToSpawn(); // before GetToSpawn
         if(potion!=null)currentRoom.SpawnPotion(potion,TurnPos(potionTurn++),spawnRangeFromPlayer);
         var summon = summondb.GetToSpawn();
