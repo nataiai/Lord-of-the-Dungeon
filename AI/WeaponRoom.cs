@@ -32,8 +32,10 @@ public class WeaponRoom : MonoBehaviour
     public Vector2 voteOffset = new(0,-1);
     [Tooltip("Around: seconds for each weapon, the way there too")]
     [Min(.1f)] public float aroundTime = 3;
-    [Tooltip("Closer, Around: they take turns, seconds the player walks by itself, then seconds the ghost walks it. Player 0: only the ghost")]
+    [Tooltip("The struggle, from the ghost in the body to the weapon in the hand: seconds the player walks by itself, then seconds the ghost walks it. Player 0: only the ghost")]
     [Min(0)] public float playerTurn = .2f, ghostTurn = .3f;
+    [Tooltip("Seconds to turn from one's way to the other's. 0 = at once")]
+    [Min(0)] public float smooth = .2f;
     [Tooltip("Co-op: they stand this far apart at the weapon")]
     public float spacing = 1;
     [Tooltip("This near the weapon is there")]
@@ -112,11 +114,7 @@ public class WeaponRoom : MonoBehaviour
     }
     void Update(){
         if(!holding)return;
-        if(around!=null && voteWalk!=VoteWalk.Stay){
-            Steer(VoteSpot()+voteOffset);
-            if((Time.time-aroundStart)%(playerTurn+ghostTurn)<playerTurn)foreach(var p in players)
-                if(p.controller.movement!=Vector2.zero)p.forceWalk = Vector2.ClampMagnitude(p.controller.movement,1);
-        }
+        if(around!=null && voteWalk!=VoteWalk.Stay)Steer(VoteSpot()+voteOffset);
         foreach(var p in players)Hold(p);
     }
     void LateUpdate(){ // after the Animator: it may set the color
@@ -214,12 +212,16 @@ public class WeaponRoom : MonoBehaviour
     }
     bool Steer(Vector2 to){ // all together, side by side. true: they are there
         var bounds = GameManager.Instance.currentRoom.bounds;
-        bool all = true;
+        bool all = true, playersTurn = Time.time%(playerTurn+ghostTurn)<playerTurn;
         for(int i=0;i<players.Length;i++){
             var p = players[i];
             Vector2 goal = GameManager.Instance.SideBySide(to, spacing, i);
-            bool there = Vector2.Distance(p.center, goal)<reach;
-            p.forceWalk = there ? Vector2.zero : PathFinding.Direction(p.center, goal, bounds, p.bodyCollider);
+            float far = Vector2.Distance(p.center, goal);
+            bool there = far<reach, struggles = playersTurn && p.controller.movement!=Vector2.zero;
+            var way = struggles ? Vector2.ClampMagnitude(p.controller.movement,1) : PathFinding.Direction(p.center, goal, bounds, p.bodyCollider);
+            if(there && !struggles)way *= far/reach; // slows down, no stop at once
+            p.forceWalk = Vector2.Lerp(p.forceWalk, way, smooth>0 ? 1-Mathf.Exp(-Time.deltaTime/smooth) : 1);
+            if(there && !struggles && p.forceWalk.magnitude<.1f)p.forceWalk = Vector2.zero;
             if(!there)all = false;
         }
         return all;
