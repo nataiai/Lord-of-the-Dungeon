@@ -217,6 +217,7 @@ vote       a ghost appears (Ghost Text), flies into each player and asks which w
            It can't be swapped or thrown until the next vote, or for Lock Time seconds; a death keeps it. (Experimental > Weapons > lockVoted)
            Then the room's closed doors open (WeaponRoom > Open All Doors), and On Picked: anything else.
 [TWEAK]    WeaponRoom: dialogues (the question stays until the vote is over), vote time, ghost (Ghost Spot: its side, Ghost Fade; its speed is its Enemy data's), Vote Walk (once the ghost is in, until the vote is over: Stay, Closer to the weapons, Around them; Vote Offset, Around Time; Ghost Pull, Pull Vary, Pull Speed, Smooth: the player struggles against it, faces where it wants to go, until the weapon is in the hand), walk, lock time. Weapon > Title (what chat types), Description (the dialogue).
+           The ghost and the struggle are in AI/GhostRoom.cs, for other rooms too: a child class like WeaponRoom.
            Experimental > Chat > autoVote (made-up chatters, weapons and / or skills), voteBox (the plain vote counts).
 Locked     a locked Door at a RoomTrigger locks the Door behind it in the next room too (same key); opening one opens both.
 doors      Hand-made map and procGen. [TWEAK] DungeonMap > Door Range: how near a RoomTrigger its Door is (0 = off).
