@@ -30,6 +30,8 @@ public class Enemy : Character
     [SerializeField] bool spriteFacesLeft;
     protected virtual bool facesPlayer => true; // false: never flipped (Chest)
     public virtual bool fights => true; // false: a chest, a sleeping mimic
+    bool waits => GameManager.Instance.currentRoom.waits; // you're still on the door
+    public override bool canBeHit => !waits;
     public static Enemy FindFighting()=>System.Array.Find(FindObjectsByType<Enemy>(FindObjectsSortMode.None), e=>e.fights); // in the room, or null
     Vector2 way;
     protected Vector2 home; // where it started (Experimental: Enemy reset)
@@ -96,7 +98,8 @@ public class Enemy : Character
         Vector2 target = chased.center;
         movement = target - center;
         if(facesPlayer && canFace && Mathf.Abs(movement.x)>0.01f)sr.flipX = (movement.x<0) != spriteFacesLeft;
-        if(movement.magnitude<enemyData.noticeRange)notice=true;
+        if(waits){notice = false; rb.velocity = Vector2.zero;}
+        else if(movement.magnitude<enemyData.noticeRange)notice=true;
         if(notice && fights){
             way = enemyData.ignoreCollide ? movement.normalized : PathFinding.Direction(center,target,GameManager.Instance.currentRoom.bounds,col); // ghosts go straight
             rb.velocity = Vector2.ClampMagnitude(way + PathFinding.Separation(col, LayerMask.GetMask("Enemy")), 1) * enemyData.initSpeed;
@@ -155,7 +158,7 @@ public class Enemy : Character
     public override void receiveKnockback(Vector2 pos,float force)=>receiveKnockback(pos,force,enemyData.knockbackResistance);
 
     public virtual void OnTriggerStay2D(Collider2D other){
-        if(cooldownTimer>Time.time || deathBreathTime!=0 || !other.TryGetComponent(out Character victim) || !IsEnemyOf(victim))return;
+        if(waits || cooldownTimer>Time.time || deathBreathTime!=0 || !other.TryGetComponent(out Character victim) || !IsEnemyOf(victim))return;
         int dmg = enemyData.isMagical ? enemyData.combatStat.attackMagic : enemyData.combatStat.attackPhysic;
         victim.TakeHit(null, null, dmg, transform.position, enemyData.attackKnockback, enemyData.isMagical);
         cooldownTimer = Time.time+enemyData.cooldown;

@@ -16,7 +16,7 @@ public class Chest : Enemy, ILock
     [SerializeField] AudioClip sd_open_chest;
 
     bool opened;
-    public override bool canBeHit => !opened;
+    public override bool canBeHit => !opened && base.canBeHit;
     public override bool fights => false; // Mimic: once it's hit, an enemy (each override below: base)
     protected override void Died(){
         if(fights){base.Died(); return;}

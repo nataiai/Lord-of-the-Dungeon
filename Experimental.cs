@@ -95,6 +95,8 @@ public partial class Experimental : MonoBehaviour{ // Weapons switches: AI/Field
     public float enemySpacing = 1f;
     [Tooltip("Co-op: an enemy keeps chasing its player and now and then (about every this many seconds) picks the nearest again. 0: always the nearest")]
     public float switchTime = 3;
+    [Tooltip("A room whose doors will close: while a player is still on the open door, its enemies don't notice and can't be hurt")]
+    public bool doorTruce = true;
 
     [Header("Enemy reset: while you're out of its room")]
     [Tooltip("Enemies go back to where they started")]

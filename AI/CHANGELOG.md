@@ -147,6 +147,7 @@ Camera     alone: follows you, as before. 2+: stays on the room (rooms should fi
 Doors      2+: a door holds you until all the others stand on it. The one who walks through then takes everyone along:
            all move by the vector from this door's RoomTrigger to the other room's.
            The room's doors close (trap) when the last one steps off the door into the room.
+           Until then its enemies don't notice you and can't be hit (chests too). [TWEAK] Experimental > Enemy AI > doorTruce
            Through = out the door's far side, toward the other room (1 player too). Out a side: still in this room.
 [SETUP]    RoomTriggers: each one the doorway's full width, its far side at the doorway, deep enough for every player at once.
            A door's two: the same size, lined up across the doorway, on open floor with open floor right behind (you come out there).

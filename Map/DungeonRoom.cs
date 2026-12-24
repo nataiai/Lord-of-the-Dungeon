@@ -19,10 +19,18 @@ public class DungeonRoom : MonoBehaviour
     DungeonRoom original; // a hidden copy from the start
     readonly List<Door> trapped = new();
     bool d_; // shown since the copy
+    [PlayModeOnly] public bool waits; // a player on the door, before Trap: its enemies do nothing
 
     void OnValidate(){gen.Validate(); WeaponRoom.FollowType(this); if(!spawner || spawner.GetComponentInParent<DungeonRoom>(true) is DungeonRoom o && o!=this && o.transform.IsChildOf(transform))spawner = System.Array.Find(GetComponentsInChildren<Spawner>(true), s=>s.GetComponentInParent<DungeonRoom>(true)==this);} // empty: its child's, not a room inside it
     
     void OnEnable()=>d_ = true;
+    void Update()=>waits = Experimental.I.doorTruce && traps && System.Array.Exists(GetComponentsInChildren<Door>(true), d=>d.isOpen) && AtDoor();
+    bool AtDoor(){
+        foreach(var t in GetComponentsInChildren<RoomTrigger>())
+            foreach(var p in GameManager.Instance.players)
+                if(p.isActiveAndEnabled && t.GetComponent<Collider2D>().Distance(p.bodyCollider).isOverlapped)return true;
+        return false;
+    }
     public void ShowName(){if(!string.IsNullOrEmpty(roomName))GameManager.Instance.ui.ShowText(roomName);} // the player is in
 
     public void Spawn(Enemy enemy, Vector2 oriPos,float range){
@@ -39,10 +47,13 @@ public class DungeonRoom : MonoBehaviour
         potionsSpawned++;
     }
     public void Copy(Transform hidden){if(resetOnDeath)original = Instantiate(this, transform.position, transform.rotation, hidden);} // DungeonMap.Start
-    public void Trap(){ // walked in: its open doors close till its enemies are gone
+    bool traps{get{
         var e = GetComponentInChildren<EventAllEnemiesDefeated>();
         bool ghost = TryGetComponent(out GhostRoom g) && g.traps;
-        if(!isActiveAndEnabled || !ghost && (e==null || e.IsConditionTrue()))return;
+        return ghost || e!=null && !e.IsConditionTrue();
+    }}
+    public void Trap(){ // walked in: its open doors close till its enemies are gone
+        if(!isActiveAndEnabled || !traps)return;
         foreach(var d in GetComponentsInChildren<Door>(true))if(d.isOpen){d.CloseDoor(); trapped.Add(d);}
     }
     public void OpenDoors(bool all=true){ // not locked ones. !all: only those Trap closed
