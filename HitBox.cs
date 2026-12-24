@@ -16,7 +16,7 @@ public class HitBox : MonoBehaviour
     private Rigidbody2D rb;
     int hitCount;
 
-    public bool CanHit(Character c) => owner==null ? c!=null : owner.IsEnemyOf(c);
+    public bool CanHit(Character c) => owner==null ? c!=null && c.canBeHit : owner.IsEnemyOf(c);
     public void setVelocity(Vector2 v){
         if(v.magnitude==0)return;
         if(!rb)rb = GetComponent<Rigidbody2D>();
