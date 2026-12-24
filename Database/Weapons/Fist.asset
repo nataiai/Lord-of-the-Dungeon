@@ -12,17 +12,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 330774034f9cd62049988ff75ad5d5bc, type: 3}
   m_Name: Fist
   m_EditorClassIdentifier: 
-  canThrow: 0
-  throwDamage: 1
-  throwInitSpeed: 10
-  throwDeceleration: 8
-  throwSize: 0.25
-  throwKnockback: 3
-  throwMaxHits: 0
-  isBounce: 0
-  bounciness: 0.6
-  spinSpeed: 0
-  spriteAngle: 45
+  title: 
+  description: 
+  throwSettings:
+    canThrow: 0
+    damage: 0.5
+    initSpeed: 10
+    deceleration: 0
+    size: 0.25
+    knockback: 3
+    maxHits: 0
+    isBounce: 0
+    bounciness: 0.1
+    spinSpeed: 0
+    spriteAngle: 45
+    shadowHeight: 0.5
   boomerangDeceleration: 10
   keyId: 
   chargeSettings:
@@ -31,15 +35,19 @@ MonoBehaviour:
     skill: 6
     damage: 1
     count: 8
-    interval: -0.10
+    interval: -0.1
     noKnockback: 1
     stun: 1
     spread: 0
     size: 1
     dashSpeed: 0
+    spinCount: 8
+    spinAnim: 1
+    spinRandom: 0
   type: 905
   useSound: {fileID: 8300000, guid: 66bd0cbdf7e484a41b698ff2f3d4bfa0, type: 3}
   hitSound: {fileID: 8300000, guid: 700550a0e4c1c6049a58b89b38acf4c2, type: 3}
+  hitEffect: {fileID: 0}
   isMagical: 0
   damage: 1
   cooldown: 0.2
@@ -60,3 +68,4 @@ MonoBehaviour:
     duration: 1
     power: 1
     isStackable: 0
+    effect: {fileID: 0}
