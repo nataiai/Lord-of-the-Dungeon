@@ -12,6 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 330774034f9cd62049988ff75ad5d5bc, type: 3}
   m_Name: RodIce1
   m_EditorClassIdentifier: 
+  title: IceRod
+  description: 
   throwSettings:
     canThrow: 1
     damage: 0.5

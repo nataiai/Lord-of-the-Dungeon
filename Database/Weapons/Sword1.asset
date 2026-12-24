@@ -12,6 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 330774034f9cd62049988ff75ad5d5bc, type: 3}
   m_Name: Sword1
   m_EditorClassIdentifier: 
+  title: Sword
+  description: 
   throwSettings:
     canThrow: 1
     damage: 0.5
@@ -45,6 +47,7 @@ MonoBehaviour:
   type: 900
   useSound: {fileID: 8300000, guid: b79ad94d4c3679e45bbc7cc9f1da0e8b, type: 3}
   hitSound: {fileID: 8300000, guid: 28fb490446c69d84484107afdd1ca7a2, type: 3}
+  hitEffect: {fileID: 0}
   isMagical: 0
   damage: 3
   cooldown: 0.5
@@ -65,3 +68,4 @@ MonoBehaviour:
     duration: 1
     power: 1
     isStackable: 0
+    effect: {fileID: 0}
