@@ -32,17 +32,29 @@ public class WeaponRoom : MonoBehaviour
     readonly List<GameObject> ghosts = new(); // one per player
     Player[] players => GameManager.Instance.players;
 
-    // DungeonRoom.OnValidate: its type is weaponVote now
-    public static void Init(DungeonRoom room){
+    // DungeonRoom.OnValidate: type weaponVote has a WeaponRoom, another type doesn't
+    public static void FollowType(DungeonRoom room){
 #if UNITY_EDITOR
-        UnityEditor.EditorApplication.delayCall += ()=>{ // OnValidate can't add things itself
-            if(!room || room.roomType!=RoomType.weaponVote || room.GetComponent<WeaponRoom>())return;
+        if(Fits(room))return;
+        UnityEditor.EditorApplication.delayCall += ()=>{ // OnValidate can't add or delete things itself
+            if(!room || Fits(room))return;
             if(Application.isPlaying || UnityEditor.EditorUtility.IsPersistent(room))return; // a prefab file: when it's opened
-            UnityEditor.Undo.AddComponent<WeaponRoom>(room.gameObject); // then Reset
+            if(room.roomType==RoomType.weaponVote)UnityEditor.Undo.AddComponent<WeaponRoom>(room.gameObject); // then Reset
+            else Remove(room);
         };
 #endif
     }
 #if UNITY_EDITOR
+    static bool Fits(DungeonRoom room)=>(room.roomType==RoomType.weaponVote)==(room.GetComponent<WeaponRoom>()!=null);
+    static void Remove(DungeonRoom room){
+        foreach(var s in room.GetComponentsInChildren<WeaponSpot>(true)){
+            if(s.GetComponentInParent<DungeonRoom>(true)!=room)continue; // a room inside it
+            if(UnityEditor.PrefabUtility.IsPartOfPrefabInstance(s))continue; // only its prefab can delete it
+            bool plain = s.transform.childCount==0 && s.GetComponents<Component>().Length==2; // Transform, WeaponSpot
+            UnityEditor.Undo.DestroyObjectImmediate(plain ? s.gameObject : s); // your own object stays
+        }
+        UnityEditor.Undo.DestroyObjectImmediate(room.GetComponent<WeaponRoom>());
+    }
     const int newSpots = 3;
     void Reset(){ // added: ready to try
         var room = GetComponent<DungeonRoom>();

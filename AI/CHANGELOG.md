@@ -205,7 +205,7 @@ Weapon     a room where chat votes the right hand weapon of every player (AI/Wea
 vote       a dialogue shows the weapons, chat types a name (or "vote name"), time's up: a ghost flies into each player and walks it
            to the winner, it throws its old weapon where it looks and takes the new one. The others vanish. Once per room.
 [SETUP]    DungeonRoom > Room Type: weaponVote. It gets a WeaponRoom with every weapon (no keys) and 3 WeaponSpots in its middle: take out
-           weapons, move / add spots to where they should stand. Another type: off, nothing is deleted. A spot with a Weapon keeps it, an empty one gets one of the room's. Music: see a new Room Type above.
+           weapons, move / add spots to where they should stand. Another type: they are deleted (Ctrl+Z). A spot with a Weapon keeps it, an empty one gets one of the room's. Music: see a new Room Type above.
            It can't be swapped or thrown until the next vote, or for Lock Time seconds; a death keeps it. (Experimental > Weapons > lockVoted)
 [TWEAK]    WeaponRoom: dialogue, vote time, ghost, walk, lock time. Weapon > Title (what chat types), Description (the dialogue).
            Experimental > Chat > autoVote (made-up chatters, weapons and / or skills), voteBox (the plain vote counts).
