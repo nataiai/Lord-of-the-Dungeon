@@ -6,6 +6,7 @@ using UnityEngine;
 // Another such room: a child class, its coroutine calls Possess(dialogue), then Walk(spot) or Steer(spot) each frame, then Release()
 public abstract class GhostRoom : MonoBehaviour
 {
+    [Header("Ghost")]
     [Tooltip("Enemy Name of who flies into the players (GameManager's Summonable Enemy). Empty: nobody")]
     public string ghostName = "ghost";
     [Tooltip("The side the ghost comes from. Empty: the room's middle. It starts as far as its speed (its Enemy data) needs, outside the room too")]
@@ -13,6 +14,7 @@ public abstract class GhostRoom : MonoBehaviour
     [Tooltip("Its dialogue ends when it's this many seconds from the player: it fades out on the way, gone when it gets there. Then the next dialogue")]
     [UnityEngine.Serialization.FormerlySerializedAs("ghostEarly")]
     public float ghostFade = 1;
+    [Header("Struggle: the ghost's pull")]
     [Tooltip("The struggle, from the ghost in the body to the end: how much of the walk is the ghost's. 1 = all, .5 = even, under it the player gets away")]
     [Range(0,1)] public float ghostPull = .6f;
     [Tooltip("The pull goes up and down by about this much, never evenly. 0 = always the same")]
@@ -23,6 +25,7 @@ public abstract class GhostRoom : MonoBehaviour
     [Min(0)] public float pullGrow = 4;
     [Tooltip("Seconds to turn to a new way. 0 = at once")]
     [Min(0)] public float smooth = .2f;
+    [Header("Walk")]
     [Tooltip("Co-op: they stand this far apart")]
     public float spacing = 1;
     [Tooltip("This near the spot is there")]

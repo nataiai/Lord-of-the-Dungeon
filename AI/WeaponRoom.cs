@@ -9,6 +9,7 @@ public enum VoteWalk{Stay,Closer,Around}
 [RequireComponent(typeof(DungeonRoom))]
 public class WeaponRoom : GhostRoom
 {
+    [Header("Weapon vote")]
     [Tooltip("What the empty WeaponSpots in this room get, picked at random")]
     public List<Weapon> weapons = new();
     [Tooltip("The dialogue when the ghost is there: {0} how many weapons. Empty: none")]
