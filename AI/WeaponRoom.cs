@@ -22,8 +22,9 @@ public class WeaponRoom : MonoBehaviour
     public string ghostName = "ghost";
     [Tooltip("The side the ghost comes from. Empty: the room's middle. It starts as far as its speed (its Enemy data) needs, outside the room too")]
     public Transform ghostSpot;
-    [Tooltip("Seconds its dialogue still has when it gets to the body: it fades into it for that long")]
-    public float ghostEarly = 1;
+    [Tooltip("Its dialogue ends when it's this many seconds from the player: it fades out on the way, gone when it gets there. Then the next dialogue")]
+    [UnityEngine.Serialization.FormerlySerializedAs("ghostEarly")]
+    public float ghostFade = 1;
     [Tooltip("Co-op: they stand this far apart at the weapon")]
     public float spacing = 1;
     [Tooltip("This near the weapon is there")]
@@ -120,7 +121,7 @@ public class WeaponRoom : MonoBehaviour
         var ui = GameManager.Instance.ui;
         var text = System.Array.ConvertAll(ghostText, t=>t.Replace("{0}", spots.Count.ToString()));
         ui.Dialogue(text, false);
-        yield return Ghosts(ghostSpot ? ghostSpot.position : room.bounds.center, ui.DialogueTime(text)-ghostEarly);
+        yield return Ghosts(ghostSpot ? ghostSpot.position : room.bounds.center, ui.DialogueTime(text)+ghostFade);
         while(ui.inDialogue)yield return null;
         text = Texts(spots);
         ui.Dialogue(text, false, true);
@@ -159,27 +160,20 @@ public class WeaponRoom : MonoBehaviour
         var ghost = GameManager.Instance.summonableEnemy.Find(e=>e && e.enemyData.enemyName.Trim().ToLowerInvariant()==ghostName.ToLowerInvariant());
         if(!ghost)yield break;
         float speed = ghost.enemyData.initSpeed;
-        ghostAlpha = 1;
-        foreach(var p in players)ghosts.Add(Ghost(ghost, p.center + (from-p.center).normalized*speed*Mathf.Max(time,0), SpriteCopy.Body(p)));
-        bool flying = true;
-        while(flying){
-            flying = false;
+        foreach(var p in players)ghosts.Add(Ghost(ghost, SpriteCopy.Body(p)));
+        for(float left=time; left>0; left-=Time.deltaTime){
             for(int i=0;i<ghosts.Count;i++){
-                var t = ghosts[i].transform;
-                t.position = Vector2.MoveTowards(t.position, players[i].center, speed*Time.deltaTime);
-                if((Vector2)t.position!=players[i].center)flying = true;
+                var at = players[i].center;
+                ghosts[i].transform.position = at + (from-at).normalized*speed*left;
             }
-            yield return null;
-        }
-        while(ghostAlpha>0){ // in the body
-            ghostAlpha = ghostEarly>0 ? ghostAlpha-Time.deltaTime/ghostEarly : 0;
+            ghostAlpha = left/ghostFade;
             yield return null;
         }
         foreach(var g in ghosts)Destroy(g);
         ghosts.Clear();
     }
-    GameObject Ghost(Enemy prefab, Vector3 at, SpriteRenderer body){ // only its looks: it doesn't fight, nothing hits it
-        var e = Instantiate(prefab, at, Quaternion.identity, transform);
+    GameObject Ghost(Enemy prefab, SpriteRenderer body){ // only its looks: it doesn't fight, nothing hits it
+        var e = Instantiate(prefab, transform);
         e.gameObject.SetActive(true);
         if(e.TryGetComponent(out Rigidbody2D rb))rb.simulated = false;
         foreach(var s in e.GetComponentsInChildren<SpriteRenderer>()){ // in front of the player
