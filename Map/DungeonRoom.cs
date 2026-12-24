@@ -8,6 +8,8 @@ public class DungeonRoom : MonoBehaviour
     public string roomName;
     public Spawner spawner;
     public RoomType roomType=RoomType.enemies; // picks the music
+    [Tooltip("To test it: the start leads to the junction, the junction to this (Experimental > testRooms)")]
+    public bool test;
     [PlayModeOnly] public int potionsSpawned;
     public Bounds bounds => spawner ? spawner.bounds : default; // no spawner: empty
     [Tooltip("Player died: this room comes back as it was at the start (enemies, doors, loot)")]

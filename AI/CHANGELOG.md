@@ -187,6 +187,11 @@ Map        Experimental > Map > procGen: a new map each run from the scene's roo
            Copy (copies fill up to procGenRooms). No row: anywhere, never copied.
            DungeonRoom > Gen > Chance: each room and copy of it is in the map (1 = always). Left out: stays hidden.
 [SETUP]    a new Room Type needs its music in SoundPlayer > Room Type List / Room Music List, or its room is silent.
+Test a     tick DungeonRoom > Test: the start leads to the junction, the junction to every ticked room, then the rest of the map as usual.
+room       Works with procGen off too (the map is made by procGen for that run). More rooms than doors that fit: more junctions, one behind the other.
+[SETUP]    GameManager > Junction Room: a room of the scene or a prefab, best with a door on each side. Empty: they join the start itself.
+           All the start's doors paired by hand: those pairs are let go for the run. No way to join one: a warning in the Console.
+[TWEAK]    Experimental > Map > testRooms (off: the ticks do nothing)
 Tiers      Experimental > procGenTiers (with procGen): the map is built tier by tier, not by procGenRooms.
            Lowest tier first; a room joins a room of its own tier or of the tier placed just before.
            Each room's Amount at least first, then random picks (Chance rolls) until the tier's quota. A room is used once, then copied, up to its Amount at most.

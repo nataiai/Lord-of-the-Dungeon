@@ -22,8 +22,18 @@ public static class DungeonGen
     static bool cut, stop, any, more; // cut: the budget stopped a try. stop: procGenSteps. any: Amount at least can't all be met
     // more: procGenMoreExits, the first try
 
+    // rooms to test (DungeonRoom.test): placed first, the search goes on from there
+    static List<Put> firstPut;
+    static List<(Exit a, Exit b)> firstPairs;
+    static List<Exit> firstFree;
+    static int firstScore; // 0: not even the junction fits. 1: it does, +1 for each room to test
+    public static bool Testing(DungeonMap map)=>Experimental.I.testRooms && System.Array.Exists(map.allRooms, r=>r.test);
+
     // DungeonMap.Start, instead of fillTriggerMap
     public static void Make(DungeonMap map){
+        bool testing = Testing(map);
+        var init = GameManager.Instance.initRoom;
+        var junction = testing ? Junction(map) : null;
         int seed = Experimental.I.procGenSeed!=0 ? Experimental.I.procGenSeed : System.Environment.TickCount;
         Debug.Log("DungeonGen seed: "+seed);
         var rnd = new System.Random(seed);
@@ -32,6 +42,7 @@ public static class DungeonGen
         quotas = map.tierQuotas;
         var hand = new HashSet<RoomTrigger>();
         foreach(var t in map.roomTrigger)if(t.pairRoomTriger){hand.Add(t); hand.Add(t.pairRoomTriger);}
+        if(testing)FreeDoors(init, junction, map, hand);
         map.fillTriggerMap(); // the scene's pairs give each door its way out
         way.Clear();
         foreach(var t in map.roomTrigger){
@@ -40,15 +51,19 @@ public static class DungeonGen
             t.pairRoomTriger = null;
         }
         var groups = Groups(map.allRooms);
-        var start = groups.Find(g=>g.Contains(GameManager.Instance.initRoom));
+        var start = groups.Find(g=>g.Contains(init));
         made.Clear();
         parts = new();
         foreach(var g in groups)parts.Add(New(g, g==start, rnd));
+        var tests = testing ? parts.FindAll(p=>p.g!=start && !p.g.Contains(junction) && p.g.Exists(r=>r.test)) : new();
+        foreach(var p in tests)p.max = Mathf.Max(p.max, 1); // whatever its chance
         foreach(var p in parts)foreach(var o in parts)if(!o.late && o.g!=start && o.max>0 && o.tier<p.tier)p.low = Mathf.Max(p.low, o.tier);
         foreach(var p in parts)p.twin = parts.Find(o=>o.key==p.key);
         var s = parts.Find(p=>p.g==start);
         bestPut = null; bestShort = int.MaxValue; steps = 0; stop = false;
         bool found = false, less = Experimental.I.procGenLess;
+        PlaceTests(s, parts.Find(p=>p.g.Contains(junction)) ?? s, tests, init, junction ? junction : init);
+        steps = 0;
         int first = 1000; // the first try's steps
         bool Try(){ // again in a new order with twice the steps, till one try ends by itself: a bad first pick can't hold it up
             for(int n=first;;n*=2){
@@ -56,7 +71,9 @@ public static class DungeonGen
                 more = Experimental.I.procGenMoreExits && n==first;
                 foreach(var p in parts)p.n = 0;
                 put.Clear(); pairs.Clear(); cut = false; limit = steps+n;
-                if(Find(Free(Lay(s, Vector2.zero, 0), -1), new(), 0))return true;
+                foreach(var q in firstPut){put.Add(q); q.p.n++;}
+                pairs.AddRange(firstPairs);
+                if(Find(new(firstFree), new(), 0))return true;
                 if(stop || steps<=limit)return false; // tried all
             }
         }
@@ -106,6 +123,72 @@ public static class DungeonGen
             if(wall && !t.pairRoomTriger)wall.gameObject.SetActive(true);
         }
     }
+    static DungeonRoom Junction(DungeonMap map){
+        var j = GameManager.Instance.junctionRoom;
+        if(!j || j.gameObject.scene.IsValid())return j;
+        j = Object.Instantiate(j); // a prefab
+        map.allRooms = new List<DungeonRoom>(map.allRooms){j}.ToArray();
+        var doors = new List<RoomTrigger>(map.roomTrigger);
+        doors.AddRange(Doors(j));
+        map.roomTrigger = doors.ToArray();
+        return j;
+    }
+    // every door of the start paired by hand, none to the junction: let go of them, for this test
+    static void FreeDoors(DungeonRoom init, DungeonRoom junction, DungeonMap map, HashSet<RoomTrigger> hand){
+        var doors = new List<RoomTrigger>(Doors(init));
+        if(doors.Exists(t=>!hand.Contains(t)))return;
+        var held = System.Array.FindAll(map.roomTrigger, t=>t.pairRoomTriger && (t.room==init || t.pairRoomTriger.room==init));
+        if(System.Array.Exists(held, t=>t.room==junction || t.pairRoomTriger.room==junction))return;
+        foreach(var t in held){
+            if(t.room.transform.IsChildOf(init.transform) && t.pairRoomTriger.room.transform.IsChildOf(init.transform))continue; // a room inside it
+            hand.Remove(t); hand.Remove(t.pairRoomTriger);
+            t.pairRoomTriger = null;
+        }
+    }
+    // the junction at the start, the rooms to test at the junction. They don't fit: at more junctions, as few as it takes
+    static void PlaceTests(Part start, Part hub, List<Part> tests, DungeonRoom init, DungeonRoom junction){
+        firstScore = -1;
+        int most = hub==start || hub.g.Count>1 ? 1 : 1+2*tests.Count; // only a room alone is copied
+        for(int hubs=1;hubs<=most && firstScore<=tests.Count;hubs++){
+            foreach(var p in parts)p.n = 0;
+            put.Clear(); pairs.Clear(); steps = 0;
+            TryTests(Free(Lay(start, Vector2.zero, 0), -1), hub, tests, init, junction, hubs);
+        }
+        foreach(var p in parts)p.max = Mathf.Max(p.max, firstPut.FindAll(q=>q.p==p).Count);
+        if(firstScore==0)Debug.LogWarning("DungeonGen: can't join the junction "+junction.name+" to "+init.name+", no door fits");
+        else foreach(var p in tests)if(!firstPut.Exists(q=>q.p==p))
+            Debug.LogWarning("DungeonGen: can't join "+p.g.Find(r=>r.test).name+" (Test) to the junction, no door fits");
+    }
+    static bool TryTests(List<Exit> free, Part hub, List<Part> tests, DungeonRoom init, DungeonRoom junction, int hubs){
+        int score = hub.n>0 ? 1+tests.FindAll(p=>p.n>0).Count : 0;
+        if(score>firstScore){firstScore = score; firstPut = new(put); firstPairs = new(pairs); firstFree = new(free);}
+        if(score>tests.Count)return true;
+        if(++steps>testSteps)return false;
+        var can = new List<Part>();
+        if(hub.n>0)can.Add(tests.Find(p=>p.n==0));
+        if(hub.n<hubs)can.Add(hub);
+        foreach(var p in can)foreach(var x in free){
+            if(x.q.p.g[x.q.p.exits[x.i].room]!=(hub.n>0 ? junction : init))continue;
+            var fits = new List<(Part p, int j, Vector2 move)>();
+            Joins(x, p, fits);
+            var way = p==hub ? junction : p.g.Find(r=>r.test); // in by its own door, if it has a free one
+            if(p.exits.Exists(d=>p.g[d.room]==way))fits.RemoveAll(f=>p.g[p.exits[f.j].room]!=way);
+            foreach(var (_, j, move) in fits){
+                var q = Lay(p, move, x.q.depth+1);
+                int m = pairs.Count;
+                pairs.Add((x, new Exit{q = q, i = j}));
+                var next = new List<Exit>(free);
+                next.Remove(x);
+                if(!p.end)foreach(var y in Free(q, j))if(!Loop(y, next))next.Add(y);
+                if(TryTests(next, hub, tests, init, junction, hubs))return true;
+                pairs.RemoveRange(m, pairs.Count-m);
+                put.RemoveAt(put.Count-1);
+                p.n--;
+            }
+        }
+        return false;
+    }
+    const int testSteps = 5000; // enough for many rooms to test, never a long wait
     // depth first: a free door gets each room that fits it in turn, undone when the rest can't be finished
     static bool Find(List<Exit> free, List<Exit> later, int open){
         if(stop || steps>limit)return false;
@@ -165,14 +248,17 @@ public static class DungeonGen
             if(p.after is RoomType a && r.roomType!=a)continue;
             if(Experimental.I.procGenTiers && !p.late && (r.gen.tier>p.tier || r.gen.tier<p.low))continue; // its own tier or the one before
             if(p.far && x.q.depth<deep)continue; // last: most doors from the start
-            for(int j=0;j<p.exits.Count;j++){
-                var d = p.exits[j];
-                if(Vector2.Dot(x.way.normalized, d.way.normalized)>=-.9f)continue; // d faces x
-                var move = x.at + x.way - d.at;
-                if(!Experimental.I.procGenNoOverlap || !Hits(p, move))fits.Add((p, j, move));
-            }
+            Joins(x, p, fits);
         }
         return fits;
+    }
+    static void Joins(Exit x, Part p, List<(Part p, int j, Vector2 move)> fits){
+        for(int j=0;j<p.exits.Count;j++){
+            var d = p.exits[j];
+            if(Vector2.Dot(x.way.normalized, d.way.normalized)>=-.9f)continue; // d faces x
+            var move = x.at + x.way - d.at;
+            if(!Experimental.I.procGenNoOverlap || !Hits(p, move))fits.Add((p, j, move));
+        }
     }
     static bool More(Part p){ // one past its Amount at least
         int n = 0;

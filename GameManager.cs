@@ -30,6 +30,8 @@ public class GameManager: MonoBehaviour{
     SoundPlayer soundPlayer;
     public void UpdateMusic()=>soundPlayer.UpdateMusic();
     public DungeonRoom initRoom;
+    [Tooltip("To test rooms: stands between the Init Room and the rooms with Test ticked. A room of the scene or a prefab. Empty: they join the Init Room")]
+    public DungeonRoom junctionRoom;
     public Vector2? respawnPos; // the RespawnPoint the players chose (AI/RespawnPoint.cs)
     float tmp;
     int spawnTurn, potionTurn; // co-op: chat spawns take turns, one by each player

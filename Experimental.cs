@@ -39,6 +39,8 @@ public partial class Experimental : MonoBehaviour{ // Weapons switches: AI/Field
     public bool touchControls = true;
 
     [Header("Map")]
+    [Tooltip("On: the rooms with Test ticked (DungeonRoom) are right behind GameManager > Junction Room, procGen on or off. Off: the ticks do nothing")]
+    public bool testRooms = true;
     [Tooltip("On: a new map each run, the scene's rooms joined door to door at random (AI/DungeonGen.cs). Off: the hand-made map")]
     public bool procGen = false;
     [ShowIf("procGen", true)]
