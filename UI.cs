@@ -146,7 +146,7 @@ public class UI : MonoBehaviour
             dialogueTextbox.SetActive(false);
             return;
         }
-        if(!player.walksInDialogue)player.froze();
+        if(player.forceWalk==Vector2.zero)player.froze();
         player.invincibleTime = Time.time+1;
         player.lWeapon.lastUse = player.rWeapon.lastUse = Time.time;
         dialogueTextbox.SetActive(true);
