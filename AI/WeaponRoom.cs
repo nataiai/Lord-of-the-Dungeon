@@ -5,6 +5,7 @@ using UnityEngine;
 // Chat votes the players' right hand weapon (AI/CHANGELOG.md > Weapon vote):
 // they walk in and can't move, a ghost comes, flies into each player and asks which weapon, chat votes,
 // they walk to the winner, throw the old weapon and take the new one
+public enum VoteWalk{Stay,Closer,Around}
 [RequireComponent(typeof(DungeonRoom))]
 public class WeaponRoom : MonoBehaviour
 {
@@ -25,6 +26,12 @@ public class WeaponRoom : MonoBehaviour
     [Tooltip("Its dialogue ends when it's this many seconds from the player: it fades out on the way, gone when it gets there. Then the next dialogue")]
     [UnityEngine.Serialization.FormerlySerializedAs("ghostEarly")]
     public float ghostFade = 1;
+    [Tooltip("From the ghost's dialogue to the end of the vote. Stay: they stand where they came in. Closer: they walk to the weapons' middle. Around: from weapon to weapon")]
+    public VoteWalk voteWalk = VoteWalk.Closer;
+    [Tooltip("Closer, Around: they stand this far from it, so the dialogue doesn't cover it (y -1: just below)")]
+    public Vector2 voteOffset = new(0,-1);
+    [Tooltip("Around: seconds for each weapon, the way there too")]
+    [Min(.1f)] public float aroundTime = 3;
     [Tooltip("Co-op: they stand this far apart at the weapon")]
     public float spacing = 1;
     [Tooltip("This near the weapon is there")]
@@ -41,6 +48,8 @@ public class WeaponRoom : MonoBehaviour
     bool holding, done; // holding: the players do nothing by themselves
     readonly List<GameObject> ghosts = new(); // one per player
     float ghostAlpha;
+    List<WeaponSpot> around; // not null: they walk by voteWalk
+    float aroundStart;
     Player[] players => GameManager.Instance.players;
 
     // DungeonRoom.OnValidate: type weaponVote shows its WeaponRoom (made the first time), another type hides it, data kept
@@ -99,7 +108,11 @@ public class WeaponRoom : MonoBehaviour
         ghosts.Clear();
         if(holding)Release();
     }
-    void Update(){if(holding)foreach(var p in players)Hold(p);}
+    void Update(){
+        if(!holding)return;
+        if(around!=null && voteWalk!=VoteWalk.Stay)Steer(VoteSpot()+voteOffset);
+        foreach(var p in players)Hold(p);
+    }
     void LateUpdate(){ // after the Animator: it may set the color
         foreach(var g in ghosts)foreach(var s in g.GetComponentsInChildren<SpriteRenderer>()){
             var c = s.color;
@@ -121,6 +134,8 @@ public class WeaponRoom : MonoBehaviour
         var ui = GameManager.Instance.ui;
         var text = System.Array.ConvertAll(ghostText, t=>t.Replace("{0}", spots.Count.ToString()));
         ui.Dialogue(text, false);
+        around = spots;
+        aroundStart = Time.time;
         yield return Ghosts(ghostSpot ? ghostSpot.position : room.bounds.center, ui.DialogueTime(text)+ghostFade);
         while(ui.inDialogue)yield return null;
         text = Texts(spots);
@@ -128,6 +143,7 @@ public class WeaponRoom : MonoBehaviour
         vote = new ChatVote(spots.ConvertAll(s=>s.weapon.label), ui.DialogueTime(text)+voteTime);
         while(vote.timeLeft>0)yield return null;
         ui.Dialogue(null);
+        around = null;
         var spot = spots[vote.Winner()];
         vote.Close();
         ui.ShowText(spot.weapon.label);
@@ -160,12 +176,10 @@ public class WeaponRoom : MonoBehaviour
         var ghost = GameManager.Instance.summonableEnemy.Find(e=>e && e.enemyData.enemyName.Trim().ToLowerInvariant()==ghostName.ToLowerInvariant());
         if(!ghost)yield break;
         float speed = ghost.enemyData.initSpeed;
+        var ways = System.Array.ConvertAll(players, p=>(from-p.center).normalized*speed); // kept, wherever they walk
         foreach(var p in players)ghosts.Add(Ghost(ghost, SpriteCopy.Body(p)));
         for(float left=time; left>0; left-=Time.deltaTime){
-            for(int i=0;i<ghosts.Count;i++){
-                var at = players[i].center;
-                ghosts[i].transform.position = at + (from-at).normalized*speed*left;
-            }
+            for(int i=0;i<ghosts.Count;i++)ghosts[i].transform.position = players[i].center + ways[i]*left;
             ghostAlpha = left/ghostFade;
             yield return null;
         }
@@ -183,20 +197,26 @@ public class WeaponRoom : MonoBehaviour
         Destroy(e);
         return e.gameObject;
     }
-    IEnumerator Walk(Vector2 to){ // all together, side by side
+    Vector2 VoteSpot(){
+        if(voteWalk==VoteWalk.Around)return around[(int)((Time.time-aroundStart)/aroundTime)%around.Count].transform.position;
+        Vector2 sum = Vector2.zero;
+        foreach(var s in around)sum += (Vector2)s.transform.position;
+        return sum/around.Count;
+    }
+    IEnumerator Walk(Vector2 to){
+        for(float t=0; !Steer(to) && t<walkTime; t+=Time.deltaTime)yield return null;
+    }
+    bool Steer(Vector2 to){ // all together, side by side. true: they are there
         var bounds = GameManager.Instance.currentRoom.bounds;
-        bool walking = true;
-        for(float t=0; walking && t<walkTime; t+=Time.deltaTime){
-            walking = false;
-            for(int i=0;i<players.Length;i++){
-                var p = players[i];
-                Vector2 goal = GameManager.Instance.SideBySide(to, spacing, i);
-                bool there = Vector2.Distance(p.center, goal)<reach;
-                p.forceWalk = there ? Vector2.zero : PathFinding.Direction(p.center, goal, bounds, p.bodyCollider);
-                if(!there)walking = true;
-            }
-            yield return null;
+        bool all = true;
+        for(int i=0;i<players.Length;i++){
+            var p = players[i];
+            Vector2 goal = GameManager.Instance.SideBySide(to, spacing, i);
+            bool there = Vector2.Distance(p.center, goal)<reach;
+            p.forceWalk = there ? Vector2.zero : PathFinding.Direction(p.center, goal, bounds, p.bodyCollider);
+            if(!there)all = false;
         }
+        return all;
     }
     void Take(Player p, WeaponSpot spot){
         var hand = p.rWeapon;
@@ -211,6 +231,7 @@ public class WeaponRoom : MonoBehaviour
     }
     void Release(){
         holding = false;
+        around = null;
         foreach(var p in players)if(p)p.forceWalk = Vector2.zero;
         GameManager.Instance.ui.Dialogue(null);
     }
