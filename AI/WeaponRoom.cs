@@ -10,8 +10,8 @@ public class WeaponRoom : MonoBehaviour
 {
     [Tooltip("What the empty WeaponSpots in this room get, picked at random")]
     public List<Weapon> weapons = new();
-    [Tooltip("The dialogue, before the weapons")]
-    [TextArea] public string[] intro = {"Those souls want to choose my weapon! Chat, type its name."};
+    [Tooltip("The dialogue, before the weapons. Empty: only the weapons")]
+    [TextArea] public string[] intro = {};
     [Tooltip("Then one for each weapon: {0} its name, {1} its Description")]
     public string weaponText = "{0}: {1}";
     [Tooltip("Seconds chat votes, after the dialogue (votes during it count too)")]

@@ -131,7 +131,7 @@ Players    every active Player in the scene plays. GameManager > Player is playe
 Death      HP is shared. Everyone goes back to the start, each where it started (not all on one spot).
 Respawn    a RespawnPoint: step on it, press a weapon button, and every player comes back there from then on (AI/RespawnPoint.cs).
 [SETUP]    an object in a room with a trigger Collider2D and RespawnPoint, on open floor. Chosen Look: an object shown while it's chosen.
-[TWEAK]    RespawnPoint > spacing (co-op). UI > respawnAsk, respawnSet: its texts
+[TWEAK]    RespawnPoint > spacing (co-op). UI > respawnAsk, respawnSet: its texts (empty: none)
 
 Off        a Player turned off (or falling in a Hole) does nothing at doors, doesn't hold one for the others, isn't chased.
 

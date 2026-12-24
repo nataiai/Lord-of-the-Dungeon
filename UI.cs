@@ -31,8 +31,8 @@ public class UI : MonoBehaviour
     public string voteBoxTitle = "VOTE {0:0}s", voteBoxLine = "{0}  {1}";
     [Tooltip("Its letters, 1 = the screen's height")]
     public float voteBoxLetters = .03f;
-    [Tooltip("On a RespawnPoint: what to do, then that it's done")]
-    public string respawnAsk = "Attack: come back here after death", respawnSet = "Respawn point set";
+    [Tooltip("On a RespawnPoint: what to do, then that it's done. Empty: nothing shown")]
+    public string respawnAsk, respawnSet;
     TMP_Text dialogueTextLabel;
     string[] dialogueTextToShow;
     public float dialogueSpeed = 30; // typewriter: letters per second
@@ -74,6 +74,7 @@ public class UI : MonoBehaviour
     }
 
     public void ShowText(string txt){
+        if(string.IsNullOrEmpty(txt))return;
         enemyNameTextLabel.SetText(txt);
         if(d_hide!=null)StopCoroutine(d_hide);
         d_hide = StartCoroutine(d_foo());
