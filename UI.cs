@@ -31,6 +31,9 @@ public class UI : MonoBehaviour
     public string voteBoxTitle = "VOTE {0:0}s", voteBoxLine = "{0}  {1}";
     [Tooltip("Its letters, 1 = the screen's height")]
     public float voteBoxLetters = .03f;
+    [Tooltip("The whole screen fades to this (AI/WeaponRoom.cs)")]
+    public Color fadeColor = Color.black;
+    [PlayModeOnly] public float fade; // 0 = clear, 1 = covered
     [Tooltip("On a RespawnPoint: what to do, then that it's done. Empty: nothing shown")]
     public string respawnAsk, respawnSet;
     TMP_Text dialogueTextLabel;
@@ -121,7 +124,12 @@ public class UI : MonoBehaviour
         GameManager.Instance.controller.attackLeft.isPressedOnce("dialogue");
     }
     public bool inDialogue => dialogueTextToShow!=null && dialogueTextToShow.Length>0;
-    void OnGUI(){ // a room vote, for now
+    void OnGUI(){ // a fade, a room vote, for now
+        if(fade>0){
+            GUI.color = new Color(fadeColor.r, fadeColor.g, fadeColor.b, fade);
+            GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+        }
         var v = ChatVote.current;
         if(v==null || !Experimental.I.voteBox)return;
         string t = string.Format(voteBoxTitle, v.timeLeft);

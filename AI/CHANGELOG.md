@@ -207,13 +207,13 @@ Floor      PrefabDatabase > Floor Tiles: tiles that are walls, holes or spikes w
 tiles      (AI/FloorTiles.cs, AI/Spike.cs). Not on a tilemap that has its own TilemapCollider2D.
            Walls are added to the room's InvisibleWall tilemap (Wall Map).
 Weapon     a room where chat votes the right hand weapon of every player (AI/WeaponRoom.cs, AI/ChatVote.cs). They walk in and can't move,
-vote       a dialogue shows the weapons, chat types a name (or "vote name"), time's up: a ghost flies into each player and walks it
-           to the winner, it throws its old weapon where it looks and takes the new one. The others vanish. Once per room.
+vote       a ghost appears (Ghost Text), flies into each player and asks which weapon (Choose Text). Chat types a name (or "vote name"),
+           time's up: a fade to the winner, they throw the old weapon where they look and take the new one. The others vanish. Once per room.
 [SETUP]    DungeonRoom > Room Type: weaponVote. It gets a WeaponRoom with every weapon (no keys) and 3 WeaponSpots in its middle: take out
            weapons, move / add spots to where they should stand. Another type: hidden and off, back as they were with weaponVote. A spot with a Weapon keeps it, an empty one gets one of the room's. Music: see a new Room Type above.
            It can't be swapped or thrown until the next vote, or for Lock Time seconds; a death keeps it. (Experimental > Weapons > lockVoted)
            Then the room's closed doors open (WeaponRoom > Open All Doors), and On Picked: anything else.
-[TWEAK]    WeaponRoom: dialogue, vote time, ghost, walk, lock time. Weapon > Title (what chat types), Description (the dialogue).
+[TWEAK]    WeaponRoom: dialogues, vote time, ghost (where, how fast), fade, lock time. Weapon > Title (what chat types), Description (the dialogue).
            Experimental > Chat > autoVote (made-up chatters, weapons and / or skills), voteBox (the plain vote counts).
 Locked     a locked Door at a RoomTrigger locks the Door behind it in the next room too (same key); opening one opens both.
 doors      Hand-made map and procGen. [TWEAK] DungeonMap > Door Range: how near a RoomTrigger its Door is (0 = off).

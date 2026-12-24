@@ -98,7 +98,6 @@ public class Player : Character
     [Tooltip("Fall down animation when it falls in a hole (a state with this clip's name in its Animator). Empty: it shrinks away")]
     public AnimationClip fallClip;
     [PlayModeOnly] public Vector2 roomEntryPos;
-    [PlayModeOnly] public Vector2 forceWalk; // not zero: walks this way by itself (AI/WeaponRoom.cs)
     [PlayModeOnly] public Vector2 startPos; // a death puts it here (GameManager.SetRespawn)
 
     public override int HP{get=>GameManager.Instance.player._HP;set=>GameManager.Instance.player._HP=value;}
@@ -114,7 +113,6 @@ public class Player : Character
         if(HP<=0)Died();
         movement = Vector2.ClampMagnitude(controller.movement,1);
         if(Experimental.I.stopMoveOnAttack && attackState)movement = Vector2.zero;
-        if(forceWalk!=Vector2.zero)movement = forceWalk;
         if(Experimental.I.lookFollowMovement){if(isMoving)looking = movement;}
         else if(controller.looking.magnitude>0)looking = controller.looking;
         else if(!isLooking)looking = movement;

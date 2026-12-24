@@ -3,28 +3,30 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Chat votes the players' right hand weapon (AI/CHANGELOG.md > Weapon vote):
-// they walk in and can't move, a dialogue shows the weapons, chat votes, a ghost flies into each player and walks it to the winner,
-// it throws its old weapon and takes the new one
+// they walk in and can't move, a ghost comes, flies into each player and asks which weapon, chat votes,
+// a fade to the winner, they throw the old weapon and take the new one
 [RequireComponent(typeof(DungeonRoom))]
 public class WeaponRoom : MonoBehaviour
 {
     [Tooltip("What the empty WeaponSpots in this room get, picked at random")]
     public List<Weapon> weapons = new();
-    [Tooltip("The dialogue, before the weapons. Empty: only the weapons")]
-    [TextArea] public string[] intro = {};
-    [Tooltip("Then one for each weapon: {0} its name, {1} its Description")]
+    [Tooltip("The dialogue when the ghost is there. Empty: none")]
+    [TextArea] public string[] ghostText = {"Oh ghost, come here"};
+    [Tooltip("The dialogue once it's in the body: {0} the weapons' names")]
+    [TextArea] public string chooseText = "I got the body, what should I choose between {0}?";
+    [Tooltip("Then one for each weapon with a Description: {0} its name, {1} the Description")]
     public string weaponText = "{0}: {1}";
     [Tooltip("Seconds chat votes, after the dialogue (votes during it count too)")]
     [Min(0)] public float voteTime = 30;
     [Tooltip("Enemy Name of who flies into the players (GameManager's Summonable Enemy). Empty: nobody")]
     public string ghostName = "ghost";
+    [Tooltip("Where the ghost appears. Empty: the room's middle")]
+    public Transform ghostSpot;
     public float ghostSpeed = 4;
-    [Tooltip("This near the weapon is there")]
-    public float reach = .3f;
     [Tooltip("Co-op: they stand this far apart at the weapon")]
     public float spacing = 1;
-    [Tooltip("Seconds to walk there. Still not there: they take it from where they are")]
-    public float walkTime = 8;
+    [Tooltip("Seconds to fade out, then in again at the weapon")]
+    public float fadeTime = .5f;
     [Tooltip("Seconds they can't swap or throw it, deaths too. 0 = until the next vote. Off: Experimental > lockVoted")]
     [Min(0)] public float lockTime;
     [Tooltip("On: every door in the room opens once they have the weapon (not locked ones)")]
@@ -105,6 +107,10 @@ public class WeaponRoom : MonoBehaviour
         }
         holding = true;
         var ui = GameManager.Instance.ui;
+        ShowGhosts(ghostSpot ? ghostSpot.position : room.bounds.center);
+        ui.Dialogue(ghostText);
+        while(ui.inDialogue)yield return null;
+        yield return EnterBodies();
         vote = new ChatVote(spots.ConvertAll(s=>s.weapon.label), voteTime);
         ui.Dialogue(Texts(spots));
         while(ui.inDialogue){vote.end = Time.time+voteTime; yield return null;}
@@ -112,8 +118,7 @@ public class WeaponRoom : MonoBehaviour
         var spot = spots[vote.Winner()];
         vote.Close();
         ui.ShowText(spot.weapon.label);
-        yield return Ghosts(spot.transform.position);
-        yield return Walk(spot.transform.position);
+        yield return MoveTo(spot.transform.position);
         foreach(var p in players)Take(p, spot);
         foreach(var s in spots)s.Show(null);
         SoundPlayer.PlaySound(SoundPlayer.instance.sd_pickup_wep);
@@ -133,17 +138,15 @@ public class WeaponRoom : MonoBehaviour
         return spots.FindAll(s=>s.weapon);
     }
     string[] Texts(List<WeaponSpot> spots){
-        var t = new List<string>(intro);
-        foreach(var s in spots){
-            var w = s.weapon;
-            t.Add(string.IsNullOrEmpty(w.description) ? w.label : string.Format(weaponText, w.label, w.description));
-        }
+        var t = new List<string>{string.Format(chooseText, string.Join(", ", spots.ConvertAll(s=>s.weapon.label)))};
+        foreach(var s in spots)if(!string.IsNullOrEmpty(s.weapon.description))t.Add(string.Format(weaponText, s.weapon.label, s.weapon.description));
         return t.ToArray();
     }
-    IEnumerator Ghosts(Vector3 from){ // one flies into each player
+    void ShowGhosts(Vector2 at){ // one per player
         var ghost = GameManager.Instance.summonableEnemy.Find(e=>e && e.enemyData.enemyName.Trim().ToLowerInvariant()==ghostName.ToLowerInvariant());
-        if(!ghost)yield break;
-        foreach(var p in players)ghosts.Add(Ghost(ghost, from));
+        if(ghost)for(int i=0;i<players.Length;i++)ghosts.Add(Ghost(ghost, GameManager.Instance.SideBySide(at, spacing, i)));
+    }
+    IEnumerator EnterBodies(){ // each flies into its player
         while(ghosts.Exists(g=>g)){
             for(int i=0;i<ghosts.Count;i++){
                 var g = ghosts[i];
@@ -162,18 +165,18 @@ public class WeaponRoom : MonoBehaviour
         Destroy(e);
         return e.gameObject;
     }
-    IEnumerator Walk(Vector2 to){ // all together, side by side
-        var bounds = GameManager.Instance.currentRoom.bounds;
-        bool walking = true;
-        for(float t=0; walking && t<walkTime; t+=Time.deltaTime){
-            walking = false;
-            for(int i=0;i<players.Length;i++){
-                var p = players[i];
-                Vector2 goal = GameManager.Instance.SideBySide(to, spacing, i);
-                bool there = Vector2.Distance(p.center, goal)<reach;
-                p.forceWalk = there ? Vector2.zero : PathFinding.Direction(p.center, goal, bounds, p.bodyCollider);
-                if(!there)walking = true;
-            }
+    IEnumerator MoveTo(Vector2 to){ // all together, side by side. A fade for now, may be an anim
+        yield return Fade(1);
+        for(int i=0;i<players.Length;i++){
+            var p = players[i];
+            p.transform.position += (Vector3)(GameManager.Instance.SideBySide(to, spacing, i)-p.center);
+        }
+        yield return Fade(0);
+    }
+    IEnumerator Fade(float to){
+        var ui = GameManager.Instance.ui;
+        while(ui.fade!=to){
+            ui.fade = fadeTime>0 ? Mathf.MoveTowards(ui.fade, to, Time.deltaTime/fadeTime) : to;
             yield return null;
         }
     }
@@ -184,12 +187,12 @@ public class WeaponRoom : MonoBehaviour
         hand.ForceEquip(spot.weapon, spot.image.transform.lossyScale, lockTime);
     }
     void Hold(Player p){ // like a dialogue: no walking, no attacks, no damage
-        if(p.forceWalk==Vector2.zero)p.froze();
+        p.froze();
         p.invincibleTime = Time.time+1;
         p.lWeapon.lastUse = p.rWeapon.lastUse = Time.time;
     }
     void Release(){
         holding = false;
-        foreach(var p in players)if(p)p.forceWalk = Vector2.zero;
+        GameManager.Instance.ui.fade = 0;
     }
 }
