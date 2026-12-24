@@ -25,6 +25,8 @@ public class Dialogue : MonoBehaviour
     [SerializeField] TriggerType tt=TriggerType.OnStart;
     [Tooltip("Used only when Sequence is None")]
     [SerializeField] string[] dialogueText;
+    [Tooltip("Off: it can't be skipped, it goes on by itself (UI > Dialogue Wait)")]
+    [SerializeField] bool canSkip=true;
     UI ui;
     // Start is called before the first frame update
     void Start()
@@ -34,7 +36,7 @@ public class Dialogue : MonoBehaviour
     }
 
     public void Call(){
-        ui.Dialogue(sequence==DialogueSequence.None?dialogueText:Dialogues.text[sequence]);
+        ui.Dialogue(sequence==DialogueSequence.None?dialogueText:Dialogues.text[sequence], canSkip);
     }
 
     // Update is called once per frame

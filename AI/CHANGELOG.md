@@ -68,7 +68,7 @@ Enemies    Experimental > Enemy reset, while you're out of their room (worked ou
 Doors      a knockback can't push a player on a door through it: it stops there, like at a wall.
 
 Dialogue   [TWEAK] UI > Dialogue Cooldown: a press does nothing this long after a line starts, and again once it's all there.
-           Dialogue Wait: how long a line stays in a dialogue that can't be skipped.
+           Dialogue Wait: how long a line stays in a dialogue that can't be skipped (Can Skip, on each Dialogue and WeaponRoom).
 
 God mode   G (phone: the God button): every player hit does 100, max HP 20. Again: off. To test only.
 [TWEAK]    Experimental > Player > godMode (off: G and the button do nothing), godDamage, godHP
